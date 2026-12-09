@@ -1,0 +1,33 @@
+stages:
+  - check
+
+engine:
+  stage: check
+  image: gcc:14
+  before_script:
+    - apt-get update
+    - apt-get install -y --no-install-recommends cmake ninja-build make
+  script:
+    - make check-engine
+
+backend:
+  stage: check
+  image: rust:1.96-bookworm
+  before_script:
+    - rustup component add rustfmt clippy
+  script:
+    - make check-backend
+
+frontend:
+  stage: check
+  image: node:22-bookworm
+  script:
+    - npm ci --prefix frontend
+    - make check-frontend
+
+contracts:
+  stage: check
+  image: python:3.13-slim
+  script:
+    - python -m pip install -r scripts/requirements.txt
+    - python scripts/validate_contracts.py

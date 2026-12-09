@@ -1,0 +1,14 @@
+{
+  "event_id": "synthetic-event-01",
+  "camera_id": "synthetic-camera-01",
+  "session_id": "synthetic-session-01",
+  "zone_id": "synthetic-zone-01",
+  "timestamp": "2026-01-01T10:00:00Z",
+  "source_time_ms": 1000,
+  "type": "line_crossing",
+  "track_id": "synthetic-track-01",
+  "object_class": "person",
+  "direction": "forward",
+  "confidence": 0.92,
+  "data_quality": "degraded"
+}

@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Zone",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "camera_id",
+    "name",
+    "type",
+    "points",
+    "enabled"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "camera_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "line",
+        "polygon"
+      ]
+    },
+    "points": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "x",
+          "y"
+        ],
+        "properties": {
+          "x": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "y": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        }
+      }
+    },
+    "enabled": {
+      "type": "boolean"
+    }
+  },
+  "if": {
+    "properties": {
+      "type": {
+        "const": "line"
+      }
+    }
+  },
+  "then": {
+    "properties": {
+      "points": {
+        "minItems": 2,
+        "maxItems": 2
+      }
+    }
+  },
+  "else": {
+    "properties": {
+      "points": {
+        "minItems": 3
+      }
+    }
+  }
+}

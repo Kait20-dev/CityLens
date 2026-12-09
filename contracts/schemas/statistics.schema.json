@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Statistics",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "camera_id",
+    "zone_id",
+    "interval_start",
+    "interval_end",
+    "counts",
+    "observed_duration_sec",
+    "unavailable_duration_sec",
+    "coverage",
+    "data_quality"
+  ],
+  "properties": {
+    "camera_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "zone_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "interval_start": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "interval_end": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "counts": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "enum": [
+          "person",
+          "car",
+          "bus",
+          "truck",
+          "bicycle",
+          "motorcycle",
+          "other"
+        ]
+      },
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0
+      }
+    },
+    "observed_duration_sec": {
+      "type": "number",
+      "minimum": 0
+    },
+    "unavailable_duration_sec": {
+      "type": "number",
+      "minimum": 0
+    },
+    "coverage": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "data_quality": {
+      "type": "string",
+      "enum": [
+        "valid",
+        "degraded",
+        "unavailable"
+      ]
+    }
+  }
+}
