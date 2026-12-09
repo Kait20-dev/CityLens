@@ -1,0 +1,12 @@
+{
+  "id": "synthetic-camera-01",
+  "name": "Синтетическая камера",
+  "source": {
+    "type": "file",
+    "uri": "synthetic.mp4"
+  },
+  "location": null,
+  "enabled": true,
+  "target_fps": 5,
+  "adaptive_fps": true
+}

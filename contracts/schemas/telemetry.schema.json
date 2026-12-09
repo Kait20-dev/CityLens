@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Telemetry",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "camera_id",
+    "session_id",
+    "sequence",
+    "timestamp",
+    "source_time_ms",
+    "source_fps",
+    "inference_fps",
+    "processing_latency_ms",
+    "dropped_frames",
+    "active_objects",
+    "mode",
+    "visibility"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1"
+    },
+    "camera_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "session_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "source_time_ms": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "source_fps": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "inference_fps": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "processing_latency_ms": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "dropped_frames": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "active_objects": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "enum": [
+          "person",
+          "car",
+          "bus",
+          "truck",
+          "bicycle",
+          "motorcycle",
+          "other"
+        ]
+      },
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0
+      }
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "fixed",
+        "eco",
+        "normal",
+        "boost"
+      ]
+    },
+    "visibility": {
+      "$ref": "visibility.schema.json"
+    }
+  }
+}

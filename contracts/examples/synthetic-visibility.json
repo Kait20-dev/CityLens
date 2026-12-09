@@ -1,0 +1,25 @@
+{
+  "camera_id": "synthetic-camera-01",
+  "timestamp": "2026-01-01T10:00:00Z",
+  "status": "degraded",
+  "coverage": 0.8,
+  "issues": [
+    "occlusion"
+  ],
+  "blind_zones": [
+    [
+      {
+        "x": 0.1,
+        "y": 0.2
+      },
+      {
+        "x": 0.9,
+        "y": 0.2
+      },
+      {
+        "x": 0.5,
+        "y": 0.7
+      }
+    ]
+  ]
+}

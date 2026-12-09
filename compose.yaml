@@ -1,0 +1,18 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: deploy/backend.Dockerfile
+    environment:
+      CITYLENS_BIND: "0.0.0.0:8080"
+      CITYLENS_MODE: "${CITYLENS_MODE:-LOCAL}"
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-8080}:8080"
+  frontend:
+    build:
+      context: .
+      dockerfile: deploy/frontend.Dockerfile
+    depends_on:
+      - backend
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-5173}:8080"

@@ -1,0 +1,17 @@
+{
+  "id": "synthetic-zone-01",
+  "camera_id": "synthetic-camera-01",
+  "name": "Синтетическая линия",
+  "type": "line",
+  "points": [
+    {
+      "x": 0.1,
+      "y": 0.2
+    },
+    {
+      "x": 0.9,
+      "y": 0.2
+    }
+  ],
+  "enabled": true
+}

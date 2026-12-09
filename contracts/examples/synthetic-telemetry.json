@@ -1,0 +1,41 @@
+{
+  "schema_version": "1",
+  "camera_id": "synthetic-camera-01",
+  "session_id": "synthetic-session-01",
+  "sequence": 0,
+  "timestamp": "2026-01-01T10:00:00Z",
+  "source_time_ms": 1000,
+  "source_fps": 25,
+  "inference_fps": 5,
+  "processing_latency_ms": null,
+  "dropped_frames": 0,
+  "active_objects": {
+    "person": 1
+  },
+  "mode": "normal",
+  "visibility": {
+    "camera_id": "synthetic-camera-01",
+    "timestamp": "2026-01-01T10:00:00Z",
+    "status": "degraded",
+    "coverage": 0.8,
+    "issues": [
+      "occlusion"
+    ],
+    "blind_zones": [
+      [
+        {
+          "x": 0.1,
+          "y": 0.2
+        },
+        {
+          "x": 0.9,
+          "y": 0.2
+        },
+        {
+          "x": 0.5,
+          "y": 0.7
+        }
+      ]
+    ]
+  }
+}

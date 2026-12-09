@@ -1,0 +1,417 @@
+openapi: 3.1.1
+info:
+  title: CityLens API
+  version: 1.0.0
+  description: Предварительный контракт. В каркасе доступен только GET /health.
+paths:
+  /health:
+    get:
+      summary: Проверить доступность процесса
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+        default:
+          description: Ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/v1/cameras:
+    get:
+      summary: Список камер
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PublicCamera'
+        default:
+          description: Ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      summary: Создать камеру
+      responses:
+        '201':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicCamera'
+        default:
+          description: Ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CameraCreate'
+  /api/v1/cameras/{id}:
+    get:
+      summary: Получить камеру
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicCamera'
+        default:
+          description: Ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    patch:
+      summary: Обновить поля камеры
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicCamera'
+        default:
+          description: Ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CameraPatch'
+    delete:
+      summary: Удалить камеру
+      responses:
+        '204':
+          description: Успешный ответ
+        default:
+          description: Ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        minLength: 1
+  /api/v1/cameras/{id}/zones:
+    get:
+      summary: Получить зоны
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Zone'
+        default:
+          description: Ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    put:
+      summary: Заменить набор зон камеры
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Zone'
+        default:
+          description: Ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: '#/components/schemas/Zone'
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        minLength: 1
+  /api/v1/cameras/{id}/stats:
+    get:
+      summary: Получить статистику за интервал
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Statistics'
+        default:
+          description: Ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: interval_start
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date-time
+          pattern: Z$
+      - name: interval_end
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date-time
+          pattern: Z$
+      - name: zone_id
+        in: query
+        required: false
+        schema:
+          type: string
+          minLength: 1
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        minLength: 1
+  /api/v1/cameras/{id}/visibility:
+    get:
+      summary: Получить последнюю оценку видимости
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                anyOf:
+                - $ref: '#/components/schemas/Visibility'
+                - type: 'null'
+        default:
+          description: Ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        minLength: 1
+  /api/v1/cameras/{id}/telemetry:
+    get:
+      summary: Получить последнюю телеметрию
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                anyOf:
+                - $ref: '#/components/schemas/Telemetry'
+                - type: 'null'
+        default:
+          description: Ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        minLength: 1
+  /api/v1/ingest/events:
+    post:
+      summary: Принять событие идемпотентно
+      responses:
+        '204':
+          description: Успешный ответ
+        default:
+          description: Ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Отсутствует или недействителен сервисный токен
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Event'
+      security:
+      - ServiceToken: []
+  /api/v1/ingest/telemetry:
+    post:
+      summary: Принять телеметрию
+      responses:
+        '204':
+          description: Успешный ответ
+        default:
+          description: Ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Отсутствует или недействителен сервисный токен
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Telemetry'
+      security:
+      - ServiceToken: []
+  /api/v1/engine/cameras/{id}/config:
+    get:
+      summary: Получить закрытую конфигурацию камеры и зон
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CameraConfig'
+        default:
+          description: Ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Отсутствует или недействителен сервисный токен
+      security:
+      - ServiceToken: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        minLength: 1
+components:
+  schemas:
+    Camera:
+      $ref: ./schemas/camera.schema.json
+    Zone:
+      $ref: ./schemas/zone.schema.json
+    TrackedObject:
+      $ref: ./schemas/tracked_object.schema.json
+    Event:
+      $ref: ./schemas/event.schema.json
+    Visibility:
+      $ref: ./schemas/visibility.schema.json
+    Telemetry:
+      $ref: ./schemas/telemetry.schema.json
+    Statistics:
+      $ref: ./schemas/statistics.schema.json
+    PublicCamera:
+      $ref: ./schemas/camera.schema.json#/$defs/PublicCamera
+    Error:
+      type: object
+      additionalProperties: false
+      required:
+      - message
+      properties:
+        message:
+          type: string
+          minLength: 1
+    CameraPatch:
+      type: object
+      additionalProperties: false
+      properties:
+        name:
+          $ref: ./schemas/camera.schema.json#/properties/name
+        source:
+          $ref: ./schemas/camera.schema.json#/properties/source
+        location:
+          $ref: ./schemas/camera.schema.json#/properties/location
+        enabled:
+          $ref: ./schemas/camera.schema.json#/properties/enabled
+        target_fps:
+          $ref: ./schemas/camera.schema.json#/properties/target_fps
+        adaptive_fps:
+          $ref: ./schemas/camera.schema.json#/properties/adaptive_fps
+        calibration:
+          $ref: ./schemas/camera.schema.json#/properties/calibration
+      minProperties: 1
+    CameraCreate:
+      allOf:
+      - $ref: '#/components/schemas/CameraPatch'
+      required:
+      - name
+      - source
+      - location
+      - enabled
+      - target_fps
+      - adaptive_fps
+    CameraConfig:
+      type: object
+      additionalProperties: false
+      required:
+      - camera
+      - zones
+      properties:
+        camera:
+          $ref: '#/components/schemas/Camera'
+        zones:
+          type: array
+          items:
+            $ref: '#/components/schemas/Zone'
+    Health:
+      type: object
+      additionalProperties: false
+      required:
+      - status
+      - stage
+      properties:
+        status:
+          const: ok
+        stage:
+          const: bootstrap
+  securitySchemes:
+    ServiceToken:
+      type: http
+      scheme: bearer
