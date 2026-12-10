@@ -1,0 +1,5 @@
+services:
+  backend:
+    image: citylens-rc1-backend:local
+  frontend:
+    image: citylens-rc1-frontend:local

@@ -1,5 +1,7 @@
 # Запуск комплекса CityLens с чистого клона
 
+Для демонстрационной ветки `release/rc1` используйте [единую инструкцию RC1](RC1_RUN.md): подготовленный приватный bundle, проверенные геометрии, автономный Coverage и команды start/replay/report/stop. Ниже сохранены общие команды интеграционной основы.
+
 ## Требования
 
 Docker Engine с Compose v2 и доступ к сети для первой сборки. Для нативной проверки нужны Rust 1.96, Node.js 22, Python 3.11+, CMake и зависимости OpenCV/ONNX Runtime из docs/VISION_ENGINE.md. Процесс Backend имеет отдельную SQLite БД. Frontend в Compose собирается в API-режиме с автономной картой.

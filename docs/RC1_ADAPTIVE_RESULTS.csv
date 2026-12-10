@@ -1,0 +1,11 @@
+scene,scenario,variant,provider,model_calls,inference_fps,mode_seconds,pair_calls_saved_fraction,source
+7,development,fixed,CPU,120,11.670304102546524,"{""fixed"": 11.967}",-0.4916666666666667,existing paired-final experiment; not rerun in RC1
+7,development,adaptive,CPU,179,11.607054277162437,"{""boost"": 11.533999999999999, ""normal"": 0.433}",-0.4916666666666667,existing paired-final experiment; not rerun in RC1
+5,validation,fixed,CPU,120,12.475402905648629,"{""fixed"": 11.967}",-0.4833333333333334,existing paired-final experiment; not rerun in RC1
+5,validation,adaptive,CPU,178,11.8687941021168,"{""boost"": 11.301, ""normal"": 0.6659999999999995}",-0.4833333333333334,existing paired-final experiment; not rerun in RC1
+11,synthetic-empty,fixed,CPU,120,13.805264232606703,"{""fixed"": 11.933}",0.6,existing paired-final experiment; not rerun in RC1
+11,synthetic-empty,adaptive,CPU,48,12.928298030159185,"{""eco"": 8.933, ""normal"": 3.0}",0.6,existing paired-final experiment; not rerun in RC1
+12,synthetic-night,fixed,CPU,120,12.216074157140664,"{""fixed"": 11.967}",-0.41666666666666674,existing paired-final experiment; not rerun in RC1
+12,synthetic-night,adaptive,CPU,170,12.290912237309009,"{""boost"": 9.600999999999999, ""normal"": 2.3660000000000005}",-0.41666666666666674,existing paired-final experiment; not rerun in RC1
+13,synthetic-glare,fixed,CPU,120,12.643431866624567,"{""fixed"": 11.967}",-0.2250000000000001,existing paired-final experiment; not rerun in RC1
+13,synthetic-glare,adaptive,CPU,147,9.25921868748123,"{""boost"": 5.2, ""normal"": 6.767}",-0.2250000000000001,existing paired-final experiment; not rerun in RC1
