@@ -1,0 +1,144 @@
+{
+ "cpu": 2,
+ "results": [
+  {
+   "case": "baseline tiny full 416",
+   "input": 416,
+   "windows": 1,
+   "threads": 2,
+   "batch": 1,
+   "mean_ms": 57.4,
+   "p50_ms": 55.6,
+   "p95_ms": 74.3,
+   "fps": 17.42,
+   "peak_rss_mb": 163.1,
+   "repeats": 20
+  },
+  {
+   "case": "LIVE s ROI 640x576 (auto)",
+   "input": [
+    576,
+    640
+   ],
+   "windows": 1,
+   "threads": 2,
+   "batch": 1,
+   "mean_ms": 129.2,
+   "p50_ms": 123.2,
+   "p95_ms": 160.5,
+   "fps": 7.74,
+   "peak_rss_mb": 235.7,
+   "repeats": 20
+  },
+  {
+   "case": "LIVE s ROI 640x576 (auto), 1 thread",
+   "input": [
+    576,
+    640
+   ],
+   "windows": 1,
+   "threads": 1,
+   "batch": 1,
+   "mean_ms": 235.9,
+   "p50_ms": 217.0,
+   "p95_ms": 308.7,
+   "fps": 4.24,
+   "peak_rss_mb": 235.6,
+   "repeats": 20
+  },
+  {
+   "case": "tiny ROI 640x576 (auto)",
+   "input": [
+    576,
+    640
+   ],
+   "windows": 1,
+   "threads": 2,
+   "batch": 1,
+   "mean_ms": 88.0,
+   "p50_ms": 86.9,
+   "p95_ms": 99.9,
+   "fps": 11.37,
+   "peak_rss_mb": 213.2,
+   "repeats": 20
+  },
+  {
+   "case": "s full 1080p native",
+   "input": [
+    1088,
+    1920
+   ],
+   "windows": 1,
+   "threads": 2,
+   "batch": 1,
+   "mean_ms": 778.1,
+   "p50_ms": 767.8,
+   "p95_ms": 901.4,
+   "fps": 1.29,
+   "peak_rss_mb": 623.9,
+   "repeats": 20
+  },
+  {
+   "case": "m full 1080p native",
+   "input": [
+    1088,
+    1920
+   ],
+   "windows": 1,
+   "threads": 2,
+   "batch": 1,
+   "mean_ms": 1942.2,
+   "p50_ms": 1890.0,
+   "p95_ms": 2197.2,
+   "fps": 0.51,
+   "peak_rss_mb": 776.5,
+   "repeats": 20
+  },
+  {
+   "case": "EXTREME m tiles640 + full, batch 9",
+   "input": 640,
+   "windows": 9,
+   "threads": 2,
+   "batch": 9,
+   "mean_ms": 3569.9,
+   "p50_ms": 3569.4,
+   "p95_ms": 4110.1,
+   "fps": 0.28,
+   "peak_rss_mb": 1354.8,
+   "repeats": 5
+  },
+  {
+   "case": "EXTREME m tiles640 + full, sequential",
+   "input": 640,
+   "windows": 9,
+   "threads": 2,
+   "batch": 1,
+   "mean_ms": 3507.7,
+   "p50_ms": 3537.8,
+   "p95_ms": 3727.5,
+   "fps": 0.29,
+   "peak_rss_mb": 396.7,
+   "repeats": 5
+  },
+  {
+   "case": "x tiles640 + full, batch 9",
+   "input": 640,
+   "windows": 9,
+   "threads": 2,
+   "batch": 9,
+   "mean_ms": 11957.2,
+   "p50_ms": 11680.2,
+   "p95_ms": 12850.0,
+   "fps": 0.08,
+   "peak_rss_mb": 2493.1,
+   "repeats": 5
+  }
+ ],
+ "preprocess_ms_1080p": {
+  "clahe": 20.5,
+  "gamma": 1.8,
+  "lowlight": 21.6,
+  "local_contrast": 12.3,
+  "denoise": 15.1
+ }
+}

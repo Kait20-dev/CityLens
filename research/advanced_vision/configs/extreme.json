@@ -1,0 +1,62 @@
+{
+ "name": "EXTREME",
+ "purpose": "offline analytics and demo clips: maximum recall on small, distant and occluded people; no real-time constraint",
+ "detector": {
+  "family": "yolox",
+  "file": "yolox_m_dyn.onnx",
+  "input_size": 640,
+  "device": "cpu",
+  "fp16": false,
+  "max_batch": 1
+ },
+ "tiling": {
+  "mode": "tiles",
+  "bands": [
+   {
+    "y0": 0.0,
+    "y1": 1.0,
+    "tile": 640,
+    "overlap": 0.25
+   }
+  ],
+  "full_frame_pass": true,
+  "merge_iou": 0.55,
+  "merge_ios": 0.8
+ },
+ "thresholds": {
+  "conf": 0.1,
+  "nms_iou": 0.5,
+  "class_conf": {
+   "car": 0.35,
+   "bus": 0.4,
+   "truck": 0.4,
+   "bicycle": 0.3,
+   "motorcycle": 0.3
+  }
+ },
+ "preprocess": "none",
+ "tracker": {
+  "kind": "bytetrack_dt",
+  "params": {
+   "high_thr": 0.25,
+   "new_track_thr": 0.25,
+   "low_thr": 0.1,
+   "max_lost_s": 3.0,
+   "max_speed_rel": 2.0,
+   "max_reach_gap_s": 1.0
+  }
+ },
+ "zone_counter": {
+  "min_obs": 2
+ },
+ "notes": [
+  "conf 0.10 = best F1 threshold on the Shibuya tune split, frozen before the test run",
+  "YOLOX-X tiles were not better than M on either split at 3.6x the cost",
+  "denoise improved tune but hurt test -> off (task rule: no preprocessing that degrades quality)",
+  "GPU: set device=cuda or tensorrt and fp16=true after converting the model; not measured here (no GPU)",
+  "vehicle thresholds are conservative defaults: no vehicle ground truth was available, so they are NOT tuned (the person threshold is)",
+  "max_batch=1 on CPU: batching 9 tiles gave no speed-up (3570 vs 3508 ms) but 3.4x peak memory; raise it on GPU after measuring",
+  "tracker thresholds lowered to 0.25: on Shibuya only 23% of YOLOX-M person detections score >= 0.5 (median 0.29), so the default birth threshold would leave most people untracked; this choice is based on the score distribution of the tune crops, not on tracking ground truth",
+  "physical gate tightened (2 heights/s, time term capped at 1 s): in dense crowds the permissive LIVE gate links a long-lost track to a different person; on the sparse organisers' cameras the tight gate counts worse (tune gate MAE 8.2 -> 9.0 with YOLOX-S), so LIVE keeps the permissive one"
+ ]
+}

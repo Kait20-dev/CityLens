@@ -1,0 +1,64 @@
+"""Compute an automatic static street-scene layer, including semantic crosswalks."""
+import argparse
+import json
+from pathlib import Path
+import time
+
+import cv2 as cv
+import numpy as np
+import torch
+from transformers import Mask2FormerForUniversalSegmentation, Mask2FormerImageProcessor
+
+
+def main():
+    ap=argparse.ArgumentParser(description=__doc__)
+    ap.add_argument('video')
+    ap.add_argument('--model',default='dataset.local/models/mapillary')
+    ap.add_argument('--output',default='dataset.local/interactive-debug/mapillary-ground.npz')
+    args=ap.parse_args()
+    torch.set_num_threads(3)
+    processor=Mask2FormerImageProcessor.from_pretrained(args.model,local_files_only=True)
+    model=Mask2FormerForUniversalSegmentation.from_pretrained(args.model,local_files_only=True).eval()
+    cap=cv.VideoCapture(args.video)
+    labels=[]
+    try:
+        for t in (32,36,40):
+            cap.set(cv.CAP_PROP_POS_MSEC,t*1000)
+            ok,frame=cap.read()
+            if not ok: raise RuntimeError(f'No frame at {t}')
+            frame=frame[162:1918,:3120]
+            small=cv.resize(frame,(1280,720),interpolation=cv.INTER_AREA)
+            rgb=cv.cvtColor(small,cv.COLOR_BGR2RGB)
+            start=time.perf_counter()
+            data=processor(images=rgb,return_tensors='pt',size={'shortest_edge':720,'longest_edge':1280})
+            with torch.inference_mode():
+                output=model(**data)
+                result=processor.post_process_semantic_segmentation(output,target_sizes=[(540,960)])[0]
+            lab=result.cpu().numpy().astype(np.uint8)
+            labels.append(lab)
+            print(f'Mapillary sample {t}s: {time.perf_counter()-start:.1f}s',flush=True)
+            Path(args.output).parent.mkdir(parents=True,exist_ok=True)
+            # Publish the first result immediately; later votes replace it atomically.
+            votes=np.stack(labels)
+            counts=np.stack([np.sum(votes==c,axis=0) for c in range(65)])
+            semantic=counts.argmax(axis=0).astype(np.uint8)
+            crossings=np.isin(semantic,[8,23]).astype(np.uint8)
+            sidewalk=np.isin(semantic,[9,11,15]).astype(np.uint8)
+            road=np.isin(semantic,[7,10,13,14,24]).astype(np.uint8)
+            obstacles=np.isin(semantic,[2,3,4,5,6,17,30,33,34,38,39,40,42,44,45,46,47,48,49,50,51]).astype(np.uint8)
+            dest=Path(args.output)
+            tmp=dest.with_name(dest.stem+'.tmp.npz')
+            np.savez_compressed(tmp,road=road,sidewalk=sidewalk,crosswalk_candidates=crossings,
+                                obstacles=obstacles,pedestrian_candidate=sidewalk|crossings,semantic=semantic)
+            tmp.replace(dest)
+            cv.imwrite(str(dest.with_suffix('.labels.png')),semantic)
+            print('Published semantic layer', {k:int(v.sum()) for k,v in {'road':road,'sidewalk':sidewalk,'crossings':crossings}.items()},flush=True)
+        dest.with_suffix('.json').write_text(json.dumps({'model':'facebook/mask2former-swin-large-mapillary-vistas-semantic',
+             'revision':'4772b6bf101d91f2534c106dc524d906aeb3c68a','samples_s':[32,36,40],
+             'crop_xywh':[0,162,3120,1756],'inference_size':[1280,720],
+             'crosswalk_classes':[8,23],'pedestrian_classes':[8,9,11,15,23],
+             'status':'automatic prediction, unverified','manual_polygons':False},indent=2))
+    finally: cap.release()
+
+
+if __name__=='__main__':main()

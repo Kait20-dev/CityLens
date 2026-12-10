@@ -1,0 +1,67 @@
+[
+ {
+  "name": "tiny_roi",
+  "detector": {
+   "family": "yolox",
+   "file": "yolox_tiny_dyn.onnx",
+   "input_size": "auto"
+  },
+  "tiling": {
+   "mode": "full"
+  },
+  "conf": 0.3,
+  "nms_iou": 0.5,
+  "note": "baseline: YOLOX-Tiny on the Crop ROI (the configuration that gave F1 0.815 on 12 frames)",
+  "auto_input": {
+   "max_side": 640
+  }
+ },
+ {
+  "name": "s_roi",
+  "detector": {
+   "family": "yolox",
+   "file": "yolox_s_dyn.onnx",
+   "input_size": "auto"
+  },
+  "tiling": {
+   "mode": "full"
+  },
+  "conf": 0.25,
+  "nms_iou": 0.5,
+  "auto_input": {
+   "max_side": 640
+  }
+ },
+ {
+  "name": "m_roi",
+  "detector": {
+   "family": "yolox",
+   "file": "yolox_m_dyn.onnx",
+   "input_size": "auto"
+  },
+  "tiling": {
+   "mode": "full"
+  },
+  "conf": 0.25,
+  "nms_iou": 0.5,
+  "auto_input": {
+   "max_side": 640
+  }
+ },
+ {
+  "name": "l_roi",
+  "detector": {
+   "family": "yolox",
+   "file": "yolox_l_dyn.onnx",
+   "input_size": "auto"
+  },
+  "tiling": {
+   "mode": "full"
+  },
+  "conf": 0.25,
+  "nms_iou": 0.5,
+  "auto_input": {
+   "max_side": 640
+  }
+ }
+]

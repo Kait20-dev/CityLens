@@ -1,0 +1,42 @@
+{
+ "name": "LIVE+VIS",
+ "purpose": "LIVE detector plus a coarse full-frame pass so every visible person is drawn in demos; statistics still use the zone",
+ "detector": {
+  "family": "yolox",
+  "file": "yolox_s_dyn.onnx",
+  "input_size": 640,
+  "device": "cpu",
+  "fp16": false
+ },
+ "tiling": {
+  "mode": "roi",
+  "full_frame_pass": true,
+  "roi_margin": 0.05
+ },
+ "thresholds": {
+  "conf": 0.1,
+  "nms_iou": 0.5,
+  "class_conf": {
+   "car": 0.35,
+   "bus": 0.4,
+   "truck": 0.4,
+   "bicycle": 0.3,
+   "motorcycle": 0.3
+  }
+ },
+ "preprocess": "none",
+ "tracker": {
+  "kind": "bytetrack_dt",
+  "params": {
+   "max_lost_s": 3.0
+  }
+ },
+ "zone_counter": {
+  "min_obs": 2
+ },
+ "notes": [
+  "no motion gate: skipped frames would make boxes blink in a demo",
+  "vehicle thresholds are conservative defaults: no vehicle ground truth was available, so they are NOT tuned (the person threshold is)",
+  "tracker: ByteTrackDt with max_lost_s=3.0, chosen on the organisers' tune videos (lowest gate MAE among variants at 2.5 fps)"
+ ]
+}
