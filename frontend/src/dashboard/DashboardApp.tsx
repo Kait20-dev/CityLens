@@ -13,8 +13,10 @@ import {
   Users,
   ShieldCheck,
   Scan,
+  MapPinned,
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import CoveragePage from "../coverage/CoveragePage";
 import type { ReactNode } from "react";
 import { loadDashboard, mode } from "./api";
 import {
@@ -33,6 +35,7 @@ const navIcons = [
   ChartNoAxesCombined,
   FileText,
   MapPin,
+  MapPinned,
   Bell,
   Settings,
 ];
@@ -43,6 +46,7 @@ const nav = [
   ["analytics", "Аналитика", "▥"],
   ["reports", "Отчёты", "↗"],
   ["map", "Карта", "♧"],
+  ["coverage", "Карта покрытия", ""],
   ["events", "События", "♧"],
   ["system", "Система", "⚙"],
 ];
@@ -219,7 +223,7 @@ function Preview({
 }
 export default function DashboardApp() {
   const { theme, toggleTheme } = useTheme();
-  const [page, setPage] = useState("home"),
+  const [page, setPage] = useState(() => new URLSearchParams(window.location.search).get("page") === "coverage" ? "coverage" : "home"),
     [selected, setSelected] = useState<string | null>(null),
     [date, setDate] = useState(new Date().toISOString().slice(0, 10)),
     [minutes, setMinutes] = useState(15),
@@ -493,6 +497,8 @@ export default function DashboardApp() {
             <p>
               {page === "home"
                 ? "Пешеходные потоки • Зоны • Загруженность"
+                : page === "coverage"
+                  ? "Инфраструктура • Слепые зоны • Резервирование"
                 : mode === "demo"
                   ? "Демонстрационные данные"
                   : "Данные CityLens API"}
@@ -512,7 +518,7 @@ export default function DashboardApp() {
             >
               {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
             </button>
-            <input
+            {page !== "coverage" && <><input
               aria-label="Дата аналитики"
               type="date"
               value={date}
@@ -526,10 +532,10 @@ export default function DashboardApp() {
               <option value={15}>Последние 15 минут</option>
               <option value={60}>Последний час</option>
               <option value={1440}>За сегодня</option>
-            </select>
+            </select></>}
             <span className={"system-pill " + (error ? "failed" : "")}>
               ●{" "}
-              {mode === "demo"
+              {page === "coverage" ? "Coverage Engine" : mode === "demo"
                 ? "Демонстрация"
                 : loading
                   ? "Обновление…"
@@ -550,7 +556,7 @@ export default function DashboardApp() {
           id="dashboard-main"
           tabIndex={-1}
           className="dashboard-content"
-          aria-busy={loading}
+          aria-busy={page === "coverage" ? undefined : loading}
         >
           <span className="sr-only" role="status">
             {loading
@@ -559,7 +565,7 @@ export default function DashboardApp() {
                 ? "Не удалось обновить данные"
                 : "Данные обновлены"}
           </span>
-          {error && (
+          {page !== "coverage" && error && (
             <div className="error-banner" role="alert">
               {error}{" "}
               {data.timestamp && "Показаны последние полученные данные."}
@@ -568,18 +574,19 @@ export default function DashboardApp() {
               </button>
             </div>
           )}
-          {warning && (
+          {page !== "coverage" && warning && (
             <details className="warning-banner">
               <summary>Ограничения источника данных</summary>
               {warning}
             </details>
           )}
-          {(mode === "demo" || data.synthetic) && (
+          {page !== "coverage" && (mode === "demo" || data.synthetic) && (
             <div className="demo-banner">
               DEMO · Камеры, территории и показатели синтетические{" "}
               {data.synthetic ? "· Получены из backend MOCK" : ""}
             </div>
           )}
+          {page === "coverage" && <CoveragePage />}
           {(page === "home" || page === "analytics") && (
             <>
               <div className="overview-top">
