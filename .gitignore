@@ -23,3 +23,5 @@ __pycache__/
 /engine/vision/*.local.json
 
 /dataset.local/
+
+/media.local/

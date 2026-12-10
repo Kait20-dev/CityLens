@@ -1,3 +1,4 @@
+import { ReportsPanel } from "./ReportsPanel";
 import { useTheme } from "./theme";
 import {
   Sun,
@@ -847,6 +848,7 @@ export default function DashboardApp() {
             </>
           )}
           {page === "events" && <Card title="Журнал событий">{events}</Card>}
+          {page === "reports" && <ReportsPanel />}
           {page === "reports" && (
             <Card title="Отчёт за выбранную дату">
               <p>Экспорт полученных измерений и состояния источников в JSON.</p>

@@ -1,6 +1,7 @@
 mod analytics;
 mod cameras;
 mod ingest;
+mod integration;
 mod mock;
 mod reports;
 pub use reports::ReportOptions;
@@ -59,6 +60,7 @@ pub(crate) struct App {
     mock: bool,
     token: Arc<str>,
     mock_clock: Option<i64>,
+    operator_session: Arc<str>,
 }
 
 impl App {
@@ -181,6 +183,7 @@ pub async fn router_with_reports(
         mock,
         token: token.into(),
         mock_clock: mock.then(now),
+        operator_session: uuid::Uuid::new_v4().to_string().into(),
     };
     if mock {
         mock::seed(&state)
@@ -243,6 +246,9 @@ pub async fn router_with_reports(
             get(ingest::latest_telemetry),
         )
         .route("/api/v1/workers", get(ingest::workers))
+        .route("/api/v1/operator/session", post(integration::login))
+        .route("/api/v1/dashboard", get(integration::dashboard))
+        .route("/api/v1/cameras/{id}/media", get(integration::media))
         .merge(reports::routes(state.clone()))
         .merge(writes)
         .merge(engine);
@@ -286,6 +292,14 @@ async fn authorize_write(
 ) -> ApiResult<Response> {
     if app.mock {
         return Err(ApiError(StatusCode::FORBIDDEN, "MOCK is read-only".into()));
+    }
+    let operator_route = request.uri().path() == "/api/v1/reports"
+        || request
+            .uri()
+            .path()
+            .starts_with("/api/v1/report-districts/");
+    if operator_route && integration::operator_authenticated(&app, &request) {
+        return Ok(next.run(request).await);
     }
     authorize(State(app), request, next).await
 }

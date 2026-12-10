@@ -18,8 +18,21 @@ export async function loadBackend(
   signal: AbortSignal,
 ): Promise<{ data: Dashboard; warning: string | null }> {
   const warnings = new Set<string>();
+  const day = Date.parse(q.date + "T00:00:00Z");
+  const until = Math.min(day + 86400000, Date.now());
+  const since = Math.max(day, until - q.minutes * 60000);
+  const batchResponse = await fetch(base + "/api/v1/dashboard?interval_start=" +
+    encodeURIComponent(new Date(since).toISOString()) + "&interval_end=" +
+    encodeURIComponent(new Date(until).toISOString()), { signal, credentials: "same-origin" });
+  if (!batchResponse.ok) throw new Error("Dashboard HTTP " + batchResponse.status);
+  const batch = obj(await batchResponse.json());
+  const resources = obj(batch.resources);
+
   async function get(path: string, required = false): Promise<unknown> {
     try {
+      const key = decodeURIComponent(path.split("?")[0]);
+      if (key in resources) return resources[key];
+      if (!path.includes("?")) return null;
       const r = await fetch(base + path, {
         signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]),
         headers: { Accept: "application/json" },
@@ -164,8 +177,8 @@ export async function loadBackend(
             : c.status === "offline" || c.status === "disabled"
               ? "offline"
               : "unknown",
-        previewUrl: null,
-        streamUrl: null,
+        previewUrl: typeof obj(resources[path + "/media"]).preview === "string" ? obj(resources[path + "/media"]).preview as string : null,
+        streamUrl: typeof obj(resources[path + "/media"]).archive === "string" ? obj(resources[path + "/media"]).archive as string : null,
         fps: num(telemetry.inference_fps),
         people: usable ? num(a.people_count) : null,
         density: usable ? num(a.density_per_m2) : null,

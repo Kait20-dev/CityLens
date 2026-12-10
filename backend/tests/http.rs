@@ -885,3 +885,29 @@ async fn hourly_anomalies_use_repeated_hours_and_explain_evidence() {
     assert_eq!(result["high_density_camera_hours"], 2);
     approx(&result["peak_hours"][0]["flow_per_min"], 8.0);
 }
+
+#[tokio::test]
+async fn dashboard_batches_public_resources_and_media_does_not_expose_sources() {
+    let app = router("sqlite::memory:", true, String::new(), Settings::default())
+        .await
+        .unwrap();
+    let end = chrono::Utc::now();
+    let start = end - chrono::Duration::minutes(10);
+    let path = format!(
+        "/api/v1/dashboard?interval_start={}&interval_end={}",
+        start.format("%Y-%m-%dT%H:%M:%SZ"),
+        end.format("%Y-%m-%dT%H:%M:%SZ")
+    );
+    let result = get(&app, &path).await;
+    assert_eq!(result["synthetic"], true);
+    assert_eq!(
+        result["resources"]["/api/v1/cameras"]
+            .as_array()
+            .unwrap()
+            .len(),
+        5
+    );
+    let media = get(&app, "/api/v1/cameras/synthetic-camera-01/media").await;
+    assert!(media["archive"].is_null());
+    assert!(!result.to_string().contains("synthetic.mp4"));
+}

@@ -498,6 +498,11 @@ impl RawZone {
             .iter()
             .rev()
             .find(|item| item.time < window.end);
+        // An interval spanning multiple geometry versions has no single valid area.
+        let changed = self
+            .geometry
+            .iter()
+            .any(|g| g.time > window.start && g.time < window.end);
         let start = self
             .samples
             .partition_point(|sample| sample.window.end <= window.start);
@@ -506,8 +511,8 @@ impl RawZone {
             .partition_point(|sample| sample.window.end <= window.end + 300_000);
         Zone {
             id: self.id.clone(),
-            area: config.and_then(|g| g.area),
-            width: config.and_then(|g| g.width),
+            area: config.filter(|_| !changed).and_then(|g| g.area),
+            width: config.filter(|_| !changed).and_then(|g| g.width),
             lines: config
                 .filter(|g| !g.lines.is_empty())
                 .map_or_else(|| fallback_lines.clone(), |g| g.lines.clone()),
@@ -975,7 +980,7 @@ pub(super) async fn summarize(app: &App, selection: &Selection) -> ApiResult<Val
                 "density":"person-seconds / observed area-seconds, only zones with known positive area",
                 "flow":"observed, deduplicated person line-crossings per observed zone-minute, not unique people",
                 "specific_flow":"width-known crossings per observed width-minute",
-                "geometry":"last version before each evaluated window ends; metric results may describe a subset",
+                "geometry":"metric values unavailable for windows spanning geometry changes; otherwise last version at window end",
                 "coverage":"valid and observed fractions of selected zone-time; visibility is an image-space estimate",
                 "comparison":"same-length previous period; matching sufficiently observed zones, both fractions >= 0.5 and absolute difference <= 0.25",
                 "high_density":"known-area seconds at or above density reference, and separately full camera-hours above it with >= 50% coverage",

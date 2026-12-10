@@ -21,8 +21,8 @@ pub(crate) struct StatsQuery {
 
 #[derive(Deserialize)]
 pub(crate) struct AnalyticsQuery {
-    interval_start: Option<String>,
-    interval_end: Option<String>,
+    pub(crate) interval_start: Option<String>,
+    pub(crate) interval_end: Option<String>,
 }
 
 #[derive(Clone, Copy)]
