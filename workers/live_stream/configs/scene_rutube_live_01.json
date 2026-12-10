@@ -1,0 +1,48 @@
+{
+  "camera_id": "rutube-live-01",
+  "provenance": "Manual approximate markup on one 1920x1080 frame of the public Rutube broadcast (2026-12-11 01:36 MSK). Coordinates are normalised 0..1. Not a metric calibration: no areas, widths or speeds are derived from it.",
+  "zones": [
+    {
+      "id": "rutube-live-01-sidewalk",
+      "name": "Тротуар у камеры",
+      "kind": "sidewalk",
+      "polygon": [[0.0, 1.0], [0.0, 0.8], [0.155, 0.755], [0.2, 0.595], [0.24, 0.47], [0.3, 0.425], [0.33, 0.43], [0.4, 0.53], [0.48, 0.63], [0.54, 0.715], [0.63, 0.8], [0.7, 0.9], [0.76, 1.0]]
+    },
+    {
+      "id": "rutube-live-01-crosswalk-near",
+      "name": "Пешеходный переход (ближний)",
+      "kind": "crosswalk",
+      "polygon": [[0.545, 0.66], [0.7, 0.625], [0.865, 0.61], [0.865, 0.68], [0.72, 0.71], [0.6, 0.745]]
+    },
+    {
+      "id": "rutube-live-01-crosswalk-far",
+      "name": "Пешеходный переход (дальний)",
+      "kind": "crosswalk",
+      "polygon": [[0.62, 0.49], [0.865, 0.51], [0.865, 0.565], [0.62, 0.535]]
+    }
+  ],
+  "lines": [
+    {
+      "id": "rutube-live-01-line-sidewalk",
+      "name": "Тротуар: сечение",
+      "a": [0.205, 0.585],
+      "b": [0.475, 0.62],
+      "hysteresis_px": 6.0
+    },
+    {
+      "id": "rutube-live-01-line-crosswalk",
+      "name": "Переход: середина",
+      "a": [0.69, 0.6],
+      "b": [0.73, 0.74],
+      "hysteresis_px": 6.0
+    },
+    {
+      "id": "rutube-live-01-line-road",
+      "name": "Проезжая часть: сечение",
+      "a": [0.44, 0.575],
+      "b": [0.74, 0.47],
+      "hysteresis_px": 8.0
+    }
+  ],
+  "roi": [0.0, 0.38, 1.0, 1.0]
+}

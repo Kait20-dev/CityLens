@@ -1,0 +1,38 @@
+{
+  "worker_id": "live-worker-01",
+  "camera": {
+    "id": "rutube-live-01",
+    "name": "Невский пр., Аничков дворец (Rutube LIVE)",
+    "location": null
+  },
+  "source": {
+    "kind": "rutube",
+    "address": "https://rutube.ru/play/embed/a996e6508b2ff81cd523dae2d14f7bf6",
+    "max_height": 1080,
+    "stall_timeout_s": 12
+  },
+  "profile": "workers/live_stream/configs/live_cuda.json",
+  "scene": "workers/live_stream/configs/scene_rutube_live_01.json",
+  "models_dir": "${CITYLENS_MODELS_DIR}",
+  "work_dir": "dataset.local/live-stream",
+  "target_inference_fps": 11,
+  "trail_frames": 20,
+  "output": {
+    "media_root": "media.local",
+    "fps": 11,
+    "segment_s": 2,
+    "list_size": 6,
+    "encoder": "auto",
+    "bitrate": "4M"
+  },
+  "backend": {
+    "url": "http://127.0.0.1:8080/api/v1",
+    "token_env": "CITYLENS_SERVICE_TOKEN"
+  },
+  "intervals": {
+    "heartbeat_s": 10,
+    "telemetry_s": 2,
+    "occupancy_s": 5,
+    "visibility_s": 1
+  }
+}

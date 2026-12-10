@@ -1,0 +1,125 @@
+[
+ {
+  "name": "iou_naive",
+  "kind": "iou",
+  "params": {
+   "iou_thr": 0.3,
+   "max_lost_frames": 5,
+   "min_score": 0.3
+  },
+  "det_conf": 0.3,
+  "decimate": [
+   1,
+   2,
+   3
+  ]
+ },
+ {
+  "name": "bytetrack_dt",
+  "kind": "bytetrack_dt",
+  "params": {},
+  "det_conf": 0.1,
+  "decimate": [
+   1,
+   2,
+   3
+  ]
+ },
+ {
+  "name": "bytetrack_dt_hi045",
+  "kind": "bytetrack_dt",
+  "params": {
+   "high_thr": 0.45,
+   "new_track_thr": 0.45
+  },
+  "det_conf": 0.1,
+  "decimate": [
+   1
+  ]
+ },
+ {
+  "name": "bytetrack_dt_hi035",
+  "kind": "bytetrack_dt",
+  "params": {
+   "high_thr": 0.35,
+   "new_track_thr": 0.4
+  },
+  "det_conf": 0.1,
+  "decimate": [
+   1
+  ]
+ },
+ {
+  "name": "bytetrack_dt_hi025",
+  "kind": "bytetrack_dt",
+  "params": {
+   "high_thr": 0.25,
+   "new_track_thr": 0.3,
+   "low_thr": 0.1
+  },
+  "det_conf": 0.1,
+  "decimate": [
+   1
+  ]
+ },
+ {
+  "name": "bytetrack_dt_lost3",
+  "kind": "bytetrack_dt",
+  "params": {
+   "max_lost_s": 3.0
+  },
+  "det_conf": 0.1,
+  "decimate": [
+   1,
+   2,
+   3
+  ]
+ },
+ {
+  "name": "bytetrack_dt_hi025_lost3",
+  "kind": "bytetrack_dt",
+  "params": {
+   "high_thr": 0.25,
+   "new_track_thr": 0.25,
+   "low_thr": 0.1,
+   "max_lost_s": 3.0
+  },
+  "det_conf": 0.1,
+  "decimate": [
+   1,
+   2,
+   3
+  ]
+ },
+ {
+  "name": "bytetrack_dt_lost3_gate2",
+  "kind": "bytetrack_dt",
+  "params": {
+   "max_lost_s": 3.0,
+   "max_speed_rel": 2.0,
+   "max_reach_gap_s": 1.0
+  },
+  "det_conf": 0.1,
+  "decimate": [
+   1,
+   2,
+   3
+  ]
+ },
+ {
+  "name": "bytetrack_dt_hi025_lost3_gate2",
+  "kind": "bytetrack_dt",
+  "params": {
+   "high_thr": 0.25,
+   "new_track_thr": 0.25,
+   "low_thr": 0.1,
+   "max_lost_s": 3.0,
+   "max_speed_rel": 2.0,
+   "max_reach_gap_s": 1.0
+  },
+  "det_conf": 0.1,
+  "decimate": [
+   1
+  ]
+ }
+]

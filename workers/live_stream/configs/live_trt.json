@@ -1,0 +1,66 @@
+{
+  "name": "LIVE-TRT-FP16-STREAM",
+  "purpose": "one real-time public stream on a single NVIDIA GPU: the demo detector and tracker (YOLOX-M, ByteTrackDt) executed by TensorRT FP16, tiles restricted to the street ROI",
+  "detector": {
+    "family": "yolox",
+    "file": "yolox_m_dyn.onnx",
+    "input_size": 640,
+    "device": "tensorrt",
+    "fp16": false,
+    "max_batch": 10
+  },
+  "tiling": {
+    "mode": "tiles",
+    "restrict_to_roi": true,
+    "roi_margin": 0.0,
+    "bands": [
+      {
+        "y0": 0.0,
+        "y1": 0.35,
+        "tile": 480,
+        "overlap": 0.25
+      },
+      {
+        "y0": 0.35,
+        "y1": 1.0,
+        "tile": 640,
+        "overlap": 0.25
+      }
+    ],
+    "full_frame_pass": true,
+    "merge_iou": 0.55,
+    "merge_ios": 0.8
+  },
+  "thresholds": {
+    "conf": 0.1,
+    "nms_iou": 0.5,
+    "class_conf": {
+      "car": 0.2,
+      "bus": 0.25,
+      "truck": 0.25,
+      "bicycle": 0.15,
+      "motorcycle": 0.15
+    }
+  },
+  "preprocess": "none",
+  "tracker": {
+    "kind": "bytetrack_dt",
+    "params": {
+      "high_thr": 0.25,
+      "new_track_thr": 0.25,
+      "low_thr": 0.1,
+      "max_lost_s": 3.0,
+      "max_speed_rel": 2.0,
+      "max_reach_gap_s": 1.0
+    }
+  },
+  "zone_counter": {
+    "min_obs": 2
+  },
+  "notes": [
+    "Same model, thresholds, tile plan and tracker as live_cuda.json; only the execution provider differs (TensorRT FP16 instead of CUDA FP32), see README for the FP16/FP32 detection agreement measured on live frames.",
+    "detector.fp16 stays false: the network input remains float32; TensorRT itself runs the layers in FP16 (trt_fp16_enable in the engine detector factory).",
+    "max_batch 10 = all windows of a frame in one call: a single input shape, one TensorRT engine (cached in work_dir/trt-cache).",
+    "Vehicle thresholds are provisional, not calibrated (no vehicle ground truth)."
+  ]
+}

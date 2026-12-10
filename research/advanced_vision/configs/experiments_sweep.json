@@ -1,0 +1,340 @@
+[
+ {
+  "name": "tiny_full416_baseline",
+  "detector": {
+   "family": "yolox",
+   "file": "yolox_tiny_dyn.onnx",
+   "input_size": 416
+  },
+  "tiling": {
+   "mode": "full"
+  },
+  "conf": 0.3,
+  "nms_iou": 0.5,
+  "preprocess": "none"
+ },
+ {
+  "name": "tiny_tiles640",
+  "detector": {
+   "family": "yolox",
+   "file": "yolox_tiny_dyn.onnx",
+   "input_size": 640
+  },
+  "tiling": {
+   "mode": "tiles",
+   "bands": [
+    {
+     "y0": 0,
+     "y1": 1,
+     "tile": 640,
+     "overlap": 0.25
+    }
+   ],
+   "full_frame_pass": true
+  },
+  "conf": 0.25,
+  "nms_iou": 0.5,
+  "preprocess": "none"
+ },
+ {
+  "name": "s_full_native",
+  "detector": {
+   "family": "yolox",
+   "file": "yolox_s_dyn.onnx",
+   "input_size": [
+    1088,
+    1920
+   ]
+  },
+  "tiling": {
+   "mode": "full"
+  },
+  "conf": 0.25,
+  "nms_iou": 0.5,
+  "preprocess": "none"
+ },
+ {
+  "name": "s_tiles640",
+  "detector": {
+   "family": "yolox",
+   "file": "yolox_s_dyn.onnx",
+   "input_size": 640
+  },
+  "tiling": {
+   "mode": "tiles",
+   "bands": [
+    {
+     "y0": 0,
+     "y1": 1,
+     "tile": 640,
+     "overlap": 0.25
+    }
+   ],
+   "full_frame_pass": true
+  },
+  "conf": 0.25,
+  "nms_iou": 0.5,
+  "preprocess": "none"
+ },
+ {
+  "name": "s_tiles640_umb",
+  "detector": {
+   "family": "yolox",
+   "file": "yolox_s_dyn.onnx",
+   "input_size": 640,
+   "umbrella_proxy": true
+  },
+  "tiling": {
+   "mode": "tiles",
+   "bands": [
+    {
+     "y0": 0,
+     "y1": 1,
+     "tile": 640,
+     "overlap": 0.25
+    }
+   ],
+   "full_frame_pass": true
+  },
+  "conf": 0.25,
+  "nms_iou": 0.5,
+  "preprocess": "none"
+ },
+ {
+  "name": "m_full_native",
+  "detector": {
+   "family": "yolox",
+   "file": "yolox_m_dyn.onnx",
+   "input_size": [
+    1088,
+    1920
+   ]
+  },
+  "tiling": {
+   "mode": "full"
+  },
+  "conf": 0.25,
+  "nms_iou": 0.5,
+  "preprocess": "none"
+ },
+ {
+  "name": "m_full_native_umb",
+  "detector": {
+   "family": "yolox",
+   "file": "yolox_m_dyn.onnx",
+   "input_size": [
+    1088,
+    1920
+   ],
+   "umbrella_proxy": true
+  },
+  "tiling": {
+   "mode": "full"
+  },
+  "conf": 0.25,
+  "nms_iou": 0.5,
+  "preprocess": "none"
+ },
+ {
+  "name": "m_tiles640",
+  "detector": {
+   "family": "yolox",
+   "file": "yolox_m_dyn.onnx",
+   "input_size": 640
+  },
+  "tiling": {
+   "mode": "tiles",
+   "bands": [
+    {
+     "y0": 0,
+     "y1": 1,
+     "tile": 640,
+     "overlap": 0.25
+    }
+   ],
+   "full_frame_pass": true
+  },
+  "conf": 0.25,
+  "nms_iou": 0.5,
+  "preprocess": "none"
+ },
+ {
+  "name": "m_tiles640_umb",
+  "detector": {
+   "family": "yolox",
+   "file": "yolox_m_dyn.onnx",
+   "input_size": 640,
+   "umbrella_proxy": true
+  },
+  "tiling": {
+   "mode": "tiles",
+   "bands": [
+    {
+     "y0": 0,
+     "y1": 1,
+     "tile": 640,
+     "overlap": 0.25
+    }
+   ],
+   "full_frame_pass": true
+  },
+  "conf": 0.25,
+  "nms_iou": 0.5,
+  "preprocess": "none"
+ },
+ {
+  "name": "m_full_native_clahe",
+  "detector": {
+   "family": "yolox",
+   "file": "yolox_m_dyn.onnx",
+   "input_size": [
+    1088,
+    1920
+   ]
+  },
+  "tiling": {
+   "mode": "full"
+  },
+  "conf": 0.25,
+  "nms_iou": 0.5,
+  "preprocess": "clahe"
+ },
+ {
+  "name": "m_full_native_gamma",
+  "detector": {
+   "family": "yolox",
+   "file": "yolox_m_dyn.onnx",
+   "input_size": [
+    1088,
+    1920
+   ]
+  },
+  "tiling": {
+   "mode": "full"
+  },
+  "conf": 0.25,
+  "nms_iou": 0.5,
+  "preprocess": "gamma"
+ },
+ {
+  "name": "m_full_native_lowlight",
+  "detector": {
+   "family": "yolox",
+   "file": "yolox_m_dyn.onnx",
+   "input_size": [
+    1088,
+    1920
+   ]
+  },
+  "tiling": {
+   "mode": "full"
+  },
+  "conf": 0.25,
+  "nms_iou": 0.5,
+  "preprocess": "lowlight"
+ },
+ {
+  "name": "m_full_native_local_contrast",
+  "detector": {
+   "family": "yolox",
+   "file": "yolox_m_dyn.onnx",
+   "input_size": [
+    1088,
+    1920
+   ]
+  },
+  "tiling": {
+   "mode": "full"
+  },
+  "conf": 0.25,
+  "nms_iou": 0.5,
+  "preprocess": "local_contrast"
+ },
+ {
+  "name": "m_full_native_denoise",
+  "detector": {
+   "family": "yolox",
+   "file": "yolox_m_dyn.onnx",
+   "input_size": [
+    1088,
+    1920
+   ]
+  },
+  "tiling": {
+   "mode": "full"
+  },
+  "conf": 0.25,
+  "nms_iou": 0.5,
+  "preprocess": "denoise"
+ },
+ {
+  "name": "l_tiles640",
+  "detector": {
+   "family": "yolox",
+   "file": "yolox_l_dyn.onnx",
+   "input_size": 640
+  },
+  "tiling": {
+   "mode": "tiles",
+   "bands": [
+    {
+     "y0": 0,
+     "y1": 1,
+     "tile": 640,
+     "overlap": 0.25
+    }
+   ],
+   "full_frame_pass": true
+  },
+  "conf": 0.25,
+  "nms_iou": 0.5,
+  "preprocess": "none"
+ },
+ {
+  "name": "x_tiles640",
+  "detector": {
+   "family": "yolox",
+   "file": "yolox_x_dyn.onnx",
+   "input_size": 640
+  },
+  "tiling": {
+   "mode": "tiles",
+   "bands": [
+    {
+     "y0": 0,
+     "y1": 1,
+     "tile": 640,
+     "overlap": 0.25
+    }
+   ],
+   "full_frame_pass": true
+  },
+  "conf": 0.25,
+  "nms_iou": 0.5,
+  "preprocess": "none"
+ },
+ {
+  "name": "x_tiles640_umb",
+  "detector": {
+   "family": "yolox",
+   "file": "yolox_x_dyn.onnx",
+   "input_size": 640,
+   "umbrella_proxy": true
+  },
+  "tiling": {
+   "mode": "tiles",
+   "bands": [
+    {
+     "y0": 0,
+     "y1": 1,
+     "tile": 640,
+     "overlap": 0.25
+    }
+   ],
+   "full_frame_pass": true
+  },
+  "conf": 0.25,
+  "nms_iou": 0.5,
+  "preprocess": "none"
+ }
+]
