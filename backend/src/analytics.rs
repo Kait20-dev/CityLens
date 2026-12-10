@@ -227,7 +227,7 @@ fn finite(value: f64) -> Option<f64> {
     value.is_finite().then_some(value)
 }
 
-fn score(settings: Settings, density: Option<f64>, specific: Option<f64>) -> Option<u8> {
+pub(crate) fn score(settings: Settings, density: Option<f64>, specific: Option<f64>) -> Option<u8> {
     let density = if settings.density_weight == 0.0 {
         0.0
     } else {

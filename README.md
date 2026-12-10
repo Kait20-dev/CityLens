@@ -38,3 +38,5 @@ Backend отвечает на `http://127.0.0.1:8080/health`. На `http://local
 - [Ответственность команды](docs/TEAM.md)
 - [Дорожная карта](docs/ROADMAP.md)
 - [Предварительные решения](docs/DECISIONS.md)
+
+[Аналитические отчёты и интеграция Frontend](docs/REPORTS.md)

@@ -1,6 +1,6 @@
 use std::{env, str::FromStr};
 
-use citylens_backend::{router, Settings, StartupError};
+use citylens_backend::{router_with_reports, ReportOptions, Settings, StartupError};
 use tokio::net::TcpListener;
 
 fn setting<T: FromStr>(name: &str, default: T) -> Result<T, StartupError> {
@@ -9,6 +9,10 @@ fn setting<T: FromStr>(name: &str, default: T) -> Result<T, StartupError> {
         Err(env::VarError::NotPresent) => Ok(default),
         Err(error) => Err(error.into()),
     }
+}
+
+fn optional_setting(name: &str) -> Option<String> {
+    env::var(name).ok().filter(|value| !value.trim().is_empty())
 }
 
 #[tokio::main]
@@ -31,7 +35,15 @@ async fn main() -> Result<(), StartupError> {
     };
     let database = setting("CITYLENS_DATABASE_URL", "sqlite://citylens.db".to_owned())?;
     let token = setting("CITYLENS_SERVICE_TOKEN", String::new())?;
-    let app = router(&database, mock, token, settings).await?;
+    let reports = ReportOptions {
+        provider: setting("CITYLENS_REPORT_PROVIDER", "deterministic".to_owned())?,
+        model: setting("CITYLENS_REPORT_MODEL", String::new())?,
+        url: optional_setting("CITYLENS_REPORT_URL"),
+        api_key: optional_setting("CITYLENS_REPORT_API_KEY"),
+        timeout_seconds: setting("CITYLENS_REPORT_TIMEOUT_SECS", 20)?,
+        concurrency: setting("CITYLENS_REPORT_CONCURRENCY", 2)?,
+    };
+    let app = router_with_reports(&database, mock, token, settings, reports).await?;
     let listener = TcpListener::bind(bind).await?;
     axum::serve(listener, app).await?;
     Ok(())

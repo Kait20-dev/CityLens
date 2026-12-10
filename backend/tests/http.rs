@@ -157,7 +157,7 @@ async fn migrated_storage_and_health() {
             .fetch_one(&pool)
             .await
             .unwrap(),
-        1
+        2
     );
     pool.close().await;
     let app = router(&db.url(), false, TOKEN.into(), Settings::default())
@@ -468,4 +468,420 @@ async fn mock_has_five_read_only_cameras_and_ignores_real_file() {
     )
     .await;
     assert_eq!(get(&app, "/mock/telemetry").await["schema_version"], "1");
+}
+
+fn report_request() -> Value {
+    json!({"interval_start":START,"interval_end":END})
+}
+
+fn approx(actual: &Value, expected: f64) {
+    let actual = actual.as_f64().expect("number");
+    assert!((actual - expected).abs() < 1e-8, "{actual} != {expected}");
+}
+
+#[tokio::test]
+async fn reports_aggregate_zone_time_and_keep_missing_geometry_null() {
+    let db = Database::new();
+    let app = router(&db.url(), false, TOKEN.into(), Settings::default())
+        .await
+        .unwrap();
+    let empty = call(
+        &app,
+        Method::POST,
+        "/api/v1/analytics/summary",
+        report_request(),
+        false,
+    )
+    .await;
+    assert_eq!(empty.0, StatusCode::OK, "{}", empty.1);
+    assert_eq!(empty.1["metrics"]["data_quality"], "unavailable");
+    assert!(empty.1["metrics"]["flow_per_min"].is_null());
+    let worker_id = "reports-synthetic-worker";
+    write(
+        &app,
+        "/api/v1/workers",
+        worker(worker_id),
+        StatusCode::NO_CONTENT,
+    )
+    .await;
+    for id in ["a", "b", "c"] {
+        setup_camera(&app, id, worker_id).await;
+    }
+    write(
+        &app,
+        "/api/v1/ingest/geometry",
+        geometry("a", worker_id),
+        StatusCode::NO_CONTENT,
+    )
+    .await;
+    for (id, when, sec, people) in [
+        ("a", "10:01:00", 60, 10),
+        ("a", "10:01:30", 60, 20),
+        ("b", "10:01:00", 60, 6),
+    ] {
+        let mut sample = occupancy(id, worker_id, 59, sec, people);
+        sample["timestamp"] = json!(format!("2026-01-01T{when}Z"));
+        write(
+            &app,
+            "/api/v1/ingest/occupancy",
+            sample,
+            StatusCode::NO_CONTENT,
+        )
+        .await;
+    }
+    for id in ["a", "b"] {
+        write(
+            &app,
+            "/api/v1/ingest/events",
+            event(id, id, worker_id),
+            StatusCode::NO_CONTENT,
+        )
+        .await;
+    }
+    let status = call(
+        &app,
+        Method::PUT,
+        "/api/v1/report-districts/synthetic",
+        json!({"camera_ids":["a","b","c"]}),
+        true,
+    )
+    .await
+    .0;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    let mut scope = report_request();
+    scope["district_id"] = json!("synthetic");
+    let (status, report) = call(
+        &app,
+        Method::POST,
+        "/api/v1/analytics/summary",
+        scope.clone(),
+        false,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{report}");
+    let m = &report["metrics"];
+    approx(&m["mean_occupancy_people"], 1860.0 / 150.0);
+    approx(&m["observed_zone_seconds"], 150.0);
+    approx(&m["observation_fraction"], 150.0 / 360.0);
+    approx(&m["flow_per_min"], 0.8);
+    approx(&m["mean_density_per_m2"], 1500.0 / 1800.0);
+    approx(&m["flow_per_min_per_m"], 1.0 / 3.0);
+    assert_eq!(m["peak_occupancy_people"], 20.0);
+    assert_eq!(m["forward_crossings"], 2);
+    assert_eq!(report["insufficient_cameras"], 1);
+    assert_eq!(report["comparison"]["status"], "insufficient_data");
+    scope["camera_ids"] = json!(["b"]);
+    scope["zone_id"] = json!("polygon");
+    let (status, b) = call(
+        &app,
+        Method::POST,
+        "/api/v1/analytics/summary",
+        scope,
+        false,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(b["metrics"]["forward_crossings"], 1);
+    assert!(b["metrics"]["occupancy_score"].is_null());
+    assert!(b["metrics"]["mean_density_per_m2"].is_null());
+    assert!(!report.to_string().contains("camera-secret"));
+    assert!(!report.to_string().contains("example.invalid"));
+}
+
+async fn wait_report(app: &Router, id: &str) -> Value {
+    let path = format!("/api/v1/reports/{id}/status");
+    tokio::time::timeout(std::time::Duration::from_secs(4), async {
+        loop {
+            let item = get(app, &path).await;
+            if item["status"] != "running" {
+                assert_eq!(item["status"], "completed", "{item}");
+                return get(app, &format!("/api/v1/reports/{id}")).await;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+        }
+    })
+    .await
+    .expect("report completes")
+}
+
+#[tokio::test]
+async fn saved_reports_export_four_formats_and_mark_mock() {
+    use citylens_backend::{router_with_reports, ReportOptions};
+
+    let app = router_with_reports(
+        "sqlite::memory:",
+        true,
+        String::new(),
+        Settings::default(),
+        ReportOptions {
+            provider: "mock".into(),
+            ..Default::default()
+        },
+    )
+    .await
+    .unwrap();
+    let (status, job) = call(
+        &app,
+        Method::POST,
+        "/api/v1/reports",
+        report_request(),
+        false,
+    )
+    .await;
+    assert_eq!(status, StatusCode::ACCEPTED, "{job}");
+    let id = job["id"].as_str().unwrap();
+    let complete = wait_report(&app, id).await;
+    assert_eq!(complete["document"]["analysis"]["synthetic"], true);
+    assert_eq!(complete["document"]["generation"]["provider"], "mock");
+    assert_eq!(get(&app, "/api/v1/reports").await[0]["id"], id);
+    for (format, expected_type, snippet) in [
+        ("json", "application/json", "mean_occupancy_people"),
+        ("csv", "text/csv", "scope,camera_id"),
+        ("markdown", "text/markdown", "Основные показатели"),
+        ("html", "text/html", "<!doctype html>"),
+    ] {
+        let response = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri(format!("/api/v1/reports/{id}/export/{format}"))
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        assert!(response.headers()["content-type"]
+            .to_str()
+            .unwrap()
+            .starts_with(expected_type));
+        let body = to_bytes(response.into_body(), 1024 * 1024).await.unwrap();
+        assert!(String::from_utf8_lossy(&body).contains(snippet));
+    }
+}
+
+#[tokio::test]
+async fn llm_jobs_allow_ingest_and_fall_back_on_invalid_unavailable_and_timeout() {
+    use axum::{routing::post, Json};
+    use citylens_backend::{router_with_reports, ReportOptions};
+    use std::{sync::Arc, time::Duration};
+    use tokio::{net::TcpListener, sync::Notify};
+
+    for (scenario, reason) in [
+        ("invalid", "invalid_response"),
+        ("offline", "unavailable"),
+        ("slow", "timeout"),
+    ] {
+        let db = Database::new();
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let start = Arc::new(Notify::new());
+        let release = Arc::new(Notify::new());
+        let started = start.clone();
+        let finish = release.clone();
+        let server = Router::new().route("/api/chat", post(move |Json(body): Json<Value>| {
+            let start = started.clone();
+            let finish = finish.clone();
+            async move {
+                assert!(!body.to_string().contains("camera-secret"));
+                assert!(!body.to_string().contains("example.invalid"));
+                assert!(!body.to_string().contains("do-not-send-this-name"));
+                start.notify_one();
+                finish.notified().await;
+                if scenario == "offline" {
+                    (StatusCode::BAD_GATEWAY, Json(Value::Null))
+                } else {
+                    (StatusCode::OK, Json(json!({"message":{"content":"{\"topics\":[\"invented_camera\"],\"count\":999}"}})))
+                }
+            }
+        }));
+        let service = tokio::spawn(async move {
+            axum::serve(listener, server).await.unwrap();
+        });
+        let app = router_with_reports(
+            &db.url(),
+            false,
+            TOKEN.into(),
+            Settings::default(),
+            ReportOptions {
+                provider: "ollama".into(),
+                model: "synthetic-qwen".into(),
+                url: Some(format!("http://{addr}")),
+                concurrency: 1,
+                timeout_seconds: if scenario == "slow" { 1 } else { 5 },
+                ..Default::default()
+            },
+        )
+        .await
+        .unwrap();
+        write(
+            &app,
+            "/api/v1/workers",
+            worker("report-worker"),
+            StatusCode::NO_CONTENT,
+        )
+        .await;
+        setup_camera(&app, "do-not-send-this-name", "report-worker").await;
+        let (status, _) = call(
+            &app,
+            Method::POST,
+            "/api/v1/reports",
+            report_request(),
+            false,
+        )
+        .await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED);
+        let (status, job) = call(
+            &app,
+            Method::POST,
+            "/api/v1/reports",
+            report_request(),
+            true,
+        )
+        .await;
+        assert_eq!(status, StatusCode::ACCEPTED, "{job}");
+        tokio::time::timeout(Duration::from_secs(1), start.notified())
+            .await
+            .unwrap();
+        let (status, _) = call(
+            &app,
+            Method::POST,
+            "/api/v1/reports",
+            report_request(),
+            true,
+        )
+        .await;
+        assert_eq!(status, StatusCode::TOO_MANY_REQUESTS);
+        tokio::time::timeout(
+            Duration::from_millis(500),
+            write(
+                &app,
+                "/api/v1/ingest/events",
+                event("test-event", "do-not-send-this-name", "report-worker"),
+                StatusCode::NO_CONTENT,
+            ),
+        )
+        .await
+        .unwrap();
+        if scenario != "slow" {
+            release.notify_one();
+        }
+        let doc = wait_report(&app, job["id"].as_str().unwrap()).await;
+        assert_eq!(doc["document"]["generation"]["source"], "deterministic");
+        assert_eq!(doc["document"]["generation"]["fallback_reason"], reason);
+        assert!(!doc["document"].to_string().contains("invented_camera"));
+        service.abort();
+    }
+}
+
+#[tokio::test]
+async fn hourly_anomalies_use_repeated_hours_and_explain_evidence() {
+    use chrono::{DateTime, Utc};
+
+    let db = Database::new();
+    let app = router(&db.url(), false, TOKEN.into(), Settings::default())
+        .await
+        .unwrap();
+    let worker_id = "synthetic-analyst-worker";
+    write(
+        &app,
+        "/api/v1/workers",
+        worker(worker_id),
+        StatusCode::NO_CONTENT,
+    )
+    .await;
+    setup_camera(&app, "synthetic-analyst-camera", worker_id).await;
+    let camera = "synthetic-analyst-camera";
+    let mut shape = geometry(camera, worker_id);
+    shape["timestamp"] = json!("2026-01-01T00:00:00Z");
+    write(
+        &app,
+        "/api/v1/ingest/geometry",
+        shape,
+        StatusCode::NO_CONTENT,
+    )
+    .await;
+
+    let start = DateTime::parse_from_rfc3339("2026-01-08T10:00:00Z")
+        .unwrap()
+        .timestamp_millis();
+    let utc = |ms| {
+        DateTime::<Utc>::from_timestamp_millis(ms)
+            .unwrap()
+            .to_rfc3339()
+    };
+    let pool = open_pool(&db.url()).await.unwrap();
+    let mut tx = pool.begin().await.unwrap();
+    let mut offsets: Vec<(i64, u64)> = (0..4)
+        .map(|hour| (hour * 3_600_000, if hour >= 2 { 100 } else { 10 }))
+        .collect();
+    offsets.extend((1..=3).map(|day| (3 * 3_600_000 - day * 86_400_000, 10)));
+    for (offset, people) in offsets {
+        for step in 0..12 {
+            let from = start + offset + step * 300_000;
+            let at = from + 300_000;
+            let body = json!({"people_count":people,"data_quality":"valid","coverage":1.0});
+            sqlx::query("INSERT INTO occupancy(camera_id,zone_id,session_id,timestamp_ms,observed_from_ms,received_ms,payload)
+                         VALUES (?,'polygon','session',?,?,?,?)")
+                .bind(camera).bind(at).bind(from).bind(at).bind(body.to_string()).execute(&mut *tx).await.unwrap();
+        }
+        let count = if offset == 3 * 3_600_000 { 480 } else { 2 };
+        for occurrence in 0..count {
+            let at = start + offset + 1_000 + i64::from(occurrence) * 1_000;
+            let payload = json!({"object_class":"person","type":"line_crossing","data_quality":"valid","session_id":"session","direction":"forward"});
+            sqlx::query(
+                "INSERT INTO events(id,camera_id,zone_id,timestamp_ms,received_ms,payload)
+                         VALUES (?,?,'line',?,?,?)",
+            )
+            .bind(format!("{offset}-{occurrence}"))
+            .bind(camera)
+            .bind(at)
+            .bind(at)
+            .bind(payload.to_string())
+            .execute(&mut *tx)
+            .await
+            .unwrap();
+        }
+    }
+    for minute in 0..8 {
+        let at = start + minute * 60_000;
+        sqlx::query(
+            "INSERT INTO telemetry(camera_id,session_id,sequence,timestamp_ms,received_ms,payload)
+                     VALUES (?,'session',?,?,?,?)",
+        )
+        .bind(camera)
+        .bind(minute)
+        .bind(at)
+        .bind(at)
+        .bind(json!({"target_inference_fps":10,"inference_fps":2}).to_string())
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    }
+    tx.commit().await.unwrap();
+
+    let (status, result) = call(
+        &app,
+        Method::POST,
+        "/api/v1/analytics/summary",
+        json!({
+            "interval_start":utc(start).replace("+00:00","Z"),
+            "interval_end":utc(start+4*3_600_000).replace("+00:00","Z"),
+            "camera_ids":[camera]
+        }),
+        false,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{result}");
+    for kind in [
+        "high_flow",
+        "flow_change",
+        "sustained_density",
+        "compute_capacity",
+    ] {
+        assert_eq!(result["anomaly_counts"][kind], 1, "{result}");
+    }
+    approx(&result["metrics"]["elevated_density_zone_seconds"], 7200.0);
+    assert_eq!(result["high_density_camera_hours"], 2);
+    approx(&result["peak_hours"][0]["flow_per_min"], 8.0);
 }

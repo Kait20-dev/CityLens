@@ -2,6 +2,8 @@ mod analytics;
 mod cameras;
 mod ingest;
 mod mock;
+mod reports;
+pub use reports::ReportOptions;
 mod schema;
 
 use std::{sync::Arc, time::Duration};
@@ -53,6 +55,7 @@ pub(crate) struct App {
     db: SqlitePool,
     schema: Arc<schema::Schemas>,
     settings: Settings,
+    reports: Arc<reports::Reports>,
     mock: bool,
     token: Arc<str>,
     mock_clock: Option<i64>,
@@ -133,6 +136,23 @@ pub async fn router(
     token: String,
     settings: Settings,
 ) -> Result<Router, StartupError> {
+    router_with_reports(
+        database_url,
+        mock,
+        token,
+        settings,
+        ReportOptions::default(),
+    )
+    .await
+}
+
+pub async fn router_with_reports(
+    database_url: &str,
+    mock: bool,
+    token: String,
+    settings: Settings,
+    report_options: ReportOptions,
+) -> Result<Router, StartupError> {
     if !mock && token.trim().is_empty() {
         return Err("CITYLENS_SERVICE_TOKEN is required outside MOCK".into());
     }
@@ -157,6 +177,7 @@ pub async fn router(
         .await?,
         schema: Arc::new(schema::Schemas::load()?),
         settings,
+        reports: Arc::new(reports::Reports::new(report_options)?),
         mock,
         token: token.into(),
         mock_clock: mock.then(now),
@@ -222,6 +243,7 @@ pub async fn router(
             get(ingest::latest_telemetry),
         )
         .route("/api/v1/workers", get(ingest::workers))
+        .merge(reports::routes(state.clone()))
         .merge(writes)
         .merge(engine);
     if mock {

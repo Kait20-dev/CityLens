@@ -3,7 +3,7 @@ info:
   title: CityLens API
   version: 1.0.0
   description: CityLens Backend MVP. Данные в режиме MOCK синтетические и доступны
-    только для чтения.
+    только для чтения. Отчёты MOCK сохраняются в изолированной временной БД.
 paths:
   /health:
     get:
@@ -574,6 +574,219 @@ paths:
           pattern: Z$
       description: Передавайте оба параметра интервала или ни одного. Интервал полуоткрытый,
         до 24 часов.
+  /api/v1/report-districts:
+    get:
+      summary: Районы и привязанные камеры
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ReportDistrict'
+        default:
+          description: Ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/v1/report-districts/{id}:
+    put:
+      summary: Создать район или заменить его камеры
+      security:
+      - ServiceToken: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportDistrictWrite'
+      responses:
+        '204':
+          description: Успешный ответ
+        default:
+          description: Ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/v1/analytics/summary:
+    post:
+      summary: Детерминированная аналитическая сводка
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportSelection'
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportSummary'
+        default:
+          description: Ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/v1/reports:
+    get:
+      summary: Список сохранённых отчётов
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ReportMetadata'
+        default:
+          description: Ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      summary: Запустить генерацию и сохранить отчёт
+      security:
+      - ServiceToken: []
+      - {}
+      description: Сервисный токен обязателен вне MOCK. 429 при исчерпании слотов.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportSelection'
+      responses:
+        '202':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportAccepted'
+        default:
+          description: Ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/v1/reports/{id}:
+    get:
+      summary: Сохранённый отчёт
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedReport'
+        default:
+          description: Ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/v1/reports/{id}/status:
+    get:
+      summary: Статус генерации
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportMetadata'
+        default:
+          description: Ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/v1/reports/{id}/export/{format}:
+    get:
+      summary: Скачать завершённый отчёт
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: format
+        in: path
+        required: true
+        schema:
+          enum:
+          - json
+          - csv
+          - markdown
+          - md
+          - html
+      responses:
+        '200':
+          description: Вложение
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportDocument'
+            text/csv:
+              schema:
+                type: string
+            text/markdown:
+              schema:
+                type: string
+            text/html:
+              schema:
+                type: string
+        default:
+          description: Ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
 components:
   schemas:
     Camera:
@@ -963,6 +1176,533 @@ components:
       - occupancy_score
       - geometry_version
       - data_quality
+    ReportSelection:
+      type: object
+      properties:
+        interval_start:
+          type: string
+          format: date-time
+        interval_end:
+          type: string
+          format: date-time
+        camera_ids:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 128
+          maxItems: 64
+        district_id:
+          type:
+          - string
+          - 'null'
+          minLength: 1
+          maxLength: 128
+        zone_id:
+          type:
+          - string
+          - 'null'
+          minLength: 1
+          maxLength: 128
+      required:
+      - interval_start
+      - interval_end
+      additionalProperties: false
+      description: Период от минуты до семи суток. Для zone_id укажите ровно одну камеру.
+        Без camera_ids выбираются включённые камеры.
+    ReportMetrics:
+      type: object
+      properties:
+        mean_occupancy_people:
+          type:
+          - number
+          - 'null'
+        peak_occupancy_people:
+          type:
+          - number
+          - 'null'
+        flow_per_min:
+          type:
+          - number
+          - 'null'
+        flow_per_min_per_m:
+          type:
+          - number
+          - 'null'
+        mean_density_per_m2:
+          type:
+          - number
+          - 'null'
+        peak_density_per_m2:
+          type:
+          - number
+          - 'null'
+        visibility_coverage:
+          type:
+          - number
+          - 'null'
+        elevated_density_zone_seconds:
+          type:
+          - number
+          - 'null'
+        occupancy_score:
+          type:
+          - integer
+          - 'null'
+          minimum: 1
+          maximum: 10
+        forward_crossings:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+        backward_crossings:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+        observed_zone_seconds:
+          type: number
+          minimum: 0
+        expected_zone_seconds:
+          type: number
+          minimum: 0
+        metric_area_zone_seconds:
+          type: number
+          minimum: 0
+        observation_fraction:
+          type: number
+          minimum: 0
+          maximum: 1
+        valid_observation_fraction:
+          type: number
+          minimum: 0
+          maximum: 1
+        data_quality:
+          type: string
+          enum:
+          - valid
+          - degraded
+          - unavailable
+      required:
+      - mean_occupancy_people
+      - peak_occupancy_people
+      - flow_per_min
+      - flow_per_min_per_m
+      - mean_density_per_m2
+      - peak_density_per_m2
+      - visibility_coverage
+      - elevated_density_zone_seconds
+      - occupancy_score
+      - forward_crossings
+      - backward_crossings
+      - observed_zone_seconds
+      - expected_zone_seconds
+      - metric_area_zone_seconds
+      - observation_fraction
+      - valid_observation_fraction
+      - data_quality
+    ReportComparison:
+      type: object
+      properties:
+        status:
+          enum:
+          - insufficient_data
+          - comparable_observation
+        flow_change_pct:
+          type:
+          - number
+          - 'null'
+        occupancy_change_pct:
+          type:
+          - number
+          - 'null'
+        density_change_pct:
+          type:
+          - number
+          - 'null'
+      required:
+      - status
+      - flow_change_pct
+      - occupancy_change_pct
+      - density_change_pct
+    ReportAnomaly:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+          - high_flow
+          - sustained_density
+          - flow_change
+          - observation_quality
+          - compute_capacity
+        camera_id:
+          type: string
+        interval_start:
+          type: string
+          format: date-time
+        interval_end:
+          type: string
+          format: date-time
+        evidence:
+          type: object
+      required:
+      - kind
+      - camera_id
+      - interval_start
+      - interval_end
+      - evidence
+    ReportSummary:
+      type: object
+      properties:
+        synthetic:
+          type: boolean
+        interval_start:
+          type: string
+          format: date-time
+        interval_end:
+          type: string
+          format: date-time
+        previous_interval_start:
+          type: string
+          format: date-time
+        previous_interval_end:
+          type: string
+          format: date-time
+        time_zone:
+          const: Europe/Moscow
+        metrics:
+          $ref: '#/components/schemas/ReportMetrics'
+        previous_metrics:
+          $ref: '#/components/schemas/ReportMetrics'
+        comparison:
+          $ref: '#/components/schemas/ReportComparison'
+        series:
+          type: array
+          items:
+            type: object
+            properties:
+              interval_start:
+                type: string
+                format: date-time
+              interval_end:
+                type: string
+                format: date-time
+              metrics:
+                $ref: '#/components/schemas/ReportMetrics'
+            required:
+            - interval_start
+            - interval_end
+            - metrics
+        peak_hours:
+          type: array
+          items:
+            type: object
+            properties:
+              interval_start:
+                type: string
+                format: date-time
+              flow_per_min:
+                type: number
+            required:
+            - interval_start
+            - flow_per_min
+        cameras:
+          type: array
+          items:
+            type: object
+            properties:
+              camera_id:
+                type: string
+              metrics:
+                $ref: '#/components/schemas/ReportMetrics'
+              zones:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    zone_id:
+                      type: string
+                    metrics:
+                      $ref: '#/components/schemas/ReportMetrics'
+                  required:
+                  - zone_id
+                  - metrics
+            required:
+            - camera_id
+            - metrics
+            - zones
+        insufficient_cameras:
+          type: integer
+          minimum: 0
+        high_density_camera_hours:
+          type: integer
+          minimum: 0
+        anomalies:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportAnomaly'
+        anomaly_counts:
+          type: object
+          additionalProperties:
+            type: integer
+            minimum: 0
+        methodology:
+          type: object
+        scope:
+          type: object
+          properties:
+            district_id:
+              type:
+              - string
+              - 'null'
+            zone_id:
+              type:
+              - string
+              - 'null'
+            requested_camera_ids:
+              type: array
+              items:
+                type: string
+                minLength: 1
+                maxLength: 128
+          required:
+          - district_id
+          - zone_id
+          - requested_camera_ids
+      required:
+      - synthetic
+      - interval_start
+      - interval_end
+      - previous_interval_start
+      - previous_interval_end
+      - time_zone
+      - metrics
+      - previous_metrics
+      - comparison
+      - series
+      - peak_hours
+      - cameras
+      - insufficient_cameras
+      - high_density_camera_hours
+      - anomalies
+      - anomaly_counts
+      - methodology
+    ReportMetadata:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum:
+          - running
+          - completed
+          - failed
+      required:
+      - id
+      - created_at
+      - updated_at
+      - status
+    ReportAccepted:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum:
+          - running
+          - completed
+          - failed
+      required:
+      - id
+      - created_at
+      - status
+    ReportDocument:
+      type: object
+      properties:
+        analysis:
+          $ref: '#/components/schemas/ReportSummary'
+        generation:
+          type: object
+          properties:
+            source:
+              enum:
+              - deterministic
+              - llm
+            provider:
+              enum:
+              - null
+              - mock
+              - ollama
+              - openai
+            fallback_reason:
+              enum:
+              - null
+              - timeout
+              - unavailable
+              - invalid_response
+              - context_limit
+              - response_limit
+          required:
+          - source
+          - provider
+          - fallback_reason
+        sections:
+          type: object
+          properties:
+            summary:
+              type: string
+            key_metrics:
+              $ref: '#/components/schemas/ReportMetrics'
+            problem_areas:
+              type: array
+              items:
+                $ref: '#/components/schemas/ReportAnomaly'
+            flow_dynamics:
+              $ref: '#/components/schemas/ReportComparison'
+            data_quality:
+              type: object
+              properties:
+                status:
+                  type: string
+                  enum:
+                  - valid
+                  - degraded
+                  - unavailable
+                selected_cameras:
+                  type: integer
+                  minimum: 0
+                insufficient_cameras:
+                  type: integer
+                  minimum: 0
+              required:
+              - status
+              - selected_cameras
+              - insufficient_cameras
+            hypotheses:
+              type: array
+              items:
+                type: object
+                properties:
+                  topic:
+                    type: string
+                    enum:
+                    - high_flow
+                    - sustained_density
+                    - flow_change
+                    - observation_quality
+                    - compute_capacity
+                  text:
+                    type: string
+                required:
+                - topic
+                - text
+            recommendations:
+              type: array
+              items:
+                type: object
+                properties:
+                  topic:
+                    type: string
+                    enum:
+                    - high_flow
+                    - sustained_density
+                    - flow_change
+                    - observation_quality
+                    - compute_capacity
+                  text:
+                    type: string
+                required:
+                - topic
+                - text
+            limitations:
+              type: array
+              items:
+                type: string
+          required:
+          - summary
+          - key_metrics
+          - problem_areas
+          - flow_dynamics
+          - data_quality
+          - hypotheses
+          - recommendations
+          - limitations
+      required:
+      - analysis
+      - generation
+      - sections
+    SavedReport:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum:
+          - running
+          - completed
+          - failed
+        document:
+          anyOf:
+          - $ref: '#/components/schemas/ReportDocument'
+          - type: 'null'
+      required:
+      - id
+      - created_at
+      - updated_at
+      - status
+      - document
+    ReportDistrict:
+      type: object
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        camera_ids:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 128
+      required:
+      - id
+      - camera_ids
+    ReportDistrictWrite:
+      type: object
+      properties:
+        camera_ids:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 128
+          maxItems: 64
+      required:
+      - camera_ids
+      additionalProperties: false
   securitySchemes:
     ServiceToken:
       type: http
