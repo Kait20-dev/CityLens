@@ -1,0 +1,6 @@
+numpy>=2,<3
+opencv-python-headless>=4.10,<6
+openpyxl>=3.1,<4
+openvino>=2025.4,<2027
+onnxruntime>=1.22,<2
+jsonschema>=4.25,<5

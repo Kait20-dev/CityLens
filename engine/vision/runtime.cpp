@@ -155,6 +155,7 @@ struct Counters {
     std::uint64_t person_backward = 0;
     std::optional<int> max_people;
     double total_latency = 0;
+    std::map<std::string, double> observed_seconds;
 };
 
 void send(SendQueue* sender, const std::string& path, const Json& data) {
@@ -165,17 +166,21 @@ void send(SendQueue* sender, const std::string& path, const Json& data) {
 
 void send_observations(Session& session, SendQueue* sender, const CameraConfig& camera,
                        std::string_view worker, std::string_view provider, double fps, double source_fps,
-                       const Counters& counters, std::clock_t cpu_start, double wall, bool final = false) {
+                       Counters& counters, std::clock_t cpu_start, double wall, bool final = false) {
     const auto& sample = *session.last;
     if (session.start && sample.elapsed > *session.start) {
         for (const auto& occupancy : sample.scene.occupancy) {
             const auto quality = session.worst_quality.at(occupancy.zone_id);
             const auto count = quality == Quality::unavailable ? Json(nullptr) : optional_number(occupancy.people);
+            const auto seconds = std::llround((sample.elapsed - *session.start) * 1000) / 1000.0;
+            if (quality != Quality::unavailable && occupancy.people) {
+                counters.observed_seconds[occupancy.zone_id] += seconds;
+            }
             send(sender, "/ingest/occupancy", {
                 {"camera_id", camera.id}, {"zone_id", occupancy.zone_id}, {"worker_id", worker},
                 {"session_id", session.id}, {"timestamp", utc(sample.timestamp)},
                 {"source_time_ms", optional_number(sample.source_time)},
-                {"observed_duration_sec", std::llround((sample.elapsed - *session.start) * 1000) / 1000.0},
+                {"observed_duration_sec", seconds},
                 {"people_count", count}, {"data_quality", quality_name(quality)},
                 {"coverage", optional_number(sample.visibility.coverage)},
             });
@@ -432,6 +437,7 @@ Json run_camera(const CameraConfig& camera, std::string_view worker, YoloXDetect
         {"person_backward_crossings", counters.person_backward},
         {"source_fps", source_fps > 0 ? Json(source_fps) : Json(nullptr)},
         {"inference_fps", counters.processed / seconds}, {"wall_seconds", seconds},
+        {"observed_seconds_by_zone", counters.observed_seconds},
         {"mean_inference_ms", counters.total_latency / std::max<std::uint64_t>(1, counters.processed)},
         {"cpu_percent", cpu_percent(cpu_start, seconds)}, {"ram_bytes", optional_number(ram_bytes())},
         {"gpu_percent", nullptr}};
