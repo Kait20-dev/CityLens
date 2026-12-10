@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CityLens · Coverage Engine — синтетический стенд</title>
+  <link rel="stylesheet" href="vendor/maplibre-gl/maplibre-gl.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <aside id="left" class="panel">
+    <header class="brand">
+      <div class="brand-title">CityLens · Coverage Engine</div>
+      <div class="brand-sub">Покрытие и слепые зоны статических камер</div>
+      <div id="mode" class="mode">загрузка…</div>
+    </header>
+
+    <section>
+      <h2>Сценарии</h2>
+      <div id="scenarios" class="list"></div>
+    </section>
+
+    <section>
+      <h2>Хронология событий</h2>
+      <div class="timeline">
+        <button id="tl-play" class="btn" title="Воспроизвести">▶</button>
+        <input id="tl-slider" type="range" min="0" value="0" step="1" aria-label="Момент хронологии">
+        <span id="tl-time" class="mono">—</span>
+      </div>
+      <div id="tl-events" class="events"></div>
+    </section>
+
+    <section>
+      <h2>Слои</h2>
+      <div id="layers"></div>
+    </section>
+
+    <section>
+      <h2>Легенда</h2>
+      <div id="legend"></div>
+    </section>
+  </aside>
+
+  <main id="map-wrap">
+    <div id="map"></div>
+    <div id="synthetic-banner" role="note">
+      СИНТЕТИЧЕСКИЙ РЕЖИМ · район, камеры и события сгенерированы · результаты вычислены ядром и не являются измерениями
+    </div>
+    <div id="compare-bar" class="compare-bar hidden">
+      <button data-view="before" class="seg">До</button>
+      <button data-view="after" class="seg active">После</button>
+      <button data-view="changes" class="seg">Изменения</button>
+    </div>
+    <div id="hover" class="hover hidden"></div>
+    <div id="watermark">SYNTHETIC · seed <span id="seed">—</span></div>
+  </main>
+
+  <aside id="right" class="panel">
+    <section id="summary"></section>
+    <section id="comparison" class="hidden"></section>
+    <section id="selection"></section>
+    <section id="pending" class="hidden"></section>
+    <section id="blocks"></section>
+    <section id="criticality"></section>
+  </aside>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
