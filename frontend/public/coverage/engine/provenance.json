@@ -1,0 +1,22 @@
+{
+  "source_repository": "Kait20-dev/CityLens",
+  "source_branch": "feat/coverage-engine",
+  "source_commit": "165a3446c4d6e1cc803d005bb3968aea80410094",
+  "command": "citylens-coverage export DIR",
+  "exported_at": "2026-12-10T18:07:23.829649+00:00",
+  "format": "citylens-coverage/1",
+  "seed": 20261210,
+  "synthetic": true,
+  "sha256": {
+    "cameras.json": "baafa3e2b20dfa8fa0fa8b66f5744bc2c1e3fbb325ff1481846720ca9d2d91e8",
+    "infrastructure.geojson": "5ed404351d316e8a4caa33599af8a7da89972defd4faaae6c3c313f3e2e3357b",
+    "camera_geometry.geojson": "aa400cb39a8e7b20f03a49d4427dd9f5b20970732fa929195c7476b927c2c78b",
+    "scenarios/s1-normal.json": "dcc4ce6e005fb3d158493b2b89410e7c68ae4f26c637a61a2f9f31b456300078",
+    "scenarios/s2-unique-offline.json": "ba2edb71490bf4163a13492c482e1cb55f9fac816ef65ea889cf588002bc4222",
+    "scenarios/s3-redundant-offline.json": "bb7137647657b805e09d3d1450bf895739a7255229b9a553ea1f4aceb55ee371",
+    "scenarios/s4-glare.json": "4dc8b974767fdfe8f855815ab40d397cb59769f961f0996de78a92a0d554244e",
+    "scenarios/s5-group-failure.json": "a3267d177e50a427d9257645d7d94fc2eeb489729f47d9d91fdfac4e292d631b",
+    "scenarios/s6-incomplete.json": "54f27b12ebd39463e0c423ac389e09cab27e2a8aca27094c1765e67a73ed756d",
+    "index.json": "ebe5a78bed9ec0df95eb04a83c8d31c2dc130d61e9c5ec3a30a1231fc09b3149"
+  }
+}

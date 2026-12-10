@@ -1,4 +1,5 @@
 import { layerDefinitions, type CoverageDataset } from './model';
+import { loadEngineExport } from './engineAdapter';
 
 const object = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value);
 function fail(path: string): never { throw new Error('Неверный формат Coverage Engine: ' + path); }
@@ -42,7 +43,7 @@ function layers(value: unknown, cameraIds: Set<string>, path: string) {
   }
 }
 export function parseCoverage(value: unknown): CoverageDataset {
-  if (!object(value) || value.version !== 1 || typeof value.synthetic !== 'boolean' || typeof value.name !== 'string' || typeof value.generated_at !== 'string' || !Number.isFinite(Date.parse(value.generated_at))) fail('metadata');
+  if (!object(value) || value.version !== 1 || typeof value.synthetic !== 'boolean' || typeof value.name !== 'string' || (value.generated_at !== null && (typeof value.generated_at !== 'string' || !Number.isFinite(Date.parse(value.generated_at))))) fail('metadata');
   if (!Array.isArray(value.bounds) || value.bounds.length !== 4 || !position(value.bounds.slice(0, 2)) || !position(value.bounds.slice(2)) || value.bounds[0] >= value.bounds[2] || value.bounds[1] >= value.bounds[3]) fail('bounds');
   if (!Array.isArray(value.cameras) || !Array.isArray(value.scenarios)) fail('collections');
   const ids = new Set<string>();
@@ -51,7 +52,7 @@ export function parseCoverage(value: unknown): CoverageDataset {
   layers(value.layers, ids, 'layers');
   const scenarioIds = new Set<string>();
   for (const s of value.scenarios) {
-    if (!object(s) || typeof s.id !== 'string' || !s.id || scenarioIds.has(s.id) || typeof s.name !== 'string' || typeof s.description !== 'string' || !['camera_off', 'glare', 'mass_failure'].includes(String(s.kind))) fail('scenario');
+    if (!object(s) || typeof s.id !== 'string' || !s.id || scenarioIds.has(s.id) || typeof s.name !== 'string' || typeof s.description !== 'string' || !['camera_off', 'glare', 'mass_failure', 'infrastructure'].includes(String(s.kind))) fail('scenario');
     scenarioIds.add(s.id);
     if (!Array.isArray(s.camera_ids) || !s.camera_ids.every(id => ids.has(id)) || !Array.isArray(s.camera_overrides)) fail('scenario.camera_ids');
     const overridden = new Set<string>();
@@ -65,5 +66,9 @@ export function parseCoverage(value: unknown): CoverageDataset {
 export async function fetchCoverage(url: string, signal?: AbortSignal): Promise<CoverageDataset> {
   const response = await fetch(url, { signal: AbortSignal.any([...(signal ? [signal] : []), AbortSignal.timeout(15000)]), headers: { Accept: 'application/json' } });
   if (!response.ok) throw new Error(`Источник покрытия недоступен: HTTP ${response.status}`);
-  return parseCoverage(await response.json());
+  const value: unknown = await response.json();
+  if (object(value) && object(value.metadata) && value.metadata.format === 'citylens-coverage/1') {
+    return parseCoverage(await loadEngineExport(value, url, signal));
+  }
+  return parseCoverage(value);
 }

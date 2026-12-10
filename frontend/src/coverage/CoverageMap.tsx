@@ -59,9 +59,9 @@ export function CoverageMap({ dataset, snapshot, visible, selection, focus, onSe
         const src = sourceId(id);
         m.addSource(src, { type: 'geojson', data: emptyCollection() });
         m.addLayer({ id: layerId(id), type: 'fill', source: src, minzoom: def.minzoom,
-          filter: ['in', '$type', 'Polygon'], paint: { 'fill-color': colors[id], 'fill-opacity': id === 'nominal' ? 0.06 : analytic.includes(id) ? 0.3 : id === 'buildings' ? 0.94 : 0.75 } });
+          filter: ['all', ['==', ['geometry-type'], 'Polygon'], ['!', ['has', 'render']]], paint: { 'fill-color': colors[id], 'fill-opacity': id === 'nominal' ? 0.06 : analytic.includes(id) ? 0.3 : id === 'buildings' ? 0.94 : 0.75 } });
         if (id === 'unknown' || id === 'dynamic_blind') m.addLayer({ id: src + '-hatch', type: 'fill', source: src, minzoom: def.minzoom, paint: { 'fill-pattern': 'coverage-hatch-' + id, 'fill-opacity': 0.6 } });
-        m.addLayer({ id: src + '-outline', type: 'line', source: src, minzoom: def.minzoom,
+        m.addLayer({ id: src + '-outline', type: 'line', source: src, minzoom: def.minzoom, filter: ['!=', ['get', 'render'], 'selection'],
           paint: { 'line-color': colors[id], 'line-width': analytic.includes(id) ? 1.2 : 1, ...(id === 'nominal' || id === 'degraded' ? { 'line-dasharray': [3, 2] } : {}) } });
         m.addLayer({ id: src + '-points', type: 'circle', source: src, minzoom: def.minzoom, filter: ['==', '$type', 'Point'], paint: { 'circle-radius': 4, 'circle-color': colors[id], 'circle-stroke-width': 1, 'circle-stroke-color': '#444444' } });
         if (analytic.includes(id)) {

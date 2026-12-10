@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { buildSync } from 'esbuild';
 const result = buildSync({ stdin: { contents: 'export * from "./src/coverage/adapter"; export * from "./src/coverage/model"; export * from "./src/mapTheme"; export * from "./src/offlineStyle";', resolveDir: process.cwd() }, bundle: true, format: 'esm', write: false });
 const { parseCoverage, fetchCoverage, snapshotFor, formatValue, offlineStyle, canPatchStyle, changedPaint } = await import('data:text/javascript;base64,' + Buffer.from(result.outputFiles[0].text).toString('base64'));
-const fixture = JSON.parse(readFileSync('public/coverage/mock-district.json','utf8'));
+const fixture = JSON.parse(readFileSync('tests/fixtures/coverage-ui-fixture.json','utf8'));
 test('export preserves Polygon holes and MultiPolygon geometry exactly', () => {
  const data = parseCoverage(structuredClone(fixture));
  assert.equal(data.synthetic,true);

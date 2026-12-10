@@ -17,7 +17,7 @@ export const layerDefinitions = [
   { id: 'overlap', name: 'Перекрытия наблюдения', color: '#38c4c6', minzoom: 0 },
 ] as const;
 export type LayerId = typeof layerDefinitions[number]['id'];
-export type CoverageProperties = { id: string; name: string; camera_ids?: string[] };
+export type CoverageProperties = { id: string; name: string; camera_ids?: string[]; render?: 'outline' | 'selection'; engine_layer?: string };
 export type CoverageCollection = FeatureCollection<Geometry, CoverageProperties>;
 export type CameraStatus = 'online' | 'offline' | 'degraded' | 'unknown';
 export interface CoverageCamera {
@@ -52,7 +52,7 @@ export interface CoverageScenario {
   id: string;
   name: string;
   description: string;
-  kind: 'camera_off' | 'glare' | 'mass_failure';
+  kind: 'camera_off' | 'glare' | 'mass_failure' | 'infrastructure';
   camera_ids: string[];
   metrics: CoverageMetrics;
   camera_overrides: CoverageCamera[];
@@ -63,7 +63,8 @@ export interface CoverageDataset {
   version: 1;
   synthetic: boolean;
   name: string;
-  generated_at: string;
+  generated_at: string | null;
+  engine?: { format: string; seed: number | null; baseline_id: string; notice: string };
   bounds: [number, number, number, number];
   cameras: CoverageCamera[];
   metrics: CoverageMetrics;
