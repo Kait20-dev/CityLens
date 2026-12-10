@@ -9,6 +9,7 @@ import sys
 import threading
 import time
 import traceback
+import secrets
 
 import cv2 as cv
 import numpy as np
@@ -61,10 +62,10 @@ def draw(frame, dets, tracks, trails, layers, quality, state, info):
                 text=str(tr.tid)
                 cv.putText(out,text,(x1,max(14,y1-3)),cv.FONT_HERSHEY_SIMPLEX,.38,(0,0,0),3,cv.LINE_AA)
                 cv.putText(out,text,(x1,max(14,y1-3)),cv.FONT_HERSHEY_SIMPLEX,.38,color,1,cv.LINE_AA)
-    rows=["CityLens  |  YOLOX-M CUDA FP32 / ByteTrackDt",
-          f"{info['time']:06.2f}s | {info['fps']:.2f} processing FPS | source {frame.shape[1]}x{frame.shape[0]} | tiles 640, batch 4",
+    rows=[f"CityLens | {info.get('label','YOLOX-M CUDA FP32')} / ByteTrackDt",
+          f"{info['time']:06.2f}s | {info['fps']:.2f} comparison FPS | source {frame.shape[1]}x{frame.shape[0]} | B baseline/recovery",
           f"Observed detections: {len(dets)}  | confirmed visible tracks: {len(tracks)}  | "+("PAUSED" if state["paused"] else "RUNNING"),
-          "Space pause | N next | 1 boxes | 2 trails | 3 surfaces | 4 visibility | 5 original | arrows seek 5s | Esc exit",
+          "Space pause | N next | B compare SAME frame | T ground preview | 1 boxes | 2 trails | 3 surfaces | 4 visibility | 5 original | Esc",
           "Surfaces: green sidewalk | cyan crosswalk prediction | blue road | violet obstacles",
           info.get("segmentation","Segmentation loading"),
           "Visibility: "+(", ".join(quality[1]) if quality and quality[1] else "no flagged cells")+" (Python diagnostic)"]
@@ -88,13 +89,19 @@ def main():
     ap.add_argument("--end",type=float,default=103)
     ap.add_argument("--crop",default="0,162,3120,1756")
     ap.add_argument("--paused",action="store_true")
+    ap.add_argument("--baseline",default="research/advanced_vision/configs/baseline_cuda.json")
+    ap.add_argument("--cache-dir",default="dataset.local/interactive-debug")
+    ap.add_argument("--title",default=TITLE)
+    ap.add_argument("--ground-preview",action='store_true')
     args=ap.parse_args()
     crop=tuple(map(int,args.crop.split(',')))
     profile=load_profile(args.profile)
-    output=Path('dataset.local/interactive-debug');output.mkdir(parents=True,exist_ok=True)
+    global_title=args.title
+    output=Path(args.cache_dir);output.mkdir(parents=True,exist_ok=True)
     stop=threading.Event(); requests=queue.Queue(maxsize=1); results=queue.Queue(maxsize=1)
     shared={"segmentation":"Automatic segmentation loading in background"}
-    layers={}; trails=defaultdict(deque)
+    layers={}; trails_by_profile={k:defaultdict(deque) for k in ('baseline','recovery')}
+    active='recovery'
     state=dict(paused=args.paused,detections=True,trajectories=True,segmentation=True,quality=True,original=False)
 
     def segmentation():
@@ -120,7 +127,11 @@ def main():
             x,y,w,h=crop
             if min(x,y)<0 or min(w,h)<=0 or x+w>sw or y+h>sh: raise ValueError('Invalid crop')
             cap.set(cv.CAP_PROP_POS_MSEC,args.start*1000)
-            proc=FrameProcessor(profile,args.models_dir,w,h,load_scene(None,w,h),threads=2)
+            profiles={'baseline':load_profile(args.baseline),'recovery':profile}
+            def processors():
+                return {name:FrameProcessor(p,args.models_dir,w,h,load_scene(None,w,h),threads=2)
+                        for name,p in profiles.items()}
+            procs=processors()
             visibility=VisibilityDebug()
             while not stop.is_set():
                 try: command=requests.get(timeout=.1)
@@ -129,7 +140,7 @@ def main():
                 reset=False
                 if command!='next':
                     cap.set(cv.CAP_PROP_POS_MSEC,float(command)*1000)
-                    proc=FrameProcessor(profile,args.models_dir,w,h,load_scene(None,w,h),threads=2)
+                    procs=processors()
                     visibility=VisibilityDebug();reset=True
                 ok,frame=cap.read()
                 t=cap.get(cv.CAP_PROP_POS_MSEC)/1000
@@ -137,25 +148,29 @@ def main():
                     results.put(('end',None));continue
                 frame=frame[y:y+h,x:x+w].copy()
                 tick=time.perf_counter()
-                dets,tracks,_=proc.step(frame,t)
+                alternatives={}
+                for name,proc in procs.items():
+                    dets,tracks,_=proc.step(frame,t)
+                    alternatives[name]=(dets,tracks)
                 elapsed=time.perf_counter()-tick
-                results.put(('frame',(frame,dets,tracks,t,elapsed,visibility.assess(frame,t),reset)))
+                results.put(('frame',(frame,alternatives,t,elapsed,visibility.assess(frame,t),reset)))
         except Exception:
             results.put(('error',traceback.format_exc()))
         finally: cap.release()
 
-    cv.namedWindow(TITLE,cv.WINDOW_NORMAL | cv.WINDOW_KEEPRATIO)
-    cv.resizeWindow(TITLE,1450,950)
-    cv.setWindowProperty(TITLE,cv.WND_PROP_TOPMOST,1)
+    cv.namedWindow(global_title,cv.WINDOW_NORMAL | cv.WINDOW_KEEPRATIO)
+    cv.resizeWindow(global_title,1450,950)
+    cv.setWindowProperty(global_title,cv.WND_PROP_TOPMOST,1)
     blank=np.zeros((900,1450,3),np.uint8)
     cv.putText(blank,'CityLens: loading YOLOX-M CUDA. First processed frame will appear here.',(40,400),
                cv.FONT_HERSHEY_SIMPLEX,.7,(220,230,235),1,cv.LINE_AA)
-    cv.imshow(TITLE,blank);cv.waitKey(1)
+    cv.imshow(global_title,blank);cv.waitKey(1)
     threading.Thread(target=segmentation,daemon=True).start()
     threading.Thread(target=worker,daemon=True).start()
     requests.put('next');pending=True; current=None; last_time=args.start; seek=None
     layer_mtime=0;preview_time=0;last_layer_check=0
     raised=False
+    topview=args.ground_preview;session=secrets.token_hex(6)
     try:
         while not stop.is_set():
             now=time.monotonic()
@@ -174,36 +189,63 @@ def main():
                 if kind=='error': raise RuntimeError(data)
                 if kind=='end': state['paused']=True
                 else:
-                    frame,dets,tracks,t,elapsed,quality,reset=data
-                    if reset: trails.clear()
-                    for tr in tracks:
-                        hist=trails[tr.tid];px=(tr.box[0]+tr.box[2])/2;py=tr.box[3]
-                        if hist and (t-hist[-1][0]>.35 or np.hypot(px-hist[-1][1],py-hist[-1][2])>max(10,(tr.box[3]-tr.box[1])*.6)):
-                            hist.clear()
-                        hist.append((t,px,py))
-                        while hist and t-hist[0][0]>2.5: hist.popleft()
-                    for tid in list(trails):
-                        if trails[tid] and t-trails[tid][-1][0]>2.5: del trails[tid]
-                    current=(frame,dets,tracks,quality,dict(time=t,fps=1/max(elapsed,1e-6)))
+                    frame,alternatives,t,elapsed,quality,reset=data
+                    for name,(dets,tracks) in alternatives.items():
+                        trails=trails_by_profile[name]
+                        if reset: trails.clear()
+                        for tr in tracks:
+                            hist=trails[tr.tid];px=(tr.box[0]+tr.box[2])/2;py=tr.box[3]
+                            if hist and (t-hist[-1][0]>.35 or np.hypot(px-hist[-1][1],py-hist[-1][2])>max(10,(tr.box[3]-tr.box[1])*.6)):
+                                hist.clear()
+                            hist.append((t,px,py))
+                            while hist and t-hist[0][0]>2.5: hist.popleft()
+                        for tid in list(trails):
+                            if trails[tid] and t-trails[tid][-1][0]>2.5: del trails[tid]
+                    current=(frame,alternatives,quality,dict(time=t,fps=1/max(elapsed,1e-6)))
                     last_time=t
-                    if not (output/'first-frame.jpg').exists():
-                        cv.imwrite(str(output/'first-frame.jpg'),draw(frame,dets,tracks,trails,layers,quality,state,{**current[-1],**shared}))
                     shared['last_time']=t
-                    (output/'state.json').write_text(json.dumps({'time':t,'detections':len(dets),'tracks':len(tracks),'cuda':True,'paused':state['paused']}))
+                    with (output/'calibration-tracks.jsonl').open('a',encoding='utf-8') as journal:
+                        records=[]
+                        for tr in alternatives['recovery'][1]:
+                            x0,y0,x1,y1=map(float,tr.box)
+                            records.append({'id':tr.tid,'class':CLASS_NAMES[tr.cls],'score':float(tr.score),
+                                            'bbox':[x0/frame.shape[1],y0/frame.shape[0],(x1-x0)/frame.shape[1],(y1-y0)/frame.shape[0]]})
+                        journal.write(json.dumps({'session':session,'source_time_ms':t*1000,'tracks':records})+'\n')
+                    (output/'state.json').write_text(json.dumps({'time':t,'profiles':{k:dict(detections=len(v[0]),tracks=len(v[1])) for k,v in alternatives.items()},'cuda':True,'paused':state['paused']}))
             except queue.Empty: pass
             if current:
-                frame,dets,tracks,quality,info=current
+                frame,alternatives,quality,info=current
+                dets,tracks=alternatives[active]
+                trails=trails_by_profile[active]
+                info['label']=('BASELINE YOLOX-M' if active=='baseline' else profile['name'])+' CUDA FP32'
                 vis=draw(frame,dets,tracks,trails,layers,quality,state,{**info,**shared})
-                cv.imshow(TITLE,vis)
+                cv.imshow(global_title,vis)
                 if not raised:
-                    cv.setWindowProperty(TITLE,cv.WND_PROP_TOPMOST,0)
+                    cv.setWindowProperty(global_title,cv.WND_PROP_TOPMOST,0)
                     raised=True
                 if now-preview_time>2:
                     cv.imwrite(str(output/'current-frame.jpg'),vis)
                     preview_time=now
+                if topview and (output/'birdseye-preview.png').exists():
+                    preview=cv.imread(str(output/'birdseye-preview.png'))
+                    rectification=json.loads((output/'rectification.json').read_text())
+                    matrix=np.array(rectification['image_to_preview'],float)
+                    for tr in tracks:
+                        foot=np.array([[(tr.box[0]+tr.box[2])/2,tr.box[3]]],np.float64)
+                        point=cv.perspectiveTransform(foot[None],matrix)[0,0]
+                        if np.isfinite(point).all() and 0<=point[0]<preview.shape[1] and 65<=point[1]<preview.shape[0]:
+                            px=tuple(np.rint(point).astype(int));cv.circle(preview,px,4,(230,230,230),-1)
+                            cv.putText(preview,str(tr.tid),(px[0]+5,px[1]),cv.FONT_HERSHEY_SIMPLEX,.4,(255,255,255),1)
+                    cv.imshow(global_title+' | Unverified Ground Preview',preview)
             key=cv.waitKeyEx(15)
-            if key==27 or cv.getWindowProperty(TITLE,cv.WND_PROP_VISIBLE)<1: break
+            if key==27 or cv.getWindowProperty(global_title,cv.WND_PROP_VISIBLE)<1: break
             if key==32: state['paused']=not state['paused']
+            if key in (ord('b'),ord('B')): active='baseline' if active=='recovery' else 'recovery'
+            if key in (ord('t'),ord('T')):
+                topview=not topview
+                if not topview:
+                    try: cv.destroyWindow(global_title+' | Unverified Ground Preview')
+                    except cv.error: pass
             if key in (ord('1'),ord('2'),ord('3'),ord('4'),ord('5')):
                 name=('detections','trajectories','segmentation','quality','original')[key-ord('1')]
                 state[name]=not state[name]

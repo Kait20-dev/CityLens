@@ -46,7 +46,12 @@ def verify_cuda_execution(session):
     file = Path(session.end_profiling())
     counts = Counter(e["args"]["provider"] for e in json.loads(file.read_text())
                      if e.get("cat") == "Node" and e.get("args", {}).get("provider"))
-    if not counts.get("CUDAExecutionProvider") or set(counts) != {"CUDAExecutionProvider"}:
+    events=json.loads(file.read_text())
+    shape_mode=getattr(session,'_allow_cpu_shapes',False)
+    cpu=[e['args'] for e in events if e.get('cat')=='Node' and e.get('args',{}).get('provider')=='CPUExecutionProvider']
+    metadata_ops={'Shape','Gather','Unsqueeze','Squeeze','Concat','Reshape','Cast','Slice','Add','Mul','Sub','Div','ConstantOfShape','Equal','Where','Expand','Range','Size'}
+    safe_metadata=shape_mode and all(e.get('op_name') in metadata_ops and int(e.get('output_size',1000000))<=4096 for e in cpu)
+    if not counts.get("CUDAExecutionProvider") or (set(counts) != {"CUDAExecutionProvider"} and not safe_metadata):
         raise RuntimeError(f"CUDA-only execution proof failed: {counts}")
     session._needs_cuda_proof = False
     session.cuda_proof = dict(counts)
@@ -62,9 +67,9 @@ def make_session(model_path: str | Path, threads: int | None = None, device: str
     if threads:
         so.intra_op_num_threads = threads
     providers = ["CPUExecutionProvider"]
-    if device == "cuda":
+    if device in {"cuda","cuda_shape"}:
         preload_cuda()
-        so.add_session_config_entry("session.disable_cpu_ep_fallback", "1")
+        if device=='cuda': so.add_session_config_entry("session.disable_cpu_ep_fallback", "1")
         so.enable_profiling = True
         proof_dir = Path(os.environ.get("CITYLENS_CUDA_PROOF_DIR", "dataset.local/interactive-debug"))
         proof_dir.mkdir(parents=True, exist_ok=True)
@@ -82,9 +87,10 @@ def make_session(model_path: str | Path, threads: int | None = None, device: str
         raise RuntimeError(f"device={device} requested but ONNX Runtime only has {sorted(available)}")
     session = ort.InferenceSession(str(path), sess_options=so, providers=chosen)
     session.disable_fallback()
-    if device == "cuda" and session.get_providers()[0] != "CUDAExecutionProvider":
+    if device in {"cuda","cuda_shape"} and session.get_providers()[0] != "CUDAExecutionProvider":
         raise RuntimeError(f"CUDA session creation fell back: {session.get_providers()}")
-    session._needs_cuda_proof = device == "cuda"
+    session._needs_cuda_proof = device in {"cuda","cuda_shape"}
+    session._allow_cpu_shapes = device=='cuda_shape'
     return session
 
 
@@ -127,6 +133,8 @@ class YoloxDetector:
         self.info = DetectorInfo(Path(model_path).stem, hw, batch_dyn)
         self.input_name = self.session.get_inputs()[0].name
         self.dtype = np.float16 if fp16 else np.float32
+
+        self.max_batch = 1
         self.umbrella_proxy = umbrella_proxy
         self.max_batch: int | None = None  # None = all windows of a frame in one batch (dynamic models)
         self._grids: dict[tuple[int, int], tuple[np.ndarray, np.ndarray]] = {}
@@ -207,12 +215,14 @@ class DetrDetector:
         if "images" not in names or "orig_target_sizes" not in names:
             raise ValueError(f"unexpected DETR inputs {names}")
         self.dtype = np.float16 if fp16 else np.float32
+        self.max_batch = 1
 
     def __call__(self, images: list[np.ndarray], conf: float) -> list[Detections]:
         if not images:
             return []
         h_in, w_in = self.info.input_size
-        chunks = [list(range(len(images)))] if self.info.batch_dynamic else [[i] for i in range(len(images))]
+        step = self.max_batch if self.info.batch_dynamic else 1
+        chunks = [list(range(i,min(i+step,len(images)))) for i in range(0,len(images),step)]
         out: list[Detections] = [Detections.empty()] * len(images)
         for idx in chunks:
             batch = np.stack(
@@ -225,6 +235,7 @@ class DetrDetector:
             ).astype(self.dtype) / 255.0
             sizes = np.array([[images[i].shape[1], images[i].shape[0]] for i in idx], np.int64)
             labels, boxes, scores = self.session.run(None, {"images": batch, "orig_target_sizes": sizes})
+            verify_cuda_execution(self.session)
             for j, i in enumerate(idx):
                 lab = labels[j].astype(np.int64)
                 ok = (scores[j] >= conf) & (lab >= 0) & (lab < _COCO_LUT.size)
