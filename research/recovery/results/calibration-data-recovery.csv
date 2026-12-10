@@ -1,0 +1,11 @@
+scene,status,method,length_m,width_m,area_m2,length_relative_error_pct,width_relative_error_pct,reason
+1,unavailable,,,,,,,same recording as scene 2 verified by SHA256; no new externally validated camera calibration
+2,partial_marked_length,joint_people_lines,15.799347116962561,,,4.246381109317809,,reviewed marked length; section width separately validated; mean useful width and area unavailable
+3,unavailable,lines_vehicles,,,,,,car-only calibration; reference length disagreement; classes not independently reviewed
+4,unavailable,lines_vehicles,,,,,,reference disagreement and semantic mask scope; classes not independently reviewed
+5,unavailable,joint_people_lines,,,,,,more pedestrians do not resolve scale/orientation; clipped control ROI and incomplete semantic mask
+6,unavailable,lines_vehicles,,,,,,repeatable car-only solution but width/region disagreement; no independent people check
+7,retained_previous_review,joint_people_lines,15.479847149426543,4.265766496426628,66.033413339829,7.306304494451831,9.378628113503284,previously reviewed reference region retained; no new approval
+8,unavailable,lines_vehicles,,,,,,"repeatable across windows and curated passenger cars, but reference disagreement persists"
+9,unavailable,lines_vehicles,,,,,,curated sedans do not resolve orientation/scale; marked ground axes are skewed
+10,unavailable,,,,,,,insufficient people and missing vertical/horizontal line families

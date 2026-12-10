@@ -50,6 +50,8 @@ if(CITYLENS_BUILD_VISION)
         PUBLIC citylens_vision_analysis citylens_onnxruntime nlohmann_json::nlohmann_json
         PRIVATE ${OpenCV_LIBS} PkgConfig::CITYLENS_CURL Threads::Threads)
     set_target_properties(citylens_vision_runtime PROPERTIES CXX_EXTENSIONS OFF)
+    add_executable(citylens_visibility visibility/diagnose.cpp)
+    target_link_libraries(citylens_visibility PRIVATE citylens_vision_runtime ${OpenCV_LIBS})
     add_executable(citylens_vision vision/main.cpp)
     target_link_libraries(citylens_vision PRIVATE citylens_vision_runtime opencv_core Threads::Threads)
     set_target_properties(citylens_vision PROPERTIES CXX_EXTENSIONS OFF)

@@ -1,0 +1,2 @@
+scene,mode,length_m,section_width_m,length_absolute_error_m,length_relative_error_pct,section_width_absolute_error_m,section_width_relative_error_pct,area_m2,mean_useful_width_m,note
+2,organizer_marked_section_auto_calibration_reviewed_supports,15.799347116962561,5.564885327816123,0.7006528830374386,4.246381109317809,0.064885327816123,1.179733233020408,,,section width is not mean useful width; incomplete semantic occupancy mask
