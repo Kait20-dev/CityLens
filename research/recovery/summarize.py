@@ -233,7 +233,7 @@ for diag in diagnostics:
 def write_table(path, rows):
     fields = sorted({key for row in rows for key in row})
     with path.open("w", newline="") as stream:
-        writer = csv.DictWriter(stream, fieldnames=fields)
+        writer = csv.DictWriter(stream, fieldnames=fields, lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
 

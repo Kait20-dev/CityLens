@@ -46,7 +46,7 @@ cols = [
     "candidate_methods",
 ]
 with (dest / "geometry-benchmark.csv").open("w", newline="") as f:
-    w = csv.DictWriter(f, fieldnames=cols, extrasaction="ignore")
+    w = csv.DictWriter(f, fieldnames=cols, extrasaction="ignore", lineterminator="\n")
     w.writeheader()
     w.writerows(s["geometry"] + s["automatic_geometry"])
 cols = [
@@ -66,7 +66,7 @@ cols = [
     "ground_fraction",
 ]
 with (dest / "visibility-benchmark.csv").open("w", newline="") as f:
-    w = csv.DictWriter(f, fieldnames=cols, extrasaction="ignore")
+    w = csv.DictWriter(f, fieldnames=cols, extrasaction="ignore", lineterminator="\n")
     w.writeheader()
     w.writerows(s["visibility"])
 labels = ["dark", "glare", "blur", "occlusion", "shift"]
