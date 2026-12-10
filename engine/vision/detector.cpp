@@ -221,4 +221,75 @@ Inference YoloXDetector::detect(FrameView frame) {
     return {std::move(detections), latency};
 }
 
+Inference YoloXDetector::detect(FrameView frame, const std::vector<Zone>& zones, std::string_view view) {
+    if (view == "full") {
+        return detect(frame);
+    }
+    struct Rect { int x, y, width, height; };
+    const auto w = static_cast<int>(frame.width);
+    const auto h = static_cast<int>(frame.height);
+    std::vector<Rect> windows;
+    if (view == "tile") {
+        const auto width = static_cast<int>(std::lround(w * .62));
+        const auto height = static_cast<int>(std::lround(h * .62));
+        for (const int x : {0, w - width}) {
+            for (const int y : {0, h - height}) {
+                windows.push_back({x, y, width, height});
+            }
+        }
+    } else {
+        Point low{1, 1};
+        Point high{0, 0};
+        for (const auto& zone : zones) {
+            if (zone.line) {
+                continue;
+            }
+            for (const auto p : zone.points) {
+                low = {std::min(low.x, p.x), std::min(low.y, p.y)};
+                high = {std::max(high.x, p.x), std::max(high.y, p.y)};
+            }
+        }
+        if (low.x >= high.x || low.y >= high.y) {
+            throw std::invalid_argument("ROI inference requires a polygon with nonzero area");
+        }
+        const int pad = std::max(30, static_cast<int>(std::lround(.18 * std::max((high.x-low.x)*w,
+                                                                               (high.y-low.y)*h))));
+        const int x = std::max(0, static_cast<int>(std::floor(low.x*w)) - pad);
+        const int y = std::max(0, static_cast<int>(std::floor(low.y*h)) - pad);
+        windows.push_back({x, y, std::min(w, static_cast<int>(std::ceil(high.x*w)) + pad) - x,
+                                 std::min(h, static_cast<int>(std::ceil(high.y*h)) + pad) - y});
+    }
+    Inference result{{}, 0};
+    std::vector<Detection> candidates;
+    for (const auto& window : windows) {
+        auto crop = frame;
+        crop.width = static_cast<std::uint32_t>(window.width);
+        crop.height = static_cast<std::uint32_t>(window.height);
+        crop.pixels = frame.pixels.subspan(window.y * frame.row_stride + 3 * window.x);
+        auto part = detect(crop);
+        result.latency_ms += part.latency_ms;
+        for (auto detection : part.detections) {
+            auto& box = detection.bbox;
+            box.origin.x = (window.x + box.origin.x * window.width) / w;
+            box.origin.y = (window.y + box.origin.y * window.height) / h;
+            box.width *= static_cast<double>(window.width) / w;
+            box.height *= static_cast<double>(window.height) / h;
+            candidates.push_back(std::move(detection));
+        }
+    }
+    std::stable_sort(candidates.begin(), candidates.end(),
+                     [](auto& a, auto& b) { return a.confidence > b.confidence; });
+    for (const auto& detection : candidates) {
+        if (std::none_of(result.detections.begin(), result.detections.end(), [&](const auto& kept) {
+                return kept.object_class == detection.object_class && iou(kept.bbox, detection.bbox) > config_.nms_iou;
+            })) {
+            result.detections.push_back(detection);
+        }
+        if (result.detections.size() == 256) {
+            break;
+        }
+    }
+    return result;
+}
+
 }  // namespace citylens::vision

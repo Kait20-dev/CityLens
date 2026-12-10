@@ -182,9 +182,23 @@ std::vector<Track> MotionTracker::update(const std::vector<Detection>& detection
     return visible;
 }
 
+bool GroundMask::contains(Point point) const {
+    if (!(point.x >= 0 && point.x <= 1 && point.y >= 0 && point.y <= 1)) {
+        return false;
+    }
+    const auto x = static_cast<std::size_t>(std::llround(point.x * (width - 1)));
+    const auto y = static_cast<std::size_t>(std::llround(point.y * (height - 1)));
+    return pixels[y * width + x] != 0;
+}
+
 void validate_zones(const std::vector<Zone>& zones) {
     std::set<std::string> ids;
     for (const auto& zone : zones) {
+        if (zone.mask && (zone.line || !zone.mask->width || !zone.mask->height ||
+                          zone.mask->pixels.size() / zone.mask->width != zone.mask->height ||
+                          zone.mask->pixels.size() % zone.mask->width != 0)) {
+            throw std::invalid_argument("Invalid occupancy mask");
+        }
         if (zone.id.empty() || !ids.insert(zone.id).second ||
             (zone.line ? zone.points.size() != 2 : zone.points.size() < 3) ||
             zone.points.size() > 256) {
@@ -221,8 +235,9 @@ SceneResult SceneAnalyzer::update(const std::vector<Track>& tracks, const std::v
             std::optional<int> people;
             if (quality != Quality::unavailable) {
                 people = static_cast<int>(std::count_if(tracks.begin(), tracks.end(), [&](const Track& track) {
+                    const auto foot = ground_point(track.object.bbox);
                     return track.object.object_class == ObjectClass::person &&
-                           inside(zone.points, ground_point(track.object.bbox));
+                           (zone.mask ? zone.mask->contains(foot) : inside(zone.points, foot));
                 }));
             }
             result.occupancy.push_back({zone.id, people, quality});

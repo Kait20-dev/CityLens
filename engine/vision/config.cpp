@@ -1,5 +1,7 @@
 #include "vision/runtime.hpp"
 
+#include <opencv2/imgcodecs.hpp>
+
 #include <cmath>
 #include <fstream>
 #include <set>
@@ -44,6 +46,17 @@ std::vector<Zone> load_zones(const Json& values) {
         Zone zone{value.at("id").get<std::string>(), type == "line", {}};
         for (const auto& point : value.at("points")) {
             zone.points.push_back({point.at("x").get<double>(), point.at("y").get<double>()});
+        }
+        if (value.contains("mask_path")) {
+            const auto image = cv::imread(value["mask_path"].get<std::string>(), cv::IMREAD_GRAYSCALE);
+            if (image.empty() || !image.isContinuous() || image.cols > 8192 || image.rows > 8192) {
+                throw std::invalid_argument("Cannot load occupancy mask");
+            }
+            auto mask = std::make_shared<GroundMask>();
+            mask->width = static_cast<std::size_t>(image.cols);
+            mask->height = static_cast<std::size_t>(image.rows);
+            mask->pixels.assign(image.data, image.data + mask->width * mask->height);
+            zone.mask = std::move(mask);
         }
         zones.push_back(std::move(zone));
     }
@@ -114,13 +127,21 @@ EngineConfig load_config(const std::filesystem::path& path) {
         camera.allow_unknown_visibility = value.value("allow_unknown_visibility", false);
         camera.realtime = value.value("realtime", false);
         camera.max_frames = integer(value, "max_frames", 0, 0, 100000000);
+        camera.inference_view = value.value("inference_view", std::string("full"));
+        if (camera.inference_view != "full" && camera.inference_view != "roi" && camera.inference_view != "tile") {
+            throw std::invalid_argument("inference_view must be full, roi or tile");
+        }
         camera.debug_output = value.value("debug_output", std::string());
-        if (!camera.debug_output.empty()) {
-            const auto output = std::filesystem::absolute(camera.debug_output).lexically_normal();
+        camera.trace_output = value.value("trace_output", std::string());
+        for (const auto* configured_path : {&camera.debug_output, &camera.trace_output}) {
+            if (configured_path->empty()) {
+                continue;
+            }
+            const auto output = std::filesystem::absolute(*configured_path).lexically_normal();
             if ((camera.source_type == "file" &&
                  output == std::filesystem::absolute(camera.uri).lexically_normal()) ||
                 std::filesystem::exists(output) || !output_paths.insert(output.string()).second) {
-                throw std::invalid_argument("Debug output must be a new, distinct file");
+                throw std::invalid_argument("Debug and trace output must be new, distinct files");
             }
         }
         config.cameras.push_back(std::move(camera));

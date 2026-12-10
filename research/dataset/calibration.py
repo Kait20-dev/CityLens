@@ -156,7 +156,7 @@ def calibrate(frame, axis, transverse, boxes):
     return {**details, "quality": "provisional", "method": "two_ground_vps_person_height_prior"}, project
 
 
-def dimensions(project, axis, mask):
+def dimensions(project, axis, mask, *, full_area=False):
     longitudinal = project(axis)
     along = longitudinal[1] - longitudinal[0]
     along /= np.linalg.norm(along)
@@ -166,7 +166,7 @@ def dimensions(project, axis, mask):
     extent = (points - longitudinal[0]) @ along
     lower, upper = np.quantile(extent, [.01, .99])
     length = float(upper - lower)
-    grid = pixels[(extent >= lower) & (extent <= upper)]
+    grid = pixels if full_area else pixels[(extent >= lower) & (extent <= upper)]
     corners = [project(grid + offset) for offset in [[-.5,-.5], [.5,-.5], [.5,.5], [-.5,.5]]]
     area = float((np.linalg.norm(np.cross(corners[1]-corners[0], corners[2]-corners[0]), axis=1)
                   + np.linalg.norm(np.cross(corners[2]-corners[0], corners[3]-corners[0]), axis=1)).sum() / 2)

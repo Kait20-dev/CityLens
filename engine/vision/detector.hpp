@@ -29,6 +29,7 @@ class YoloXDetector {
 public:
     explicit YoloXDetector(const DetectorConfig& config);
     Inference detect(FrameView frame);
+    Inference detect(FrameView frame, const std::vector<Zone>& zones, std::string_view view);
     const std::string& provider() const;
 
 private:

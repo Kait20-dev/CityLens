@@ -22,7 +22,7 @@ endif()
 
 option(CITYLENS_BUILD_VISION "Build the OpenCV and ONNX Runtime Vision Engine" OFF)
 if(CITYLENS_BUILD_VISION)
-    find_package(OpenCV 4 REQUIRED COMPONENTS core imgproc videoio)
+    find_package(OpenCV 4 REQUIRED COMPONENTS core imgproc imgcodecs videoio)
     find_package(Threads REQUIRED)
     find_package(PkgConfig REQUIRED)
     pkg_check_modules(CITYLENS_CURL REQUIRED IMPORTED_TARGET libcurl>=7.85)

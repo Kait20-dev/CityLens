@@ -40,11 +40,12 @@ def aggregate(rows, metric):
 
 def build_config(scene, record, model, args):
     camera = record["camera"]
+    view = {"inference_view": args.inference_view} if args.inference_view != "full" else {}
     return {
         "worker": {"id": "dataset-benchmark", "backend_url": ""},
         "detector": {"model": str(model), "device": args.device, "threads": args.threads,
                      "fallback_cpu": args.fallback_cpu, "confidence": .25},
-        "cameras": [{"id": camera["id"], "source": camera["source"], "zones": record["zones"],
+        "cameras": [{**view, "id": camera["id"], "source": camera["source"], "zones": record["zones"],
                      "max_frames": min(round(args.duration*scene["fps"]),
                                        round(scene["duration_seconds"]*scene["fps"])),
                      "target_fps": args.fps, "new_track_confidence": .32,
@@ -106,7 +107,7 @@ def benchmark_row(scene, geometry, camera, review, args):
         "geometry_status": geometry["geometry_status"], "geometry_failure": geometry.get("geometry_failure"),
         "calibration_quality": geometry["calibration"]["quality"],
         "calibration_reason": geometry["calibration"].get("reason"),
-        "sampling_target_fps": args.fps, "source_fps": scene["fps"],
+        "sampling_target_fps": args.fps, "source_fps": scene["fps"], "inference_view": args.inference_view,
         "requested_device": args.device, "actual_device": summary.get("provider"),
         "inference_fps": summary.get("inference_fps"), "latency_ms": summary.get("mean_inference_ms"),
         "frames_read": frames, "frames_inferred": summary.get("processed_frames"),
@@ -189,7 +190,7 @@ def compare_devices(baseline, candidate):
         old = old_rows.get(row["id"])
         same_inputs = old and all(old[key] == row[key] for key in
             ("window_start_s", "window_duration_s", "sampling_target_fps", "frames_inferred", "media_sha256",
-             "model_sha256", "zone_config_sha256"))
+             "model_sha256", "zone_config_sha256")) and old.get("inference_view", "full") == row.get("inference_view", "full")
         verified = bool(same_inputs and old["status"] == row["status"] == "processed"
                         and old["actual_device"] == "CPU" and row["actual_device"] in {"CUDA", "CoreML"}
                         and old["inference_fps"] and row["inference_fps"])
@@ -212,6 +213,7 @@ def main():
     parser.add_argument("--device", choices=["cpu", "cuda", "auto", "coreml"], default="cpu")
     parser.add_argument("--fallback-cpu", action=argparse.BooleanOptionalAction, default=True)
     parser.add_argument("--threads", type=int, default=2)
+    parser.add_argument("--inference-view", choices=["full","roi","tile"], default="full")
     parser.add_argument("--timeout", type=int, default=1800)
     parser.add_argument("--review", type=Path, help="Local verified comparability notes keyed by scene number")
     parser.add_argument("--compare-to", type=Path, help="CPU benchmark.json for a matched device comparison")

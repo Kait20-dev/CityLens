@@ -50,6 +50,13 @@ void analysis() {
     SceneAnalyzer analyzer(0.02, 0.8, false);
     const VisibilityAssessment healthy{VisibilityStatus::healthy, 1, {}, {}};
     require(analyzer.update({}, zones, healthy, 0).occupancy[0].people == 0, "Visible empty frame is zero");
+    auto holed_zones = zones;
+    holed_zones[0].mask = std::make_shared<GroundMask>(GroundMask{3, 3, {1,1,1,1,0,1,1,1,1}});
+    validate_zones(holed_zones);
+    SceneAnalyzer mask_analyzer(0.02, 0.8, false);
+    const auto masked_result = mask_analyzer.update({person("hole", 0.5, 0.5), person("path", 0.85, 0.5)},
+                                                    holed_zones, healthy, 0);
+    require(masked_result.occupancy[0].people == 1, "Occupancy must exclude a hole in the measured mask");
     auto result = analyzer.update({person("a", 0.3), person("b", 0.7), person("c", 0.95)}, zones, healthy, 0.1);
     require(result.occupancy[0].people == 2, "Occupancy uses feet and counts only inside the ROI");
     require(analyzer.update({person("a", 0.49)}, zones, healthy, 0.2).crossings.empty(), "Line deadband left");

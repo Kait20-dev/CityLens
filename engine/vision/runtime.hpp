@@ -26,6 +26,8 @@ struct CameraConfig {
     bool realtime = false;
     std::size_t max_frames = 0;
     std::string debug_output;
+    std::string trace_output;
+    std::string inference_view = "full";
 };
 
 struct Hooks {

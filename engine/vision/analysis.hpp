@@ -5,6 +5,7 @@
 
 #include <deque>
 #include <map>
+#include <memory>
 #include <string_view>
 
 namespace citylens::vision {
@@ -42,10 +43,18 @@ private:
     std::vector<Track> active_;
 };
 
+struct GroundMask {
+    std::size_t width;
+    std::size_t height;
+    std::vector<std::uint8_t> pixels;
+    bool contains(Point point) const;
+};
+
 struct Zone {
     std::string id;
     bool line;
     std::vector<Point> points;
+    std::shared_ptr<const GroundMask> mask{};
 };
 void validate_zones(const std::vector<Zone>& zones);
 

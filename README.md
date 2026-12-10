@@ -28,6 +28,7 @@ Backend отвечает на `http://127.0.0.1:8080/health`. На `http://local
 
 ## Документация
 
+- [Диагностика точности, калибровка и GPU](docs/ACCURACY_RECOVERY.md)
 - [Интеграция датасета и пакетный benchmark](docs/DATASET_INTEGRATION.md)
 - [Vision Engine, сборка и измерения](docs/VISION_ENGINE.md)
 - [Backend MVP и интеграция](docs/BACKEND_MVP.md)

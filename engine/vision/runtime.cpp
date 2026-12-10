@@ -261,6 +261,13 @@ Json run_camera(const CameraConfig& camera, std::string_view worker, YoloXDetect
     const bool network = camera.source_type != "file";
     VideoSource source(camera.id, camera.uri, network, camera.recording_start);
     auto zones = camera.zones;
+    std::ofstream trace;
+    if (!camera.trace_output.empty()) {
+        trace.open(camera.trace_output);
+        if (!trace) {
+            throw std::runtime_error("Cannot open tracking trace");
+        }
+    }
     std::optional<Session> session;
     Counters counters;
     cv::VideoWriter writer;
@@ -350,7 +357,7 @@ Json run_camera(const CameraConfig& camera, std::string_view worker, YoloXDetect
                     zones = std::move(*changed);
                 }
             }
-            const auto inference = detector.detect(frame);
+            const auto inference = detector.detect(frame, zones, camera.inference_view);
             ++counters.processed;
             ++session->processed;
             counters.total_latency += inference.latency_ms;
@@ -362,6 +369,24 @@ Json run_camera(const CameraConfig& camera, std::string_view worker, YoloXDetect
             const auto visibility = hooks.visibility ? hooks.visibility->assess(frame) :
                                                       VisibilityAssessment{VisibilityStatus::unknown, {}, {}, {}};
             auto scene = session->analyzer.update(tracks, zones, visibility, elapsed);
+            if (trace.is_open()) {
+                auto tracked = Json::array();
+                auto crossings = Json::array();
+                for (const auto& track : tracks) {
+                    const auto& box = track.object.bbox;
+                    tracked.push_back({{"id", track.object.track_id}, {"class", class_name(track.object.object_class)},
+                        {"score", track.object.confidence}, {"bbox", {box.origin.x, box.origin.y, box.width, box.height}}});
+                }
+                for (const auto& event : scene.crossings) {
+                    crossings.push_back({{"track", event.track_id}, {"zone", event.zone_id},
+                        {"class", class_name(event.object_class)}, {"forward", event.forward}, {"time_s", event.time_sec}});
+                }
+                trace << Json{{"session", session->id}, {"time_s", elapsed}, {"tracks", tracked},
+                              {"crossings", crossings}}.dump() << '\n';
+                if (!trace) {
+                    throw std::runtime_error("Cannot write tracking trace");
+                }
+            }
             for (const auto& crossing : scene.crossings) {
                 ++(crossing.forward ? counters.forward : counters.backward);
                 if (crossing.object_class == ObjectClass::person) {
