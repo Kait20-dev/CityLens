@@ -1,0 +1,22 @@
+{
+ "tune": [
+  "video1",
+  "video4",
+  "video6",
+  "video8",
+  "video10"
+ ],
+ "test": [
+  "video2",
+  "video3",
+  "video5",
+  "video7",
+  "video9"
+ ],
+ "note": "fixed before any count was computed; tune = parameter selection, test = final report only",
+ "frozen_after_tune": {
+  "gate_at": "middle",
+  "tracker": "bytetrack_dt_lost3",
+  "rate_fps": 2.5
+ }
+}

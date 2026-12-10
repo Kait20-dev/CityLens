@@ -1,0 +1,56 @@
+{
+  "name": "EXTREME-CUDA-INTERACTIVE",
+  "purpose": "offline analytics and demo clips: maximum recall on small, distant and occluded people; no real-time constraint",
+  "detector": {
+    "family": "yolox",
+    "file": "yolox_m_dyn.onnx",
+    "input_size": 640,
+    "device": "cuda",
+    "fp16": false,
+    "max_batch": 4
+  },
+  "tiling": {
+    "mode": "tiles",
+    "bands": [
+      {
+        "y0": 0.0,
+        "y1": 1.0,
+        "tile": 640,
+        "overlap": 0.25
+      }
+    ],
+    "full_frame_pass": true,
+    "merge_iou": 0.55,
+    "merge_ios": 0.8
+  },
+  "thresholds": {
+    "conf": 0.1,
+    "nms_iou": 0.5,
+    "class_conf": {
+      "car": 0.2,
+      "bus": 0.25,
+      "truck": 0.25,
+      "bicycle": 0.15,
+      "motorcycle": 0.15
+    }
+  },
+  "preprocess": "none",
+  "tracker": {
+    "kind": "bytetrack_dt",
+    "params": {
+      "high_thr": 0.25,
+      "new_track_thr": 0.25,
+      "low_thr": 0.1,
+      "max_lost_s": 3.0,
+      "max_speed_rel": 2.0,
+      "max_reach_gap_s": 1.0
+    }
+  },
+  "zone_counter": {
+    "min_obs": 2
+  },
+  "notes": [
+    "Interactive debug, FP32 CUDA; vehicle thresholds are provisional, not calibrated.",
+    "No umbrella person proxies. Automatic semantic and stripe layers remain provisional."
+  ]
+}

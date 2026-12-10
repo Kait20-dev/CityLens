@@ -1,0 +1,12 @@
+# GUI build replaces opencv-python-headless in this isolated environment.
+numpy==2.2.6
+opencv-python==4.12.0.88
+onnxruntime-gpu[cuda,cudnn]==1.22.0
+scipy>=1.11
+onnx>=1.16
+openvino>=2025.4
+# Optional offline Mapillary cache: CPU torch/torchvision from the official
+# https://download.pytorch.org/whl/cpu index, then these packages from PyPI.
+transformers==4.57.3
+safetensors>=0.7
+imageio-ffmpeg>=0.6,<1  # bundled FFmpeg: incremental H.264/yuv420p and final validation

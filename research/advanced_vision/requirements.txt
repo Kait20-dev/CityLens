@@ -1,0 +1,11 @@
+# Runtime: ONNX inference, image I/O, assignment solver
+numpy>=1.26
+opencv-python-headless>=4.9
+onnxruntime>=1.18        # onnxruntime-gpu for the CUDA/TensorRT profiles
+scipy>=1.11              # linear_sum_assignment (Hungarian) for tracking and metrics
+# Tools only
+onnx>=1.16               # tools/make_dynamic_yolox.py
+openpyxl>=3.1            # reading the organisers' table
+matplotlib>=3.8          # charts
+jsonschema>=4.25         # contract test
+pytest>=8

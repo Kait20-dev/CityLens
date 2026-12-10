@@ -1,0 +1,36 @@
+[
+ {
+  "name": "m_tiles640_denoise",
+  "detector": {
+   "family": "yolox",
+   "file": "yolox_m_dyn.onnx",
+   "input_size": 640
+  },
+  "tiling": {
+   "mode": "tiles",
+   "bands": [
+    {
+     "y0": 0,
+     "y1": 1,
+     "tile": 640,
+     "overlap": 0.25
+    }
+   ],
+   "full_frame_pass": true
+  },
+  "conf": 0.15,
+  "nms_iou": 0.5,
+  "preprocess": "denoise",
+  "conf_sweep": [
+   0.05,
+   0.1,
+   0.15,
+   0.2,
+   0.25,
+   0.3,
+   0.4,
+   0.5
+  ],
+  "note": "conf = best F1 threshold on the tune split (frozen before the test run)"
+ }
+]

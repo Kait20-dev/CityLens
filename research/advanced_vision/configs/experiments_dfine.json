@@ -1,0 +1,4 @@
+[
+ {"name": "dfine_s_tiles640", "detector": {"family": "detr", "file": "dfine_s_obj2coco_640.onnx", "input_size": 640}, "tiling": {"mode": "tiles", "bands": [{"y0": 0, "y1": 1, "tile": 640, "overlap": 0.25}], "full_frame_pass": true}, "conf": 0.3, "nms_iou": 0.5},
+ {"name": "dfine_m_tiles640", "detector": {"family": "detr", "file": "dfine_m_obj2coco_640.onnx", "input_size": 640}, "tiling": {"mode": "tiles", "bands": [{"y0": 0, "y1": 1, "tile": 640, "overlap": 0.25}], "full_frame_pass": true}, "conf": 0.3, "nms_iou": 0.5}
+]

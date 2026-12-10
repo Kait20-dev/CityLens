@@ -1,0 +1,8 @@
+{
+ "name": "example-synthetic",
+ "note": "SYNTHETIC example: coordinates are invented to show the format. Real scenes come from tools/scene_from_screenshot.py and stay outside Git.",
+ "segment_m": {"length": 20.0, "width": 3.0},
+ "zones": [{"name": "segment", "polygon": [[0.40, 0.35], [0.47, 0.33], [0.55, 0.70], [0.46, 0.72]]}],
+ "lines": [{"name": "gate", "a": [0.42, 0.52], "b": [0.53, 0.50], "hysteresis_px": 6.0}],
+ "roi": null
+}
