@@ -1,0 +1,8 @@
+# Local runs on real scenes stay outside Git (videos, masks, coordinates of closed cameras)
+out/
+real/
+*.mp4
+*.avi
+*.mkv
+*.xlsx
+__pycache__/
