@@ -203,16 +203,17 @@ export default function DashboardApp() {
     date,
     sectors: data.sectors,
     cameraIds,
-    enabled: ["home", "analytics", "map", "zones"].includes(page),
+    enabled: page === "home",
   });
-  // With a frame selected the map shows that interval; otherwise the live snapshot.
+  // The timeline lives on the overview only; other pages keep the live snapshot.
+  const frame = page === "home" ? timeline.frame : null;
   const mapSectors = useMemo(
-    () => (timeline.frame ? applyFrame(data.sectors, timeline.frame) : data.sectors),
-    [data.sectors, timeline.frame],
+    () => (frame ? applyFrame(data.sectors, frame) : data.sectors),
+    [data.sectors, frame],
   );
   const cameraLoad = useMemo(
-    () => (timeline.frame ? cameraScores(timeline.frame, cameraIds, metric) : undefined),
-    [timeline.frame, cameraIds, metric],
+    () => (frame ? cameraScores(frame, cameraIds, metric) : undefined),
+    [frame, cameraIds, metric],
   );
   const navigate = (p: string) => {
     setPage(p);
@@ -262,24 +263,21 @@ export default function DashboardApp() {
     </div>
   );
   const map = (
-    <div className="map-stack">
-      <div className="map-panel">
-        <CityMap
-          cameras={data.cameras}
-          sectors={mapSectors}
-          metric={metric}
-          onCamera={openCamera}
-          cameraLoad={cameraLoad}
+    <div className="map-panel">
+      <CityMap
+        cameras={data.cameras}
+        sectors={mapSectors}
+        metric={metric}
+        onCamera={openCamera}
+        cameraLoad={cameraLoad}
+      />
+      <div className="map-tabs">
+        <Tabs
+          items={mapTabs}
+          value={metric}
+          onChange={(v) => setMetric(v as Metric)}
         />
-        <div className="map-tabs">
-          <Tabs
-            items={mapTabs}
-            value={metric}
-            onChange={(v) => setMetric(v as Metric)}
-          />
-        </div>
       </div>
-      <TimelineBar timeline={timeline} metric={metric} />
     </div>
   );
   const geometry = camera?.zone;
@@ -580,6 +578,7 @@ export default function DashboardApp() {
                   </Card>
                 </div>
               </div>
+              {page === "home" && <TimelineBar timeline={timeline} metric={metric} />}
               <div className="overview-bottom">
                 <Card title="Динамика пешеходного потока">
                   <div className="chart-controls">
