@@ -49,7 +49,9 @@ VisibilityAssessment OpenCvVisibility::assess(std::optional<FrameView> frame) {
     using Status = VisibilityStatus;
     using Issue = VisibilityIssue;
     if (!frame) {
+        problem_.release();
         reference_.release();
+        reference_gray_.release();
         previous_.release();
         last_sample_.reset();
         bad_.setTo(0);
@@ -92,6 +94,7 @@ VisibilityAssessment OpenCvVisibility::assess(std::optional<FrameView> frame) {
     const bool moved = response > 0.29 && std::hypot(shift.x, shift.y) > 8;
     if (reference_.empty() && cv::countNonZero(edges) > 0.025 * edges.total()) {
         reference_ = edge_float;
+        reference_gray_ = gray.clone();
     }
 
     std::array<bool, 6> issues{};
@@ -101,18 +104,41 @@ VisibilityAssessment OpenCvVisibility::assess(std::optional<FrameView> frame) {
         for (int x = 0; x < grid_x; ++x) {
             const cv::Rect cell{x * cell_size, y * cell_size, cell_size, cell_size};
             const auto pixels = gray(cell);
+            const auto roi_cell = roi_(cell);
+            const auto roi_pixels = cv::countNonZero(roi_cell);
+            if (cv::countNonZero(roi_) && roi_pixels == 0) continue;
+            const auto local_mask = roi_pixels ? roi_cell : cv::Mat{};
+            const auto sample_count = roi_pixels ? roi_pixels : cell.area();
+            const auto count = [&](const cv::Mat& selected) {
+                cv::Mat relevant;
+                if (local_mask.empty()) return cv::countNonZero(selected);
+                cv::bitwise_and(selected,local_mask,relevant);
+                return cv::countNonZero(relevant);
+            };
             cv::Scalar mean, contrast, lap_mean, lap_std;
-            cv::meanStdDev(pixels, mean, contrast);
-            cv::meanStdDev(laplace(cell), lap_mean, lap_std);
-            const auto low = static_cast<double>(cv::countNonZero(pixels < 25)) / cell.area();
-            const auto high = static_cast<double>(cv::countNonZero(pixels > 245)) / cell.area();
-            const auto edge_fraction = static_cast<double>(cv::countNonZero(edges(cell))) / cell.area();
+            cv::meanStdDev(pixels, mean, contrast, local_mask);
+            cv::meanStdDev(laplace(cell), lap_mean, lap_std, local_mask);
+            const auto low = static_cast<double>(count(pixels < 25)) / sample_count;
+            const auto high = static_cast<double>(count(pixels > 245)) / sample_count;
+            const auto edge_fraction = static_cast<double>(count(edges(cell))) / sample_count;
             const bool dark = low > 0.82 && contrast[0] < 14 && edge_fraction < 0.025;
             const bool glare = high > 0.62 && edge_fraction < 0.06;
-            const bool previously_textured = !reference_.empty() &&
-                cv::countNonZero(reference_(cell)) > cell.area() * 0.10;
-            const bool occluded = previously_textured && contrast[0] < 8 && edge_fraction < 0.018;
-            const bool blurred = previously_textured && lap_std[0] * lap_std[0] < 24 && edge_fraction < 0.035;
+            const auto background_edges = reference_.empty() ? 0.0 :
+                double(count(reference_(cell) > 0)) / sample_count;
+            const bool previously_textured = background_edges > 0.025;
+            const bool occluded = previously_textured && contrast[0] < 8 &&
+                edge_fraction < std::min(0.018, background_edges * 0.3);
+            double reference_variance = 0;
+            if (!reference_gray_.empty()) {
+                cv::Mat reference_laplace;
+                cv::Laplacian(reference_gray_(cell), reference_laplace, CV_32F);
+                cv::Scalar average, deviation;
+                cv::meanStdDev(reference_laplace, average, deviation, local_mask);
+                reference_variance = deviation[0] * deviation[0];
+            }
+            const bool blurred = previously_textured && reference_variance > 48 &&
+                lap_std[0] * lap_std[0] < reference_variance * 0.20 &&
+                edge_fraction < background_edges * 0.5;
             auto& score = bad_.at<float>(y, x);
             const bool bad = dark || glare || occluded || blurred;
             score += static_cast<float>((bad - score) * (1 - std::exp(-elapsed / (bad ? 0.33 : 0.75))));
@@ -184,6 +210,7 @@ VisibilityAssessment OpenCvVisibility::assess(std::optional<FrameView> frame) {
             polygon.push_back({double(point.x) / (image_size.width - 1), double(point.y) / (image_size.height - 1)});
         }
     }
+    problem_ = problem.clone();
     return latest_ = std::move(result);
 }
 

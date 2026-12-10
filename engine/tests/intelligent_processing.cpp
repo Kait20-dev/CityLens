@@ -80,6 +80,17 @@ int main() {
     assessment = visibility.assess({});
     require(assessment.status == VisibilityStatus::offline && !assessment.coverage, "signal lost");
 
+    require(visibility.problem_mask().empty(), "offline clears diagnostic mask");
+    // A narrow ROI must be evaluated using its own pixels, not surrounding texture.
+    OpenCvVisibility narrow(false);
+    narrow.set_zones({{"narrow", false, {{0.01,0}, {0.05,0}, {0.05,1}, {0.01,1}}}});
+    for (int t = 0; t <= 1600; t += 200) narrow.assess(view(common_texture, t));
+    auto locally_dark = common_texture.clone();
+    locally_dark(cv::Rect{0,0,18,locally_dark.rows}).setTo(0);
+    for (int t = 1800; t <= 4200; t += 200) assessment = narrow.assess(view(locally_dark, t));
+    require(assessment.status == VisibilityStatus::blind && assessment.coverage == 0,
+            "thin ROI sees local darkness despite surrounding texture");
+
     OpenCvVisibility shifted(false);
     shifted.set_zones(zones);
     shifted.assess(view(common_texture, 0));

@@ -93,7 +93,7 @@ def _is_vertical_family(segments: np.ndarray, vp: np.ndarray, size: tuple[int, i
     return vp[1] / vp[2] > size[1] / 2
 
 
-def find_families(segments: np.ndarray, size: tuple[int, int], *, max_families: int = 4,
+def _extract_families(segments: np.ndarray, size: tuple[int, int], *, max_families: int = 4,
                   min_segments: int = 5, tolerance_px: float = 2.0, iterations: int = 1500,
                   seed: int = 0, max_per_family: int = 40) -> list[Family]:
     rng = np.random.default_rng(seed)
@@ -124,3 +124,27 @@ def find_families(segments: np.ndarray, size: tuple[int, int], *, max_families: 
         keep = max(verticals, key=lambda f: f.support_px)
         families = [f for f in families if f.role != "vertical" or f is keep]
     return families
+
+
+def find_families(segments: np.ndarray, size: tuple[int, int], *, max_families: int = 4,
+                  min_segments: int = 5, tolerance_px: float = 2.0, iterations: int = 1500,
+                  seed: int = 0, max_per_family: int = 40) -> list[Family]:
+    """Retain independently supported vertical lines when road markings dominate RANSAC."""
+    if max_families <= 0:
+        return []
+    options = dict(min_segments=min_segments, tolerance_px=tolerance_px, iterations=iterations,
+                   seed=seed, max_per_family=max_per_family)
+    families = _extract_families(segments, size, max_families=max_families, **options)
+    if any(f.role == "vertical" for f in families) or not len(segments):
+        return families
+    delta = segments[:, 1] - segments[:, 0]
+    upright = segments[np.abs(delta[:, 0]) <= np.tan(np.radians(20)) * np.abs(delta[:, 1])]
+    if len(upright) < min_segments:
+        return families
+    candidates = _extract_families(upright, size, max_families=1, **options)
+    if not candidates or candidates[0].role != "vertical":
+        return families
+    if len(families) >= max_families:
+        weakest = min(range(len(families)), key=lambda i: families[i].support_px)
+        families.pop(weakest)
+    return [candidates[0], *families]
