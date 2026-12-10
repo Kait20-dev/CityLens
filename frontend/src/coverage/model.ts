@@ -57,6 +57,7 @@ export interface CoverageScenario {
   metrics: CoverageMetrics;
   camera_overrides: CoverageCamera[];
   layers: Partial<Record<LayerId, CoverageCollection>>;
+  changes?: CoverageCollection;
   comparison: { covered_area_delta_m2: number | null; coverage_delta_pp: number | null };
 }
 export interface CoverageDataset {
@@ -72,6 +73,7 @@ export interface CoverageDataset {
   scenarios: CoverageScenario[];
 }
 export interface CoverageSnapshot {
+  changes?: CoverageCollection;
   cameras: CoverageCamera[];
   metrics: CoverageMetrics;
   layers: Partial<Record<LayerId, CoverageCollection>>;
@@ -82,6 +84,7 @@ export function snapshotFor(data: CoverageDataset, scenarioId: string): Coverage
     cameras: data.cameras.map(camera => scenario.camera_overrides.find(item => item.id === camera.id) ?? camera),
     metrics: scenario.metrics,
     layers: { ...data.layers, ...scenario.layers },
+    changes: scenario.changes,
   } : data;
 }
 export const emptyCollection = (): CoverageCollection => ({ type: 'FeatureCollection', features: [] });

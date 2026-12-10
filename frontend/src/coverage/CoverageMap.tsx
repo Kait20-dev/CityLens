@@ -15,8 +15,9 @@ function fitDistrict(map: LibreMap, dataset: CoverageDataset) {
   const left = map.getContainer().clientWidth > 600 ? 238 : 32;
   map.fitBounds([[dataset.bounds[0], dataset.bounds[1]], [dataset.bounds[2], dataset.bounds[3]]], { padding: { left, right: 48, top: 72, bottom: 60 }, duration: 0, maxZoom: 17 });
 }
-export function CoverageMap({ dataset, snapshot, visible, selection, focus, onSelect }: {
+export function CoverageMap({ dataset, snapshot, visible, selection, focus, onSelect, comparison = true }: {
   dataset: CoverageDataset; snapshot: CoverageSnapshot; visible: Set<LayerId>; selection: Selection;
+  comparison?: boolean;
   focus: { id: string; nonce: number } | null; onSelect: (selection: Selection) => void;
 }) {
   const host = useRef<HTMLDivElement>(null), map = useRef<LibreMap | null>(null);
@@ -70,6 +71,9 @@ export function CoverageMap({ dataset, snapshot, visible, selection, focus, onSe
           m.on('mouseenter', layerId(id), pointer); m.on('mouseleave', layerId(id), leave);
         }
       }
+      m.addSource('coverage-changes', {type: 'geojson', data: emptyCollection()});
+      m.addLayer({id:'coverage-lost-fill',type:'fill',source:'coverage-changes',filter:['==',['get','engine_layer'],'lost_confirmed'],paint:{'fill-color':'#ed6868','fill-opacity':0.12}});
+      m.addLayer({id:'coverage-lost-outline',type:'line',source:'coverage-changes',filter:['==',['get','engine_layer'],'lost_confirmed'],paint:{'line-color':'#ed6868','line-width':2.5,'line-dasharray':[2,1]}});
       const arrow = document.createElement('canvas'); arrow.width = arrow.height = 32;
       const arrowContext = arrow.getContext('2d');
       if (arrowContext) {
@@ -102,6 +106,7 @@ export function CoverageMap({ dataset, snapshot, visible, selection, focus, onSe
     const m = map.current;
     if (!m || !revision) return;
     setError(false);
+    (m.getSource('coverage-changes') as GeoJSONSource | undefined)?.setData(snapshot.changes ?? emptyCollection());
     for (const id of drawOrder) (m.getSource(sourceId(id)) as GeoJSONSource | undefined)?.setData(snapshot.layers[id] ?? emptyCollection());
     (m.getSource('coverage-cameras') as GeoJSONSource | undefined)?.setData({ type: 'FeatureCollection', features: snapshot.cameras.filter(camera => camera.position).map(camera => ({ type: 'Feature', properties: { id: camera.id, name: camera.name, status: camera.status, azimuth: camera.azimuth_deg }, geometry: { type: 'Point', coordinates: camera.position! } })) });
   }, [snapshot, revision]);
@@ -121,6 +126,10 @@ export function CoverageMap({ dataset, snapshot, visible, selection, focus, onSe
     for (const id of ['coverage-camera-groups', 'coverage-camera-markers', 'coverage-camera-selection', 'coverage-camera-direction']) if (m.getLayer(id)) m.setLayoutProperty(id, 'visibility', visible.has('cameras') ? 'visible' : 'none');
     m.setFilter('coverage-camera-selection', ['==', ['get', 'id'], selection?.kind === 'camera' ? selection.id : '']);
   }, [visible, selection, revision]);
+  useEffect(() => {
+    if (!revision || !map.current) return;
+    for (const id of ['coverage-lost-fill','coverage-lost-outline']) map.current.setLayoutProperty(id,'visibility',comparison ? 'visible' : 'none');
+  }, [comparison, revision]);
   useEffect(() => {
     if (!revision) return;
     if (map.current) fitDistrict(map.current, dataset);

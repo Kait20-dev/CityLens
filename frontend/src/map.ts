@@ -24,7 +24,7 @@ function loadStyle(url: string) {
   return pending;
 }
 export function createMap(container: HTMLDivElement, options: { offline?: boolean } = {}) {
-  const offline = options.offline ?? import.meta.env.VITE_OFFLINE_MAP === "true";
+  const offline = options.offline ?? import.meta.env.VITE_OFFLINE_MAP !== "false";
   const localStyle = () => offlineStyle(document.documentElement.dataset.theme === "light");
   const map = new maplibregl.Map({
     container,

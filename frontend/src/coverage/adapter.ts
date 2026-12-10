@@ -60,6 +60,7 @@ export function parseCoverage(value: unknown): CoverageDataset {
     numbers(s.metrics, metricFields, 'scenario.metrics');
     numbers(s.comparison, ['covered_area_delta_m2', 'coverage_delta_pp'], 'scenario.comparison');
     layers(s.layers, ids, 'scenario.layers');
+    if (s.changes !== undefined) layers({actual:s.changes}, ids, 'scenario.changes');
   }
   return value as unknown as CoverageDataset;
 }

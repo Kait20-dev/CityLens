@@ -1,5 +1,5 @@
 import type { Feature, Geometry } from 'geojson';
-import { type CoverageCamera, type CoverageCollection, type CoverageDataset, type CoverageMetrics, type CoverageProperties, type CoverageScenario, type LayerId } from './model';
+import { emptyCollection, type CoverageCamera, type CoverageCollection, type CoverageDataset, type CoverageMetrics, type CoverageProperties, type CoverageScenario, type LayerId } from './model';
 
 type Json = Record<string, unknown>;
 function record(value: unknown, path: string): Json {
@@ -123,6 +123,7 @@ export function adaptEngineExport(index: unknown, camerasDocument: unknown, infr
       id: text(info.id, 'scenario.id'), name: text(info.title, 'scenario.title'), description: text(info.description, 'scenario.description'), kind: scenarioKind(events),
       camera_ids: [...new Set(events.filter(event => event.type !== 'heartbeat').map(event => text(event.camera_id, 'event.camera_id')))],
       metrics: metrics(payload), camera_overrides: cameraRows(payload, configs, points), layers: coverageLayers(payload, infrastructure, nominal),
+      changes: collect(features(payload.changes ?? emptyCollection(), 'changes').map(feature => mapped(feature, 'outline'))),
       comparison: { covered_area_delta_m2: number(delta.confirmed_m2), coverage_delta_pp: number(delta.k_min_pp) },
     };
   });

@@ -6,10 +6,12 @@ const {loadBackend}=await import('data:text/javascript;base64,'+Buffer.from(resu
 const originalFetch=globalThis.fetch;
 const q={date:new Date().toISOString().slice(0,10),minutes:15};
 function fixture({polygon=true,missing=false}={}){return async input=>{const url=new URL(input,'http://localhost');const p=url.pathname;let body;
+ if(p==='/api/v1/dashboard')return new Response('{}',{status:404});
  if(p==='/api/v1/cameras')body=[{id:'camera-1',name:'Камера 1',status:'online',location:{latitude:55.75,longitude:37.62}}];
  else if(p==='/health')body={status:'ok'};
  else if(p==='/api/v1/info')body={synthetic:true};
  else if(p==='/api/v1/workers')body=[{worker_id:'worker-1',execution_provider:'CPU',status:'online'}];
+ else if(p.endsWith('/media'))body={archive:null,live:null,preview:null};
  else if(p.endsWith('/telemetry'))body={inference_fps:12,active_objects:{person:99}};
  else if(p.endsWith('/visibility'))body={status:'healthy',coverage:.98};
  else if(p.endsWith('/zones'))body=[{id:'zone-1',name:'Зона',enabled:true,type:'polygon',points:[{x:0,y:0},{x:1,y:0},{x:1,y:1}]}];

@@ -6,7 +6,7 @@ import {
   type Sector,
   type Sample,
 } from "./model";
-const base = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
+import { apiJSON, ApiError, mediaUrl } from "./client";
 type Obj = Record<string, unknown>;
 const obj = (v: unknown): Obj =>
   v !== null && typeof v === "object" && !Array.isArray(v) ? (v as Obj) : {};
@@ -18,15 +18,37 @@ export async function loadBackend(
   signal: AbortSignal,
 ): Promise<{ data: Dashboard; warning: string | null }> {
   const warnings = new Set<string>();
-  async function get(path: string, required = false): Promise<unknown> {
+  const day = Date.parse(q.date + "T00:00:00Z");
+  let until = Math.min(day + 86400000, Math.floor(Date.now() / 5000) * 5000);
+  // MOCK freezes its clock at startup; its historical Dashboard rejects later intervals.
+  let sourceInfo: unknown = null;
+  try { sourceInfo = await apiJSON("/api/v1/info", { signal }); } catch { /* Older servers may omit info. */ }
+  if (obj(sourceInfo).synthetic === true) {
+    const sources = await apiJSON("/api/v1/cameras", { signal });
+    const first = obj(list(sources)[0]);
+    if (typeof first.id === "string") {
+      const telemetry = obj(await apiJSON("/api/v1/cameras/" + encodeURIComponent(first.id) + "/telemetry", { signal }));
+      const stamp = typeof telemetry.timestamp === "string" ? Date.parse(telemetry.timestamp) : NaN;
+      if (Number.isFinite(stamp)) { until = Math.min(until, stamp); warnings.add("MOCK: интервал ограничен временем синтетического набора, а не текущими часами."); }
+    }
+  }
+  const since = Math.max(day, until - q.minutes * 60000);
+  if (!Number.isFinite(since) || until - since < 60000) throw new Error("Выберите завершённый интервал не короче минуты");
+  let batch: Obj | null = null;
+  try {
+    batch = obj(await apiJSON("/api/v1/dashboard?interval_start=" + encodeURIComponent(new Date(since).toISOString()) + "&interval_end=" + encodeURIComponent(new Date(until).toISOString()), { signal }));
+    if (!batch.resources || typeof batch.resources !== "object") throw new Error("Некорректный Dashboard API");
+  } catch (error) {
+    // Older actual backend versions have no batch route. Never hide 401/5xx.
+    if (!(error instanceof ApiError) || ![404, 405].includes(error.status)) throw error;
+    warnings.add("Пакетный Dashboard API отсутствует; используются существующие REST-маршруты.");
+  }
+  const resources = obj(batch?.resources);
+  async function get(path: string, required = false, direct = false): Promise<unknown> {
     try {
-      const r = await fetch(base + path, {
-        signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]),
-        headers: { Accept: "application/json" },
-        credentials: "same-origin",
-      });
-      if (!r.ok) throw new Error(`HTTP ${r.status}: ${path}`);
-      return await r.json();
+      const key = decodeURIComponent(path.split("?")[0]);
+      if (!direct && Object.prototype.hasOwnProperty.call(resources, key)) return resources[key];
+      return await apiJSON(path, { signal });
     } catch (e) {
       if (signal.aborted || required) throw e;
       warnings.add(path.split("?")[0] + " недоступен");
@@ -37,11 +59,11 @@ export async function loadBackend(
     get("/api/v1/cameras", true),
     get("/health"),
     get("/api/v1/workers"),
-    get("/api/v1/info"),
+    sourceInfo ? Promise.resolve(sourceInfo) : get("/api/v1/info"),
   ]);
   if (!Array.isArray(raw)) throw new Error("PublicCamera: ожидался массив");
-  const dayStart = Date.parse(q.date + "T00:00:00Z"),
-    now = Date.now();
+  const dayStart = day,
+    now = until;
   const endMs = Math.min(dayStart + 86400000, now),
     startMs = Math.max(dayStart, endMs - q.minutes * 60000);
   if (endMs <= startMs) throw new Error("Выберите текущую или прошедшую дату");
@@ -59,31 +81,40 @@ export async function loadBackend(
       if (typeof c.id !== "string" || typeof c.name !== "string")
         throw new Error("Некорректный PublicCamera");
       const path = "/api/v1/cameras/" + encodeURIComponent(c.id);
-      const [t, z, v, stats] = await Promise.all([
+      const detail = q.cameraId === c.id || (!q.cameraId && raw[0] === value);
+      const [t, z, v, stats, media] = await Promise.all([
         get(path + "/telemetry"),
         get(path + "/zones"),
         get(path + "/visibility"),
-        get(
+        detail ? get(
           path +
             "/stats?interval_start=" +
             encodeURIComponent(new Date(dayStart).toISOString()) +
             "&interval_end=" +
             encodeURIComponent(end),
-        ),
+        ) : Promise.resolve([]),
+        get(path + "/media"),
       ]);
       const telemetry = obj(t),
-        visibility = obj(v);
+        visibility = obj(v ?? telemetry.visibility);
       const zones = list(z)
         .map(obj)
         .filter((z) => z.type === "polygon" && z.enabled === true);
       const readings = await Promise.all(
         zones.map(async (zone) => {
           const zp = path + "/zones/" + encodeURIComponent(String(zone.id));
-          const [a, g] = await Promise.all([
-            get(zp + "/analytics" + interval),
+          const [a, g, current] = await Promise.all([
+            get(zp + "/analytics" + interval, false, detail),
             get(zp + "/geometry"),
+            detail && q.date === new Date().toISOString().slice(0, 10) ? get(zp + "/analytics", false, true) : Promise.resolve(null),
           ]);
-          return { zone, analytics: obj(a), geometry: obj(g), path: zp };
+          const geometry = { ...obj(g) };
+          const analytics = obj(a);
+          if (analytics.geometry_version != null && geometry.version !== analytics.geometry_version) {
+            geometry.data_quality = "unavailable";
+            warnings.add("Метрическая версия интервала не совпадает с текущей геометрией; размеры скрыты.");
+          }
+          return { zone, analytics, geometry, current: obj(current), path: zp };
         }),
       );
       for (const r of readings) {
@@ -149,6 +180,14 @@ export async function loadBackend(
       const latitude = num(loc.latitude),
         longitude = num(loc.longitude);
       const usable = a.data_quality !== "unavailable";
+      const current = r?.current ?? {};
+      const currentDay = q.date === new Date().toISOString().slice(0, 10);
+      const currentPeople = detail && currentDay ? num(current.people_count) : usable ? num(a.people_count) : null;
+      const currentDensity = detail && currentDay ? num(current.density_per_m2) : usable ? num(a.density_per_m2) : null;
+      const m = obj(media);
+      const mediaValue = { preview: mediaUrl(m.preview), live: mediaUrl(m.live), archive: mediaUrl(m.archive), processed: true };
+      const normalizedPoints = (value: unknown) => list(value).map(obj).filter(p => num(p.x) !== null && num(p.y) !== null && Number(p.x) >= 0 && Number(p.x) <= 1 && Number(p.y) >= 0 && Number(p.y) <= 1).map(p => ({x: Number(p.x), y: Number(p.y)}));
+      const uncertainty = obj(g.uncertainty);
       return {
         id: c.id,
         diagnostics: { telemetry, visibility, statistics: list(stats) },
@@ -164,11 +203,18 @@ export async function loadBackend(
             : c.status === "offline" || c.status === "disabled"
               ? "offline"
               : "unknown",
-        previewUrl: null,
-        streamUrl: null,
+        previewUrl: mediaValue.preview,
+        streamUrl: mediaValue.live ?? mediaValue.archive,
+        media: mediaValue,
+        peopleContext: detail && currentDay ? (currentPeople === null ? "unavailable" : "current") : detail || !batch ? "interval" : "mean",
+        specificFlow: usable ? num(a.flow_per_min_per_m) : null,
+        observedSeconds: num(a.observed_duration_sec),
+        lines: list(z).map(obj).filter(line => line.type === "line" && line.enabled === true).map(line => ({id: String(line.id), name: String(line.name), points: normalizedPoints(line.points)})),
+        observation: { coverage: num(visibility.coverage), status: typeof visibility.status === "string" ? visibility.status : "unknown", issues: Array.isArray(visibility.issues) ? visibility.issues.filter((issue): issue is string => typeof issue === "string") : null, blindZones: list(visibility.blind_zones).map(normalizedPoints).filter(points => points.length >= 3) },
+        performance: { sourceFps: num(telemetry.source_fps), inferenceFps: num(telemetry.inference_fps), latencyMs: num(telemetry.processing_latency_ms), droppedFrames: num(telemetry.dropped_frames), mode: typeof telemetry.mode === "string" ? telemetry.mode : null, provider: typeof telemetry.execution_provider === "string" ? telemetry.execution_provider : null },
         fps: num(telemetry.inference_fps),
-        people: usable ? num(a.people_count) : null,
-        density: usable ? num(a.density_per_m2) : null,
+        people: currentPeople,
+        density: currentDensity,
         flow: usable ? num(a.flow_per_min) : null,
         entries: null,
         exits: null,
@@ -183,13 +229,11 @@ export async function loadBackend(
           ? {
               id: String(zone.id),
               version: num(g.version),
-              method:
-                typeof g.method === "string" ? g.method : "Не предоставлена",
+              method: typeof g.method === "string" ? g.method : "Нет данных",
+              dataQuality: typeof g.data_quality === "string" ? g.data_quality : "unavailable",
+              uncertainty: num(uncertainty.relative_min) !== null && num(uncertainty.relative_max) !== null ? {relativeMin: Number(uncertainty.relative_min), relativeMax: Number(uncertainty.relative_max)} : null,
               name: String(zone.name),
-              points: list(g.polygon ?? zone.points).map((p) => ({
-                x: Number(obj(p).x),
-                y: Number(obj(p).y),
-              })),
+              points: normalizedPoints(g.polygon ?? zone.points),
               length: g.data_quality === "unavailable" ? null : num(g.length_m),
               width: g.data_quality === "unavailable" ? null : num(g.width_m),
               area: g.data_quality === "unavailable" ? null : num(g.area_m2),
@@ -201,7 +245,7 @@ export async function loadBackend(
     }),
   );
   warnings.add(
-    "Backend не предоставляет: медиапревью/трансляцию, адрес, раздельные вход/выход, журнал событий, уникальных людей за день и историю городских сводок.",
+    "API не предоставляет исходное видео, метрическую сетку, сдвиг камеры, уникальных людей за день и раздельные направления в zone analytics. Пересечения не означают уникальных людей.",
   );
   if (!sectors.length)
     warnings.add(
@@ -230,12 +274,12 @@ export async function loadBackend(
   return {
     data: {
       ...emptyDashboard,
-      timestamp: end,
+      timestamp: typeof batch?.timestamp === "string" ? batch.timestamp : end,
       cameras,
       sectors,
       summary: {
         peopleToday: null,
-        averageDensity: densities.length
+        averageDensity: batch ? num(obj(batch.metrics).mean_density_per_m2) : densities.length
           ? densities.reduce((a, b) => a + b, 0) / densities.length
           : null,
       },

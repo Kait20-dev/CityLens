@@ -56,6 +56,16 @@ export function validateSnapshot(v: unknown): asserts v is Dashboard {
     ])
       if (!validNumber(c[k]))
         throw new Error("Некорректная метрика камеры: " + k);
+    if (c.media !== undefined && (!object(c.media) || typeof c.media.processed !== "boolean" || ["preview", "live", "archive"].some(key => c.media && object(c.media) && c.media[key] !== null && (typeof c.media[key] !== "string" || !/^https?:|^\/(?!\/)/.test(c.media[key] as string))))) throw new Error("Некорректные данные Media API");
+    if (c.observation !== undefined) {
+      if (!object(c.observation) || !validNumber(c.observation.coverage) || typeof c.observation.status !== "string" || c.observation.issues !== null && (!Array.isArray(c.observation.issues) || c.observation.issues.some(issue => typeof issue !== "string")) || !Array.isArray(c.observation.blindZones)) throw new Error("Некорректная видимость");
+      for (const polygon of c.observation.blindZones) if (!Array.isArray(polygon) || polygon.some(p => !object(p) || typeof p.x !== "number" || typeof p.y !== "number" || p.x < 0 || p.x > 1 || p.y < 0 || p.y > 1)) throw new Error("Некорректные области видимости");
+    }
+    if (c.performance !== undefined && (!object(c.performance) || ["sourceFps", "inferenceFps", "latencyMs", "droppedFrames"].some(key => !object(c.performance) || !validNumber(c.performance[key])))) throw new Error("Некорректная телеметрия");
+    if (object(c.performance)) for (const key of ["mode", "provider"]) if (c.performance[key] !== null && typeof c.performance[key] !== "string") throw new Error("Некорректный режим обработки");
+    if (c.lines !== undefined && (!Array.isArray(c.lines) || c.lines.some(line => !object(line) || typeof line.id !== "string" || typeof line.name !== "string" || !Array.isArray(line.points) || line.points.some(p => !object(p) || typeof p.x !== "number" || typeof p.y !== "number" || !Number.isFinite(p.x) || !Number.isFinite(p.y) || p.x < 0 || p.x > 1 || p.y < 0 || p.y > 1)))) throw new Error("Некорректные контрольные линии");
+    if (object(c.zone) && c.zone.uncertainty != null && (!object(c.zone.uncertainty) || !validNumber(c.zone.uncertainty.relativeMin) || c.zone.uncertainty.relativeMin === null || !validNumber(c.zone.uncertainty.relativeMax) || c.zone.uncertainty.relativeMax === null)) throw new Error("Некорректная погрешность калибровки");
+
     if (
       c.location !== null &&
       (!object(c.location) ||

@@ -1,5 +1,23 @@
 # CityLens frontend
 
+Актуальная итоговая интеграция с `feat/integration`, Media API, авторизацией и отчётами описана в [FINAL_POLISH_REPORT.md](FINAL_POLISH_REPORT.md). Предыдущий INTEGRATION_REPORT — история проверки более ранней ветки backend.
+
+### Финальный запуск
+
+```sh
+cp frontend/.env.example frontend/.env.local
+# В .env.local установить VITE_DATA_MODE=api
+npm --prefix frontend ci
+npm --prefix frontend run dev -- --host 127.0.0.1
+```
+
+`CITYLENS_BACKEND_PROXY` направляйте на существующий backend/gateway. Для медиа нужен gateway Nginx с защищённым `/media/`, а не только Rust-порт: пример `nginx.example.conf` взят из интеграционной ветки. `/api/`, `/health` и `/media/` должны быть одного origin с frontend. Пароль оператора вводится в UI; сервисные токены не передаются браузеру. Production: `VITE_DATA_MODE=api npm --prefix frontend run build`, затем раздача `frontend/dist` через этот gateway. Конфигурация Nginx — пример для интегратора, автоматически не устанавливается.
+
+По умолчанию карты автономные (`VITE_OFFLINE_MAP=true`): локальные векторные слои, камеры, геометрия, цвета и шрифты. На основной карте нет офлайн-тайлов улиц; онлайн-подложка включается только явно через `VITE_OFFLINE_MAP=false` и требует сети. Coverage содержит собственную локальную инфраструктуру и шесть сценариев. «Скачать JSON» сохраняет полный нормализованный набор; его можно открыть через «Coverage Engine → Открыть JSON» без Rust-стенда. Для первого открытия приложения нужен локальный HTTP-сервер; service worker не добавлялся.
+
+Материалы Akihabara и Shibuya назначаются ID существующих камер через `VITE_AKIHABARA_CAMERA_ID` и `VITE_SHIBUYA_CAMERA_ID`. Backend Media API должен вернуть их `archive`. Файлы команды пока не предоставлены; в интерфейсе показана готовность, а не подменные ролики.
+
+
 React 19, TypeScript, Vite, MapLibre. Обзор городской аналитики и страница камеры по двум новым референсам. Новая зависимость lucide-react нужна для единых векторных иконок интерфейса; esbuild. для запуска тестов TypeScript-адаптера через стандартный Node test runner.
 
 ## Запуск демонстрации
@@ -40,7 +58,7 @@ CITYLENS_BACKEND_PROXY=http://127.0.0.1:8080
 ## Данные и расширение
 
 - `src/dashboard/model.ts`. модель экранов.
-- `src/dashboard/backend.ts`. существующий реальный REST-контракт feat/backend, запросы и преобразования.
+- `src/dashboard/backend.ts`. Dashboard API интеграционной ветки и совместимость со старым REST.
 - `src/dashboard/api.ts`. режим и опциональная нормализованная сводка.
 - `src/dashboard/CityMap.tsx`. GeoJSON полигоны + нагрузка, маркеры и карта.
 - `src/dashboard/demo.ts`. только демонстрация.
@@ -48,9 +66,9 @@ CITYLENS_BACKEND_PROXY=http://127.0.0.1:8080
 
 Геосектор формируется только из geometry.geo_polygon. analytics.occupancy_score определяет цвет от зелёного к красному. Отсутствие geo_polygon в backend MOCK. ожидаемое ограничение, не ошибка UI. Не проектируйте points изображения на карту без пространственной калибровки.
 
-`VITE_MAP_STYLE_URL` заменяет локальный JSON стиля OpenFreeMap; по умолчанию ключ не нужен. Сохраняйте атрибуцию OpenFreeMap/OpenMapTiles/OpenStreetMap. Если источник использует публичный ключ, ограничьте домены и разрешённые API у провайдера.
+При VITE_OFFLINE_MAP=false `VITE_MAP_STYLE_URL` заменяет локальный JSON стиля OpenFreeMap; ключ по умолчанию не нужен. Сохраняйте атрибуцию OpenFreeMap/OpenMapTiles/OpenStreetMap. Если источник использует публичный ключ, ограничьте домены и разрешённые API у провайдера.
 
-Экспорт сохраняет текущие измерения в JSON, включая исходную безопасную телеметрию/видимость/статистику в diagnostics камеры. Это экспорт данных, не генерация LLM-отчёта.
+Отдельный экспорт снимка Dashboard сохраняет текущие измерения в JSON, включая исходную безопасную телеметрию/видимость/статистику в diagnostics камеры. Этот снимок не является LLM-отчётом. На странице «Отчёты» также подключена серверная генерация Reports API.
 
 Полный разбор полей, недостающих маршрутов, сделанных проверок и ограничений. [INTEGRATION_REPORT.md](INTEGRATION_REPORT.md).
 

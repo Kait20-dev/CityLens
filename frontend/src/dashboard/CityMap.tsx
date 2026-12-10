@@ -200,13 +200,14 @@ export function CityMap({
       )}
       {!mini && (
         <>
+          {import.meta.env.VITE_OFFLINE_MAP !== "false" && <div className="map-offline-label">Локальная подложка · без внешних тайлов</div>}
           <div className="map-legend">
             <b>
               {metric === "density"
                 ? "Плотность, чел./м²"
                 : metric === "flow"
                   ? "Поток, чел./мин"
-                  : "Загруженность, 0–10"}
+                  : "Загруженность, 1–10"}
             </b>
             <div className="spectrum" aria-hidden="true">
               {[0, 1, 2, 3, 4].map((level) => (

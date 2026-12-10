@@ -47,6 +47,12 @@ export default function CoveragePage() {
   const camera = snapshot?.cameras.find(item => selection?.kind === 'camera' && item.id === selection.id);
   const area = selection?.kind === 'area' ? snapshot?.layers[selection.layer]?.features.find(item => item.properties.id === selection.id) : null;
   const rows = useMemo(() => [...(snapshot?.cameras ?? [])].sort((a, b) => (b.potential_loss_m2 ?? -1) - (a.potential_loss_m2 ?? -1)), [snapshot]);
+  function exportDataset() {
+    if (!dataset) return;
+    const href = URL.createObjectURL(new Blob([JSON.stringify(dataset)], {type:'application/json'}));
+    const link = document.createElement('a'); link.href = href; link.download = 'citylens-coverage.json'; link.click();
+    setTimeout(() => URL.revokeObjectURL(href), 1000);
+  }
   function selectCamera(id: string) { setSelection({ kind: 'camera', id }); setPanelOpen(true); setFocus(previous => ({ id, nonce: (previous?.nonce ?? 0) + 1 })); }
   function selectFeature(value: CoverageSelection) { setSelection(value); setPanelOpen(true); }
   function toggleLayer(id: LayerId) { setVisible(previous => { const next = new Set(previous); if (next.has(id)) next.delete(id); else next.add(id); return next; }); }
@@ -60,7 +66,7 @@ export default function CoveragePage() {
   return <section className={'coverage-page' + (expanded ? ' is-expanded' : '')} aria-label="Карта покрытия инфраструктуры" aria-busy={loading}>
     <div className="coverage-source-bar">
       <div><span className="coverage-mode">{dataset?.synthetic || source === 'mock' ? 'MOCK' : 'ЭКСПОРТ'}</span><span>{dataset?.synthetic || source === 'mock' ? 'Вымышленный учебный район. Не покрытие Москвы.' : 'Данные внешнего экспорта Coverage Engine'}</span></div>
-      <div className="coverage-source-actions"><button aria-pressed={source === 'mock'} onClick={() => setSource('mock')}>MOCK</button><button aria-pressed={source === 'engine'} onClick={() => setSource('engine')}>Coverage Engine</button></div>
+      <div className="coverage-source-actions"><button disabled={!dataset || loading} onClick={exportDataset}>Скачать JSON</button><button aria-pressed={source === 'mock'} onClick={() => setSource('mock')}>MOCK</button><button aria-pressed={source === 'engine'} onClick={() => setSource('engine')}>Coverage Engine</button></div>
     </div>
     {source === 'engine' && <form className="coverage-import" onSubmit={event => { event.preventDefault(); setReload(value => value + 1); }}>
       <input aria-label="URL экспорта Coverage Engine" placeholder="URL JSON-экспорта" value={url} onChange={event => setUrl(event.target.value)} /><button type="submit">Загрузить</button>
@@ -82,7 +88,7 @@ export default function CoveragePage() {
     {!loading && dataset && snapshot && <>
       <div className={'coverage-layout' + (panelOpen ? '' : ' panel-closed')}>
         <div className="coverage-map-shell panel">
-          <CoverageMap dataset={dataset} snapshot={snapshot} visible={visible} selection={selection} focus={focus} onSelect={selectFeature} />
+          <CoverageMap dataset={dataset} snapshot={snapshot} visible={visible} selection={selection} focus={focus} onSelect={selectFeature} comparison={compare} />
           {layersOpen && <fieldset className="coverage-layers"><legend>Слои карты</legend>{layerDefinitions.map(layer => <label key={layer.id}><input type="checkbox" checked={visible.has(layer.id)} onChange={() => toggleLayer(layer.id)} /><i style={{ backgroundColor: layer.color }} className={layer.id} /><span>{layer.name}</span>{layer.minzoom > 0 && <small title="Доступен при приближении">{layer.minzoom}+</small>}</label>)}</fieldset>}
           <div className="coverage-map-badge">{dataset.synthetic ? 'MOCK · ' : ''}{dataset.cameras.length} камер · без внешних тайлов</div>
           {!snapshot.cameras.length && !Object.values(snapshot.layers).some(collection => collection?.features.length) && <div className="coverage-map-empty">Источник не содержит камер и геометрии</div>}
@@ -100,7 +106,7 @@ export default function CoveragePage() {
           </section>
         </aside>}
       </div>
-      <div className="coverage-legend" aria-label="Легенда покрытия"><span><i className="actual" />Подтверждённое</span><span><i className="overlap" />Несколько камер</span><span><i className="degraded" />Ухудшенное · пунктир</span><span><i className="static_blind" />Слепая зона</span><span><i className="dynamic_blind" />Динамическая · штриховка</span><span><i className="unknown" />Неизвестное · штриховка</span></div>
+      <div className="coverage-legend" aria-label="Легенда покрытия">{compare && scenario?.changes && <span><i className="static_blind" style={{borderStyle:"dashed",borderWidth:2}} />Потерянное подтверждённое покрытие · пунктир</span>}<span><i className="actual" />Подтверждённое</span><span><i className="overlap" />Несколько камер</span><span><i className="degraded" />Ухудшенное · пунктир</span><span><i className="static_blind" />Слепая зона</span><span><i className="dynamic_blind" />Динамическая · штриховка</span><span><i className="unknown" />Неизвестное · штриховка</span></div>
       <section className="panel coverage-table"><div className="coverage-table-heading"><div><h2>Критичность камер</h2><p>По потенциальной потере покрытия при отказе</p></div><span>{rows.length} камер</span></div><div className="coverage-table-scroll"><table><thead><tr><th>Камера</th><th>Состояние</th><th>Уникальная площадь</th><th>Потеря площади</th><th>Потеря, п.п.</th><th>Резервирование</th></tr></thead><tbody>{rows.map(item => <tr key={item.id} className={camera?.id === item.id ? 'selected' : ''} onClick={() => selectCamera(item.id)}><td><button onClick={event => { event.stopPropagation(); selectCamera(item.id); }}>{item.id} · {item.name}</button></td><td>{statusNames[item.status]}</td><td>{formatValue(item.unique_area_m2, 'м²')}</td><td>{formatValue(item.potential_loss_m2, 'м²')}</td><td>{formatValue(item.potential_loss_pp)}</td><td>{item.has_redundancy === null ? 'Нет данных' : item.has_redundancy ? 'Есть' : 'Нет'}</td></tr>)}</tbody></table></div>{!rows.length && <p className="coverage-state">Нет данных о камерах</p>}</section>
     </>}
     <p className="coverage-footnote">{dataset?.synthetic || source === 'mock' ? (dataset?.engine ? 'MOCK: район и камеры синтетические. Геометрия, показатели и сценарии вычислены Rust Coverage Engine; это не измерения.' : 'MOCK: импортированы синтетические данные источника.') : 'Геометрия, показатели и изменения сценариев отображаются из экспорта без пространственных вычислений в браузере.'}</p>
