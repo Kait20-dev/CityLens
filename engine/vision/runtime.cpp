@@ -296,7 +296,8 @@ Json run_camera(const CameraConfig& camera, std::string_view worker, YoloXDetect
             break;
         }
         if (const auto* error = std::get_if<SourceError>(&result)) {
-            if (network && reconnects++ < 3) {
+            if (network) {
+                reconnects = std::min(reconnects + 1, 7);
                 ++counters.reconnects;
                 finish_session();
                 if (reconnects == 1) {
@@ -325,7 +326,7 @@ Json run_camera(const CameraConfig& camera, std::string_view worker, YoloXDetect
                 }
                 session.reset();
                 std::osyncstream(std::cerr) << "Warning: " << camera.id << ": reconnecting video source\n";
-                wait_until(Clock::now() + Millis{500 * reconnects}, stop);
+                wait_until(Clock::now() + Millis{std::min(30000, 500 * (1 << (reconnects - 1)))}, stop);
                 continue;
             }
             finish_session();

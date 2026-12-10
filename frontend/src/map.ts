@@ -9,10 +9,12 @@ export function createMap(container: HTMLDivElement) {
     container,
     center: [37.56, 55.76],
     zoom: 10.3,
-    style: mapStyle(),
+    style: import.meta.env.VITE_OFFLINE_MAP === "true"
+      ? { version: 8, sources: {}, layers: [{ id: "background", type: "background", paint: { "background-color": "#e6e9ed" } }] }
+      : mapStyle(),
     attributionControl: { compact: true },
   });
-  const changeTheme = () => map.setStyle(mapStyle());
+  const changeTheme = () => { if (import.meta.env.VITE_OFFLINE_MAP !== "true") map.setStyle(mapStyle()); };
   window.addEventListener("citylens-theme", changeTheme);
   map.once("remove", () =>
     window.removeEventListener("citylens-theme", changeTheme),

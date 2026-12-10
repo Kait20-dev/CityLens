@@ -3,6 +3,8 @@ WORKDIR /workspace/frontend
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
 COPY frontend/ ./
+ARG VITE_DATA_MODE=api
+ENV VITE_DATA_MODE=$VITE_DATA_MODE
 RUN npm run build
 
 FROM nginx:stable-alpine
