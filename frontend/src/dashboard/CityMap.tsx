@@ -11,18 +11,31 @@ import type { DashboardCamera, Metric, Sector } from "./model";
 import { display } from "./model";
 import { addCoddCameras, CODD_LAYERS } from "./coddCameras";
 import { detailLevel, detailSectors } from "./sectorDetail";
+import { loadLevel } from "../timeline/model";
+// Timeline load on a camera marker: undefined restores the base marker style.
+function paintLoad(element: HTMLElement, name: string, score: number | null | undefined) {
+  if (score === undefined) {
+    delete element.dataset.load;
+    element.title = name;
+    return;
+  }
+  element.dataset.load = String(loadLevel(score) ?? "none");
+  element.title = name + " · загрузка " + (score === null ? "нет измерения" : display(score, 1) + " / 10");
+}
 export function CityMap({
   cameras,
   sectors,
   metric,
   onCamera,
   mini = false,
+  cameraLoad,
 }: {
   cameras: DashboardCamera[];
   sectors: Sector[];
   metric: Metric;
   onCamera: (id: string) => void;
   mini?: boolean;
+  cameraLoad?: Record<string, number | null>;
 }) {
   const host = useRef<HTMLDivElement>(null),
     map = useRef<LibreMap | null>(null),
@@ -39,6 +52,9 @@ export function CityMap({
   ], [sectors, detail]);
   const payload = useRef({ cameras, sectors, metric });
   payload.current = { cameras, sectors, metric };
+  const markers = useRef(new Map<string, { element: HTMLElement; name: string }>()),
+    load = useRef(cameraLoad);
+  load.current = cameraLoad;
   useEffect(() => {
     if (!host.current) return;
     let m: LibreMap;
@@ -176,7 +192,7 @@ export function CityMap({
   }, [detailedSectors, ready]);
   useEffect(() => {
     if (!ready || !map.current || mini) return;
-    const markers = cameras
+    const added = cameras
       .filter((c) => c.location)
       .map((c) => {
         const el = document.createElement("button");
@@ -186,12 +202,22 @@ export function CityMap({
         el.innerHTML =
           '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/><circle cx="9" cy="12" r="2"/></svg>';
         el.onclick = () => callback.current(c.id);
+        markers.current.set(c.id, { element: el, name: c.name });
+        paintLoad(el, c.name, load.current === undefined ? undefined : (load.current[c.id] ?? null));
         return new Marker({ element: el })
           .setLngLat([c.location!.longitude, c.location!.latitude])
           .addTo(map.current!);
       });
-    return () => markers.forEach((m) => m.remove());
+    const elements = markers.current;
+    return () => {
+      added.forEach((m) => m.remove());
+      elements.clear();
+    };
   }, [cameras, ready, mini]);
+  useEffect(() => {
+    for (const [id, { element, name }] of markers.current)
+      paintLoad(element, name, cameraLoad === undefined ? undefined : (cameraLoad[id] ?? null));
+  }, [cameraLoad]);
   useEffect(() => {
     if (!ready || !map.current || mini) return;
     return addCoddCameras(map.current);

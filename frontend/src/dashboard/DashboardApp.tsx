@@ -15,8 +15,11 @@ import {
   Scan,
   MapPinned,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import CoveragePage from "../coverage/CoveragePage";
+import { TimelineBar } from "../timeline/TimelineBar";
+import { useTimeline } from "../timeline/useTimeline";
+import { applyFrame, cameraScores } from "../timeline/model";
 import type { ReactNode } from "react";
 import { loadDashboard, mode } from "./api";
 import {
@@ -195,6 +198,22 @@ export default function DashboardApp() {
   }, [date, minutes, refresh, selected]);
   const camera = data.cameras.find((c) => c.id === selected) ?? data.cameras[0];
   const online = data.cameras.filter((c) => c.status === "online").length;
+  const cameraIds = useMemo(() => data.cameras.map((c) => c.id), [data.cameras]);
+  const timeline = useTimeline({
+    date,
+    sectors: data.sectors,
+    cameraIds,
+    enabled: ["home", "analytics", "map", "zones"].includes(page),
+  });
+  // With a frame selected the map shows that interval; otherwise the live snapshot.
+  const mapSectors = useMemo(
+    () => (timeline.frame ? applyFrame(data.sectors, timeline.frame) : data.sectors),
+    [data.sectors, timeline.frame],
+  );
+  const cameraLoad = useMemo(
+    () => (timeline.frame ? cameraScores(timeline.frame, cameraIds, metric) : undefined),
+    [timeline.frame, cameraIds, metric],
+  );
   const navigate = (p: string) => {
     setPage(p);
     if (p === "cameras" && !selected) setSelected(data.cameras[0]?.id ?? null);
@@ -243,20 +262,24 @@ export default function DashboardApp() {
     </div>
   );
   const map = (
-    <div className="map-panel">
-      <CityMap
-        cameras={data.cameras}
-        sectors={data.sectors}
-        metric={metric}
-        onCamera={openCamera}
-      />
-      <div className="map-tabs">
-        <Tabs
-          items={mapTabs}
-          value={metric}
-          onChange={(v) => setMetric(v as Metric)}
+    <div className="map-stack">
+      <div className="map-panel">
+        <CityMap
+          cameras={data.cameras}
+          sectors={mapSectors}
+          metric={metric}
+          onCamera={openCamera}
+          cameraLoad={cameraLoad}
         />
+        <div className="map-tabs">
+          <Tabs
+            items={mapTabs}
+            value={metric}
+            onChange={(v) => setMetric(v as Metric)}
+          />
+        </div>
       </div>
+      <TimelineBar timeline={timeline} metric={metric} />
     </div>
   );
   const geometry = camera?.zone;
