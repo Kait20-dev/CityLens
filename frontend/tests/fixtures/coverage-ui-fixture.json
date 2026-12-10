@@ -1,0 +1,3562 @@
+{
+  "version": 1,
+  "synthetic": true,
+  "name": "Учебный квартал · 4 тестовые камеры",
+  "generated_at": "2026-12-10T12:00:00Z",
+  "bounds": [
+    0,
+    0,
+    0.006,
+    0.004
+  ],
+  "cameras": [
+    {
+      "height_m": 6,
+      "azimuth_deg": 90,
+      "tilt_deg": 25,
+      "horizontal_fov_deg": 85,
+      "vertical_fov_deg": 50,
+      "useful_range_m": 80,
+      "nominal_area_m2": 6400,
+      "actual_area_m2": 4900,
+      "unique_area_m2": 3100,
+      "redundant_area_m2": 1800,
+      "potential_loss_m2": 3100,
+      "potential_loss_pp": 12.4,
+      "has_redundancy": true,
+      "id": "C-01",
+      "name": "Северный вход",
+      "status": "online",
+      "position": [
+        0.0003,
+        0.0025
+      ]
+    },
+    {
+      "height_m": 6,
+      "azimuth_deg": 270,
+      "tilt_deg": 25,
+      "horizontal_fov_deg": 85,
+      "vertical_fov_deg": 50,
+      "useful_range_m": 80,
+      "nominal_area_m2": 6400,
+      "actual_area_m2": 4900,
+      "unique_area_m2": 4200,
+      "redundant_area_m2": 1800,
+      "potential_loss_m2": 4200,
+      "potential_loss_pp": 16.8,
+      "has_redundancy": true,
+      "id": "C-02",
+      "name": "Остановка",
+      "status": "online",
+      "position": [
+        0.0056,
+        0.0025
+      ]
+    },
+    {
+      "height_m": 6,
+      "azimuth_deg": 90,
+      "tilt_deg": 25,
+      "horizontal_fov_deg": 85,
+      "vertical_fov_deg": 50,
+      "useful_range_m": 80,
+      "nominal_area_m2": 6400,
+      "actual_area_m2": 4900,
+      "unique_area_m2": 2500,
+      "redundant_area_m2": 1800,
+      "potential_loss_m2": 2500,
+      "potential_loss_pp": 10,
+      "has_redundancy": true,
+      "id": "C-03",
+      "name": "Южный переход",
+      "status": "online",
+      "position": [
+        0.0003,
+        0.0015
+      ]
+    },
+    {
+      "height_m": null,
+      "azimuth_deg": 270,
+      "tilt_deg": 25,
+      "horizontal_fov_deg": 85,
+      "vertical_fov_deg": 50,
+      "useful_range_m": 80,
+      "nominal_area_m2": 6400,
+      "actual_area_m2": 4900,
+      "unique_area_m2": 1800,
+      "redundant_area_m2": 1800,
+      "potential_loss_m2": 1800,
+      "potential_loss_pp": 7.2,
+      "has_redundancy": true,
+      "id": "C-04",
+      "name": "Площадь",
+      "status": "degraded",
+      "position": [
+        0.0056,
+        0.0015
+      ]
+    }
+  ],
+  "metrics": {
+    "coverage_pct": 78.4,
+    "covered_area_m2": 19600,
+    "blind_area_m2": 3400,
+    "redundant_pct": 14.4,
+    "unknown_area_m2": 2000,
+    "working_cameras": 4,
+    "degraded_cameras": 1
+  },
+  "layers": {
+    "buildings": {
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "properties": {
+            "id": "b1",
+            "name": "Жилой корпус A"
+          },
+          "geometry": {
+            "type": "Polygon",
+            "coordinates": [
+              [
+                [
+                  0.0006,
+                  0.0027
+                ],
+                [
+                  0.002,
+                  0.0027
+                ],
+                [
+                  0.002,
+                  0.0036
+                ],
+                [
+                  0.0006,
+                  0.0036
+                ],
+                [
+                  0.0006,
+                  0.0027
+                ]
+              ]
+            ]
+          }
+        },
+        {
+          "type": "Feature",
+          "properties": {
+            "id": "b2",
+            "name": "Жилой корпус B"
+          },
+          "geometry": {
+            "type": "Polygon",
+            "coordinates": [
+              [
+                [
+                  0.0036,
+                  0.0027
+                ],
+                [
+                  0.0053,
+                  0.0027
+                ],
+                [
+                  0.0053,
+                  0.0036
+                ],
+                [
+                  0.0036,
+                  0.0036
+                ],
+                [
+                  0.0036,
+                  0.0027
+                ]
+              ]
+            ]
+          }
+        },
+        {
+          "type": "Feature",
+          "properties": {
+            "id": "b3",
+            "name": "Общественный центр"
+          },
+          "geometry": {
+            "type": "Polygon",
+            "coordinates": [
+              [
+                [
+                  0.0037,
+                  0.0004
+                ],
+                [
+                  0.0053,
+                  0.0004
+                ],
+                [
+                  0.0053,
+                  0.0013
+                ],
+                [
+                  0.0037,
+                  0.0013
+                ],
+                [
+                  0.0037,
+                  0.0004
+                ]
+              ]
+            ]
+          }
+        },
+        {
+          "type": "Feature",
+          "properties": {
+            "id": "b4",
+            "name": "Корпус с открытым двором"
+          },
+          "geometry": {
+            "type": "Polygon",
+            "coordinates": [
+              [
+                [
+                  0.0006,
+                  0.0004
+                ],
+                [
+                  0.002,
+                  0.0004
+                ],
+                [
+                  0.002,
+                  0.0013
+                ],
+                [
+                  0.0006,
+                  0.0013
+                ],
+                [
+                  0.0006,
+                  0.0004
+                ]
+              ],
+              [
+                [
+                  0.001,
+                  0.00065
+                ],
+                [
+                  0.001,
+                  0.00105
+                ],
+                [
+                  0.0016,
+                  0.00105
+                ],
+                [
+                  0.0016,
+                  0.00065
+                ],
+                [
+                  0.001,
+                  0.00065
+                ]
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    "streets": {
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "properties": {
+            "id": "s1",
+            "name": "Центральная улица"
+          },
+          "geometry": {
+            "type": "Polygon",
+            "coordinates": [
+              [
+                [
+                  0,
+                  0.0017
+                ],
+                [
+                  0.006,
+                  0.0017
+                ],
+                [
+                  0.006,
+                  0.0023
+                ],
+                [
+                  0,
+                  0.0023
+                ],
+                [
+                  0,
+                  0.0017
+                ]
+              ]
+            ]
+          }
+        },
+        {
+          "type": "Feature",
+          "properties": {
+            "id": "s2",
+            "name": "Поперечная улица"
+          },
+          "geometry": {
+            "type": "Polygon",
+            "coordinates": [
+              [
+                [
+                  0.0025,
+                  0
+                ],
+                [
+                  0.0031,
+                  0
+                ],
+                [
+                  0.0031,
+                  0.004
+                ],
+                [
+                  0.0025,
+                  0.004
+                ],
+                [
+                  0.0025,
+                  0
+                ]
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    "sidewalks": {
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "properties": {
+            "id": "p1",
+            "name": "Северный тротуар"
+          },
+          "geometry": {
+            "type": "Polygon",
+            "coordinates": [
+              [
+                [
+                  0,
+                  0.00235
+                ],
+                [
+                  0.006,
+                  0.00235
+                ],
+                [
+                  0.006,
+                  0.00255
+                ],
+                [
+                  0,
+                  0.00255
+                ],
+                [
+                  0,
+                  0.00235
+                ]
+              ]
+            ]
+          }
+        },
+        {
+          "type": "Feature",
+          "properties": {
+            "id": "p2",
+            "name": "Южный тротуар"
+          },
+          "geometry": {
+            "type": "Polygon",
+            "coordinates": [
+              [
+                [
+                  0,
+                  0.00145
+                ],
+                [
+                  0.006,
+                  0.00145
+                ],
+                [
+                  0.006,
+                  0.00165
+                ],
+                [
+                  0,
+                  0.00165
+                ],
+                [
+                  0,
+                  0.00145
+                ]
+              ]
+            ]
+          }
+        },
+        {
+          "type": "Feature",
+          "properties": {
+            "id": "p3",
+            "name": "Западный тротуар"
+          },
+          "geometry": {
+            "type": "Polygon",
+            "coordinates": [
+              [
+                [
+                  0.0022,
+                  0
+                ],
+                [
+                  0.0024,
+                  0
+                ],
+                [
+                  0.0024,
+                  0.004
+                ],
+                [
+                  0.0022,
+                  0.004
+                ],
+                [
+                  0.0022,
+                  0
+                ]
+              ]
+            ]
+          }
+        },
+        {
+          "type": "Feature",
+          "properties": {
+            "id": "p4",
+            "name": "Восточный тротуар"
+          },
+          "geometry": {
+            "type": "Polygon",
+            "coordinates": [
+              [
+                [
+                  0.0032,
+                  0
+                ],
+                [
+                  0.0034,
+                  0
+                ],
+                [
+                  0.0034,
+                  0.004
+                ],
+                [
+                  0.0032,
+                  0.004
+                ],
+                [
+                  0.0032,
+                  0
+                ]
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    "crossings": {
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "properties": {
+            "id": "x1",
+            "name": "Переход у остановки"
+          },
+          "geometry": {
+            "type": "Polygon",
+            "coordinates": [
+              [
+                [
+                  0.0019,
+                  0.00165
+                ],
+                [
+                  0.0021,
+                  0.00165
+                ],
+                [
+                  0.0021,
+                  0.00235
+                ],
+                [
+                  0.0019,
+                  0.00235
+                ],
+                [
+                  0.0019,
+                  0.00165
+                ]
+              ]
+            ]
+          }
+        },
+        {
+          "type": "Feature",
+          "properties": {
+            "id": "x2",
+            "name": "Восточный переход"
+          },
+          "geometry": {
+            "type": "Polygon",
+            "coordinates": [
+              [
+                [
+                  0.0035,
+                  0.00165
+                ],
+                [
+                  0.0037,
+                  0.00165
+                ],
+                [
+                  0.0037,
+                  0.00235
+                ],
+                [
+                  0.0035,
+                  0.00235
+                ],
+                [
+                  0.0035,
+                  0.00165
+                ]
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    "stops": {
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "properties": {
+            "id": "stop1",
+            "name": "Остановка «Учебная»"
+          },
+          "geometry": {
+            "type": "Polygon",
+            "coordinates": [
+              [
+                [
+                  0.0042,
+                  0.00235
+                ],
+                [
+                  0.0049,
+                  0.00235
+                ],
+                [
+                  0.0049,
+                  0.00255
+                ],
+                [
+                  0.0042,
+                  0.00255
+                ],
+                [
+                  0.0042,
+                  0.00235
+                ]
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    "obstacles": {
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "properties": {
+            "id": "o1",
+            "name": "Павильон"
+          },
+          "geometry": {
+            "type": "Polygon",
+            "coordinates": [
+              [
+                [
+                  0.0044,
+                  0.00245
+                ],
+                [
+                  0.0047,
+                  0.00245
+                ],
+                [
+                  0.0047,
+                  0.00265
+                ],
+                [
+                  0.0044,
+                  0.00265
+                ],
+                [
+                  0.0044,
+                  0.00245
+                ]
+              ]
+            ]
+          }
+        },
+        {
+          "type": "Feature",
+          "properties": {
+            "id": "o2",
+            "name": "Грузовой автомобиль"
+          },
+          "geometry": {
+            "type": "Polygon",
+            "coordinates": [
+              [
+                [
+                  0.0012,
+                  0.0015
+                ],
+                [
+                  0.0016,
+                  0.0015
+                ],
+                [
+                  0.0016,
+                  0.00175
+                ],
+                [
+                  0.0012,
+                  0.00175
+                ],
+                [
+                  0.0012,
+                  0.0015
+                ]
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    "nominal": {
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "properties": {
+            "id": "n1",
+            "name": "Поле зрения C-01",
+            "camera_ids": [
+              "C-01"
+            ]
+          },
+          "geometry": {
+            "type": "Polygon",
+            "coordinates": [
+              [
+                [
+                  0.0003,
+                  0.0025
+                ],
+                [
+                  0.0024,
+                  0.00235
+                ],
+                [
+                  0.0024,
+                  0.0039
+                ],
+                [
+                  0.0003,
+                  0.0025
+                ]
+              ]
+            ]
+          }
+        },
+        {
+          "type": "Feature",
+          "properties": {
+            "id": "n2",
+            "name": "Поле зрения C-02",
+            "camera_ids": [
+              "C-02"
+            ]
+          },
+          "geometry": {
+            "type": "Polygon",
+            "coordinates": [
+              [
+                [
+                  0.0056,
+                  0.0025
+                ],
+                [
+                  0.0032,
+                  0.00235
+                ],
+                [
+                  0.0032,
+                  0.0039
+                ],
+                [
+                  0.0056,
+                  0.0025
+                ]
+              ]
+            ]
+          }
+        },
+        {
+          "type": "Feature",
+          "properties": {
+            "id": "n3",
+            "name": "Поле зрения C-03",
+            "camera_ids": [
+              "C-03"
+            ]
+          },
+          "geometry": {
+            "type": "Polygon",
+            "coordinates": [
+              [
+                [
+                  0.0003,
+                  0.0015
+                ],
+                [
+                  0.0024,
+                  0.00165
+                ],
+                [
+                  0.0024,
+                  0.0001
+                ],
+                [
+                  0.0003,
+                  0.0015
+                ]
+              ]
+            ]
+          }
+        },
+        {
+          "type": "Feature",
+          "properties": {
+            "id": "n4",
+            "name": "Поле зрения C-04",
+            "camera_ids": [
+              "C-04"
+            ]
+          },
+          "geometry": {
+            "type": "Polygon",
+            "coordinates": [
+              [
+                [
+                  0.0056,
+                  0.0015
+                ],
+                [
+                  0.0032,
+                  0.00165
+                ],
+                [
+                  0.0032,
+                  0.0001
+                ],
+                [
+                  0.0056,
+                  0.0015
+                ]
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    "actual": {
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "properties": {
+            "id": "a1",
+            "name": "Покрытие C-01 с исключённым зданием",
+            "camera_ids": [
+              "C-01"
+            ]
+          },
+          "geometry": {
+            "type": "Polygon",
+            "coordinates": [
+              [
+                [
+                  0.0002,
+                  0.00235
+                ],
+                [
+                  0.0024,
+                  0.00235
+                ],
+                [
+                  0.0024,
+                  0.0039
+                ],
+                [
+                  0.0002,
+                  0.0039
+                ],
+                [
+                  0.0002,
+                  0.00235
+                ]
+              ],
+              [
+                [
+                  0.0006,
+                  0.0027
+                ],
+                [
+                  0.0006,
+                  0.0036
+                ],
+                [
+                  0.002,
+                  0.0036
+                ],
+                [
+                  0.002,
+                  0.0027
+                ],
+                [
+                  0.0006,
+                  0.0027
+                ]
+              ]
+            ]
+          }
+        },
+        {
+          "type": "Feature",
+          "properties": {
+            "id": "a2",
+            "name": "Раздельные области C-02",
+            "camera_ids": [
+              "C-02"
+            ]
+          },
+          "geometry": {
+            "type": "MultiPolygon",
+            "coordinates": [
+              [
+                [
+                  [
+                    0.0032,
+                    0.00235
+                  ],
+                  [
+                    0.0057,
+                    0.00235
+                  ],
+                  [
+                    0.0057,
+                    0.00265
+                  ],
+                  [
+                    0.0032,
+                    0.00265
+                  ],
+                  [
+                    0.0032,
+                    0.00235
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    0.0054,
+                    0.00265
+                  ],
+                  [
+                    0.0057,
+                    0.00265
+                  ],
+                  [
+                    0.0057,
+                    0.0039
+                  ],
+                  [
+                    0.0054,
+                    0.0039
+                  ],
+                  [
+                    0.0054,
+                    0.00265
+                  ]
+                ]
+              ]
+            ]
+          }
+        },
+        {
+          "type": "Feature",
+          "properties": {
+            "id": "a3",
+            "name": "Покрытие C-03 с исключённым зданием",
+            "camera_ids": [
+              "C-03"
+            ]
+          },
+          "geometry": {
+            "type": "Polygon",
+            "coordinates": [
+              [
+                [
+                  0.0002,
+                  0.0001
+                ],
+                [
+                  0.0024,
+                  0.0001
+                ],
+                [
+                  0.0024,
+                  0.00165
+                ],
+                [
+                  0.0002,
+                  0.00165
+                ],
+                [
+                  0.0002,
+                  0.0001
+                ]
+              ],
+              [
+                [
+                  0.0006,
+                  0.0004
+                ],
+                [
+                  0.0006,
+                  0.0013
+                ],
+                [
+                  0.002,
+                  0.0013
+                ],
+                [
+                  0.002,
+                  0.0004
+                ],
+                [
+                  0.0006,
+                  0.0004
+                ]
+              ]
+            ]
+          }
+        },
+        {
+          "type": "Feature",
+          "properties": {
+            "id": "a4",
+            "name": "Раздельные области C-04",
+            "camera_ids": [
+              "C-04"
+            ]
+          },
+          "geometry": {
+            "type": "MultiPolygon",
+            "coordinates": [
+              [
+                [
+                  [
+                    0.0032,
+                    0.00135
+                  ],
+                  [
+                    0.0057,
+                    0.00135
+                  ],
+                  [
+                    0.0057,
+                    0.00165
+                  ],
+                  [
+                    0.0032,
+                    0.00165
+                  ],
+                  [
+                    0.0032,
+                    0.00135
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    0.0032,
+                    0.0001
+                  ],
+                  [
+                    0.0036,
+                    0.0001
+                  ],
+                  [
+                    0.0036,
+                    0.00135
+                  ],
+                  [
+                    0.0032,
+                    0.00135
+                  ],
+                  [
+                    0.0032,
+                    0.0001
+                  ]
+                ]
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    "static_blind": {
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "properties": {
+            "id": "blind1",
+            "name": "За фасадом"
+          },
+          "geometry": {
+            "type": "Polygon",
+            "coordinates": [
+              [
+                [
+                  0.00205,
+                  0.0027
+                ],
+                [
+                  0.00218,
+                  0.0027
+                ],
+                [
+                  0.00218,
+                  0.0036
+                ],
+                [
+                  0.00205,
+                  0.0036
+                ],
+                [
+                  0.00205,
+                  0.0027
+                ]
+              ]
+            ]
+          }
+        },
+        {
+          "type": "Feature",
+          "properties": {
+            "id": "blind2",
+            "name": "За павильоном"
+          },
+          "geometry": {
+            "type": "Polygon",
+            "coordinates": [
+              [
+                [
+                  0.0044,
+                  0.00267
+                ],
+                [
+                  0.0049,
+                  0.00267
+                ],
+                [
+                  0.0049,
+                  0.0029
+                ],
+                [
+                  0.0044,
+                  0.0029
+                ],
+                [
+                  0.0044,
+                  0.00267
+                ]
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    "dynamic_blind": {
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "properties": {
+            "id": "dynamic1",
+            "name": "Перекрытие грузовым автомобилем",
+            "camera_ids": [
+              "C-03"
+            ]
+          },
+          "geometry": {
+            "type": "Polygon",
+            "coordinates": [
+              [
+                [
+                  0.0012,
+                  0.0011
+                ],
+                [
+                  0.0016,
+                  0.0011
+                ],
+                [
+                  0.0016,
+                  0.00148
+                ],
+                [
+                  0.0012,
+                  0.00148
+                ],
+                [
+                  0.0012,
+                  0.0011
+                ]
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    "degraded": {
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "properties": {
+            "id": "glare4",
+            "name": "Засветка C-04",
+            "camera_ids": [
+              "C-04"
+            ]
+          },
+          "geometry": {
+            "type": "Polygon",
+            "coordinates": [
+              [
+                [
+                  0.0041,
+                  0.00135
+                ],
+                [
+                  0.0056,
+                  0.00135
+                ],
+                [
+                  0.0056,
+                  0.00165
+                ],
+                [
+                  0.0041,
+                  0.00165
+                ],
+                [
+                  0.0041,
+                  0.00135
+                ]
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    "unknown": {
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "properties": {
+            "id": "unknown1",
+            "name": "Участок без измерений"
+          },
+          "geometry": {
+            "type": "MultiPolygon",
+            "coordinates": [
+              [
+                [
+                  [
+                    0.0001,
+                    5e-05
+                  ],
+                  [
+                    0.0005,
+                    5e-05
+                  ],
+                  [
+                    0.0005,
+                    0.00035
+                  ],
+                  [
+                    0.0001,
+                    0.00035
+                  ],
+                  [
+                    0.0001,
+                    5e-05
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    0.00575,
+                    0.003
+                  ],
+                  [
+                    0.00595,
+                    0.003
+                  ],
+                  [
+                    0.00595,
+                    0.0038
+                  ],
+                  [
+                    0.00575,
+                    0.0038
+                  ],
+                  [
+                    0.00575,
+                    0.003
+                  ]
+                ]
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    "overlap": {
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "properties": {
+            "id": "overlap1",
+            "name": "Резервирование C-01 / C-02",
+            "camera_ids": [
+              "C-01",
+              "C-02"
+            ]
+          },
+          "geometry": {
+            "type": "Polygon",
+            "coordinates": [
+              [
+                [
+                  0.0022,
+                  0.00235
+                ],
+                [
+                  0.0034,
+                  0.00235
+                ],
+                [
+                  0.0034,
+                  0.00255
+                ],
+                [
+                  0.0022,
+                  0.00255
+                ],
+                [
+                  0.0022,
+                  0.00235
+                ]
+              ]
+            ]
+          }
+        },
+        {
+          "type": "Feature",
+          "properties": {
+            "id": "overlap2",
+            "name": "Резервирование C-03 / C-04",
+            "camera_ids": [
+              "C-03",
+              "C-04"
+            ]
+          },
+          "geometry": {
+            "type": "Polygon",
+            "coordinates": [
+              [
+                [
+                  0.0022,
+                  0.00145
+                ],
+                [
+                  0.0034,
+                  0.00145
+                ],
+                [
+                  0.0034,
+                  0.00165
+                ],
+                [
+                  0.0022,
+                  0.00165
+                ],
+                [
+                  0.0022,
+                  0.00145
+                ]
+              ]
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "scenarios": [
+    {
+      "id": "off-C-01",
+      "kind": "camera_off",
+      "name": "Отказ C-01",
+      "description": "Подготовленный учебный снимок отказа одной камеры.",
+      "camera_ids": [
+        "C-01"
+      ],
+      "metrics": {
+        "coverage_pct": 66,
+        "covered_area_m2": 16500,
+        "blind_area_m2": 6500,
+        "redundant_pct": 14.4,
+        "unknown_area_m2": 2000,
+        "working_cameras": 3,
+        "degraded_cameras": 1
+      },
+      "camera_overrides": [
+        {
+          "height_m": 6,
+          "azimuth_deg": 90,
+          "tilt_deg": 25,
+          "horizontal_fov_deg": 85,
+          "vertical_fov_deg": 50,
+          "useful_range_m": 80,
+          "nominal_area_m2": 6400,
+          "actual_area_m2": 0,
+          "unique_area_m2": 0,
+          "redundant_area_m2": 0,
+          "potential_loss_m2": 3100,
+          "potential_loss_pp": 12.4,
+          "has_redundancy": true,
+          "id": "C-01",
+          "name": "Северный вход",
+          "status": "offline",
+          "position": [
+            0.0003,
+            0.0025
+          ]
+        }
+      ],
+      "layers": {
+        "actual": {
+          "type": "FeatureCollection",
+          "features": [
+            {
+              "type": "Feature",
+              "properties": {
+                "id": "a2",
+                "name": "Раздельные области C-02",
+                "camera_ids": [
+                  "C-02"
+                ]
+              },
+              "geometry": {
+                "type": "MultiPolygon",
+                "coordinates": [
+                  [
+                    [
+                      [
+                        0.0032,
+                        0.00235
+                      ],
+                      [
+                        0.0057,
+                        0.00235
+                      ],
+                      [
+                        0.0057,
+                        0.00265
+                      ],
+                      [
+                        0.0032,
+                        0.00265
+                      ],
+                      [
+                        0.0032,
+                        0.00235
+                      ]
+                    ]
+                  ],
+                  [
+                    [
+                      [
+                        0.0054,
+                        0.00265
+                      ],
+                      [
+                        0.0057,
+                        0.00265
+                      ],
+                      [
+                        0.0057,
+                        0.0039
+                      ],
+                      [
+                        0.0054,
+                        0.0039
+                      ],
+                      [
+                        0.0054,
+                        0.00265
+                      ]
+                    ]
+                  ]
+                ]
+              }
+            },
+            {
+              "type": "Feature",
+              "properties": {
+                "id": "a3",
+                "name": "Покрытие C-03 с исключённым зданием",
+                "camera_ids": [
+                  "C-03"
+                ]
+              },
+              "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                  [
+                    [
+                      0.0002,
+                      0.0001
+                    ],
+                    [
+                      0.0024,
+                      0.0001
+                    ],
+                    [
+                      0.0024,
+                      0.00165
+                    ],
+                    [
+                      0.0002,
+                      0.00165
+                    ],
+                    [
+                      0.0002,
+                      0.0001
+                    ]
+                  ],
+                  [
+                    [
+                      0.0006,
+                      0.0004
+                    ],
+                    [
+                      0.0006,
+                      0.0013
+                    ],
+                    [
+                      0.002,
+                      0.0013
+                    ],
+                    [
+                      0.002,
+                      0.0004
+                    ],
+                    [
+                      0.0006,
+                      0.0004
+                    ]
+                  ]
+                ]
+              }
+            },
+            {
+              "type": "Feature",
+              "properties": {
+                "id": "a4",
+                "name": "Раздельные области C-04",
+                "camera_ids": [
+                  "C-04"
+                ]
+              },
+              "geometry": {
+                "type": "MultiPolygon",
+                "coordinates": [
+                  [
+                    [
+                      [
+                        0.0032,
+                        0.00135
+                      ],
+                      [
+                        0.0057,
+                        0.00135
+                      ],
+                      [
+                        0.0057,
+                        0.00165
+                      ],
+                      [
+                        0.0032,
+                        0.00165
+                      ],
+                      [
+                        0.0032,
+                        0.00135
+                      ]
+                    ]
+                  ],
+                  [
+                    [
+                      [
+                        0.0032,
+                        0.0001
+                      ],
+                      [
+                        0.0036,
+                        0.0001
+                      ],
+                      [
+                        0.0036,
+                        0.00135
+                      ],
+                      [
+                        0.0032,
+                        0.00135
+                      ],
+                      [
+                        0.0032,
+                        0.0001
+                      ]
+                    ]
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        "dynamic_blind": {
+          "type": "FeatureCollection",
+          "features": [
+            {
+              "type": "Feature",
+              "properties": {
+                "id": "dynamic1",
+                "name": "Перекрытие грузовым автомобилем",
+                "camera_ids": [
+                  "C-03"
+                ]
+              },
+              "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                  [
+                    [
+                      0.0012,
+                      0.0011
+                    ],
+                    [
+                      0.0016,
+                      0.0011
+                    ],
+                    [
+                      0.0016,
+                      0.00148
+                    ],
+                    [
+                      0.0012,
+                      0.00148
+                    ],
+                    [
+                      0.0012,
+                      0.0011
+                    ]
+                  ]
+                ]
+              }
+            },
+            {
+              "type": "Feature",
+              "properties": {
+                "id": "failed-C-01",
+                "name": "Потеря наблюдения C-01",
+                "camera_ids": [
+                  "C-01"
+                ]
+              },
+              "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                  [
+                    [
+                      0.0002,
+                      0.00235
+                    ],
+                    [
+                      0.0024,
+                      0.00235
+                    ],
+                    [
+                      0.0024,
+                      0.0039
+                    ],
+                    [
+                      0.0002,
+                      0.0039
+                    ],
+                    [
+                      0.0002,
+                      0.00235
+                    ]
+                  ],
+                  [
+                    [
+                      0.0006,
+                      0.0027
+                    ],
+                    [
+                      0.0006,
+                      0.0036
+                    ],
+                    [
+                      0.002,
+                      0.0036
+                    ],
+                    [
+                      0.002,
+                      0.0027
+                    ],
+                    [
+                      0.0006,
+                      0.0027
+                    ]
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        "overlap": {
+          "type": "FeatureCollection",
+          "features": []
+        }
+      },
+      "comparison": {
+        "covered_area_delta_m2": -3100,
+        "coverage_delta_pp": -12.4
+      }
+    },
+    {
+      "id": "glare-C-01",
+      "kind": "glare",
+      "name": "Засветка C-01",
+      "description": "Подготовленная иллюстрация частичной засветки. Не результат расчёта движка.",
+      "camera_ids": [
+        "C-01"
+      ],
+      "metrics": {
+        "coverage_pct": 74.8,
+        "covered_area_m2": 18700,
+        "blind_area_m2": 4300,
+        "redundant_pct": 14.4,
+        "unknown_area_m2": 2000,
+        "working_cameras": 4,
+        "degraded_cameras": 2
+      },
+      "camera_overrides": [
+        {
+          "height_m": 6,
+          "azimuth_deg": 90,
+          "tilt_deg": 25,
+          "horizontal_fov_deg": 85,
+          "vertical_fov_deg": 50,
+          "useful_range_m": 80,
+          "nominal_area_m2": 6400,
+          "actual_area_m2": 4000,
+          "unique_area_m2": 3100,
+          "redundant_area_m2": 1800,
+          "potential_loss_m2": 3100,
+          "potential_loss_pp": 12.4,
+          "has_redundancy": true,
+          "id": "C-01",
+          "name": "Северный вход",
+          "status": "degraded",
+          "position": [
+            0.0003,
+            0.0025
+          ]
+        }
+      ],
+      "layers": {
+        "degraded": {
+          "type": "FeatureCollection",
+          "features": [
+            {
+              "type": "Feature",
+              "properties": {
+                "id": "failed-C-01",
+                "name": "Потеря наблюдения C-01",
+                "camera_ids": [
+                  "C-01"
+                ]
+              },
+              "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                  [
+                    [
+                      0.0002,
+                      0.00235
+                    ],
+                    [
+                      0.0024,
+                      0.00235
+                    ],
+                    [
+                      0.0024,
+                      0.0039
+                    ],
+                    [
+                      0.0002,
+                      0.0039
+                    ],
+                    [
+                      0.0002,
+                      0.00235
+                    ]
+                  ],
+                  [
+                    [
+                      0.0006,
+                      0.0027
+                    ],
+                    [
+                      0.0006,
+                      0.0036
+                    ],
+                    [
+                      0.002,
+                      0.0036
+                    ],
+                    [
+                      0.002,
+                      0.0027
+                    ],
+                    [
+                      0.0006,
+                      0.0027
+                    ]
+                  ]
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "comparison": {
+        "covered_area_delta_m2": -900,
+        "coverage_delta_pp": -3.6
+      }
+    },
+    {
+      "id": "off-C-02",
+      "kind": "camera_off",
+      "name": "Отказ C-02",
+      "description": "Подготовленный учебный снимок отказа одной камеры.",
+      "camera_ids": [
+        "C-02"
+      ],
+      "metrics": {
+        "coverage_pct": 61.6,
+        "covered_area_m2": 15400,
+        "blind_area_m2": 7600,
+        "redundant_pct": 14.4,
+        "unknown_area_m2": 2000,
+        "working_cameras": 3,
+        "degraded_cameras": 1
+      },
+      "camera_overrides": [
+        {
+          "height_m": 6,
+          "azimuth_deg": 270,
+          "tilt_deg": 25,
+          "horizontal_fov_deg": 85,
+          "vertical_fov_deg": 50,
+          "useful_range_m": 80,
+          "nominal_area_m2": 6400,
+          "actual_area_m2": 0,
+          "unique_area_m2": 0,
+          "redundant_area_m2": 0,
+          "potential_loss_m2": 4200,
+          "potential_loss_pp": 16.8,
+          "has_redundancy": true,
+          "id": "C-02",
+          "name": "Остановка",
+          "status": "offline",
+          "position": [
+            0.0056,
+            0.0025
+          ]
+        }
+      ],
+      "layers": {
+        "actual": {
+          "type": "FeatureCollection",
+          "features": [
+            {
+              "type": "Feature",
+              "properties": {
+                "id": "a1",
+                "name": "Покрытие C-01 с исключённым зданием",
+                "camera_ids": [
+                  "C-01"
+                ]
+              },
+              "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                  [
+                    [
+                      0.0002,
+                      0.00235
+                    ],
+                    [
+                      0.0024,
+                      0.00235
+                    ],
+                    [
+                      0.0024,
+                      0.0039
+                    ],
+                    [
+                      0.0002,
+                      0.0039
+                    ],
+                    [
+                      0.0002,
+                      0.00235
+                    ]
+                  ],
+                  [
+                    [
+                      0.0006,
+                      0.0027
+                    ],
+                    [
+                      0.0006,
+                      0.0036
+                    ],
+                    [
+                      0.002,
+                      0.0036
+                    ],
+                    [
+                      0.002,
+                      0.0027
+                    ],
+                    [
+                      0.0006,
+                      0.0027
+                    ]
+                  ]
+                ]
+              }
+            },
+            {
+              "type": "Feature",
+              "properties": {
+                "id": "a3",
+                "name": "Покрытие C-03 с исключённым зданием",
+                "camera_ids": [
+                  "C-03"
+                ]
+              },
+              "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                  [
+                    [
+                      0.0002,
+                      0.0001
+                    ],
+                    [
+                      0.0024,
+                      0.0001
+                    ],
+                    [
+                      0.0024,
+                      0.00165
+                    ],
+                    [
+                      0.0002,
+                      0.00165
+                    ],
+                    [
+                      0.0002,
+                      0.0001
+                    ]
+                  ],
+                  [
+                    [
+                      0.0006,
+                      0.0004
+                    ],
+                    [
+                      0.0006,
+                      0.0013
+                    ],
+                    [
+                      0.002,
+                      0.0013
+                    ],
+                    [
+                      0.002,
+                      0.0004
+                    ],
+                    [
+                      0.0006,
+                      0.0004
+                    ]
+                  ]
+                ]
+              }
+            },
+            {
+              "type": "Feature",
+              "properties": {
+                "id": "a4",
+                "name": "Раздельные области C-04",
+                "camera_ids": [
+                  "C-04"
+                ]
+              },
+              "geometry": {
+                "type": "MultiPolygon",
+                "coordinates": [
+                  [
+                    [
+                      [
+                        0.0032,
+                        0.00135
+                      ],
+                      [
+                        0.0057,
+                        0.00135
+                      ],
+                      [
+                        0.0057,
+                        0.00165
+                      ],
+                      [
+                        0.0032,
+                        0.00165
+                      ],
+                      [
+                        0.0032,
+                        0.00135
+                      ]
+                    ]
+                  ],
+                  [
+                    [
+                      [
+                        0.0032,
+                        0.0001
+                      ],
+                      [
+                        0.0036,
+                        0.0001
+                      ],
+                      [
+                        0.0036,
+                        0.00135
+                      ],
+                      [
+                        0.0032,
+                        0.00135
+                      ],
+                      [
+                        0.0032,
+                        0.0001
+                      ]
+                    ]
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        "dynamic_blind": {
+          "type": "FeatureCollection",
+          "features": [
+            {
+              "type": "Feature",
+              "properties": {
+                "id": "dynamic1",
+                "name": "Перекрытие грузовым автомобилем",
+                "camera_ids": [
+                  "C-03"
+                ]
+              },
+              "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                  [
+                    [
+                      0.0012,
+                      0.0011
+                    ],
+                    [
+                      0.0016,
+                      0.0011
+                    ],
+                    [
+                      0.0016,
+                      0.00148
+                    ],
+                    [
+                      0.0012,
+                      0.00148
+                    ],
+                    [
+                      0.0012,
+                      0.0011
+                    ]
+                  ]
+                ]
+              }
+            },
+            {
+              "type": "Feature",
+              "properties": {
+                "id": "failed-C-02",
+                "name": "Потеря наблюдения C-02",
+                "camera_ids": [
+                  "C-02"
+                ]
+              },
+              "geometry": {
+                "type": "MultiPolygon",
+                "coordinates": [
+                  [
+                    [
+                      [
+                        0.0032,
+                        0.00235
+                      ],
+                      [
+                        0.0057,
+                        0.00235
+                      ],
+                      [
+                        0.0057,
+                        0.00265
+                      ],
+                      [
+                        0.0032,
+                        0.00265
+                      ],
+                      [
+                        0.0032,
+                        0.00235
+                      ]
+                    ]
+                  ],
+                  [
+                    [
+                      [
+                        0.0054,
+                        0.00265
+                      ],
+                      [
+                        0.0057,
+                        0.00265
+                      ],
+                      [
+                        0.0057,
+                        0.0039
+                      ],
+                      [
+                        0.0054,
+                        0.0039
+                      ],
+                      [
+                        0.0054,
+                        0.00265
+                      ]
+                    ]
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        "overlap": {
+          "type": "FeatureCollection",
+          "features": []
+        }
+      },
+      "comparison": {
+        "covered_area_delta_m2": -4200,
+        "coverage_delta_pp": -16.8
+      }
+    },
+    {
+      "id": "glare-C-02",
+      "kind": "glare",
+      "name": "Засветка C-02",
+      "description": "Подготовленная иллюстрация частичной засветки. Не результат расчёта движка.",
+      "camera_ids": [
+        "C-02"
+      ],
+      "metrics": {
+        "coverage_pct": 74.8,
+        "covered_area_m2": 18700,
+        "blind_area_m2": 4300,
+        "redundant_pct": 14.4,
+        "unknown_area_m2": 2000,
+        "working_cameras": 4,
+        "degraded_cameras": 2
+      },
+      "camera_overrides": [
+        {
+          "height_m": 6,
+          "azimuth_deg": 270,
+          "tilt_deg": 25,
+          "horizontal_fov_deg": 85,
+          "vertical_fov_deg": 50,
+          "useful_range_m": 80,
+          "nominal_area_m2": 6400,
+          "actual_area_m2": 4000,
+          "unique_area_m2": 4200,
+          "redundant_area_m2": 1800,
+          "potential_loss_m2": 4200,
+          "potential_loss_pp": 16.8,
+          "has_redundancy": true,
+          "id": "C-02",
+          "name": "Остановка",
+          "status": "degraded",
+          "position": [
+            0.0056,
+            0.0025
+          ]
+        }
+      ],
+      "layers": {
+        "degraded": {
+          "type": "FeatureCollection",
+          "features": [
+            {
+              "type": "Feature",
+              "properties": {
+                "id": "failed-C-02",
+                "name": "Потеря наблюдения C-02",
+                "camera_ids": [
+                  "C-02"
+                ]
+              },
+              "geometry": {
+                "type": "MultiPolygon",
+                "coordinates": [
+                  [
+                    [
+                      [
+                        0.0032,
+                        0.00235
+                      ],
+                      [
+                        0.0057,
+                        0.00235
+                      ],
+                      [
+                        0.0057,
+                        0.00265
+                      ],
+                      [
+                        0.0032,
+                        0.00265
+                      ],
+                      [
+                        0.0032,
+                        0.00235
+                      ]
+                    ]
+                  ],
+                  [
+                    [
+                      [
+                        0.0054,
+                        0.00265
+                      ],
+                      [
+                        0.0057,
+                        0.00265
+                      ],
+                      [
+                        0.0057,
+                        0.0039
+                      ],
+                      [
+                        0.0054,
+                        0.0039
+                      ],
+                      [
+                        0.0054,
+                        0.00265
+                      ]
+                    ]
+                  ]
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "comparison": {
+        "covered_area_delta_m2": -900,
+        "coverage_delta_pp": -3.6
+      }
+    },
+    {
+      "id": "off-C-03",
+      "kind": "camera_off",
+      "name": "Отказ C-03",
+      "description": "Подготовленный учебный снимок отказа одной камеры.",
+      "camera_ids": [
+        "C-03"
+      ],
+      "metrics": {
+        "coverage_pct": 68.4,
+        "covered_area_m2": 17100,
+        "blind_area_m2": 5900,
+        "redundant_pct": 14.4,
+        "unknown_area_m2": 2000,
+        "working_cameras": 3,
+        "degraded_cameras": 1
+      },
+      "camera_overrides": [
+        {
+          "height_m": 6,
+          "azimuth_deg": 90,
+          "tilt_deg": 25,
+          "horizontal_fov_deg": 85,
+          "vertical_fov_deg": 50,
+          "useful_range_m": 80,
+          "nominal_area_m2": 6400,
+          "actual_area_m2": 0,
+          "unique_area_m2": 0,
+          "redundant_area_m2": 0,
+          "potential_loss_m2": 2500,
+          "potential_loss_pp": 10,
+          "has_redundancy": true,
+          "id": "C-03",
+          "name": "Южный переход",
+          "status": "offline",
+          "position": [
+            0.0003,
+            0.0015
+          ]
+        }
+      ],
+      "layers": {
+        "actual": {
+          "type": "FeatureCollection",
+          "features": [
+            {
+              "type": "Feature",
+              "properties": {
+                "id": "a1",
+                "name": "Покрытие C-01 с исключённым зданием",
+                "camera_ids": [
+                  "C-01"
+                ]
+              },
+              "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                  [
+                    [
+                      0.0002,
+                      0.00235
+                    ],
+                    [
+                      0.0024,
+                      0.00235
+                    ],
+                    [
+                      0.0024,
+                      0.0039
+                    ],
+                    [
+                      0.0002,
+                      0.0039
+                    ],
+                    [
+                      0.0002,
+                      0.00235
+                    ]
+                  ],
+                  [
+                    [
+                      0.0006,
+                      0.0027
+                    ],
+                    [
+                      0.0006,
+                      0.0036
+                    ],
+                    [
+                      0.002,
+                      0.0036
+                    ],
+                    [
+                      0.002,
+                      0.0027
+                    ],
+                    [
+                      0.0006,
+                      0.0027
+                    ]
+                  ]
+                ]
+              }
+            },
+            {
+              "type": "Feature",
+              "properties": {
+                "id": "a2",
+                "name": "Раздельные области C-02",
+                "camera_ids": [
+                  "C-02"
+                ]
+              },
+              "geometry": {
+                "type": "MultiPolygon",
+                "coordinates": [
+                  [
+                    [
+                      [
+                        0.0032,
+                        0.00235
+                      ],
+                      [
+                        0.0057,
+                        0.00235
+                      ],
+                      [
+                        0.0057,
+                        0.00265
+                      ],
+                      [
+                        0.0032,
+                        0.00265
+                      ],
+                      [
+                        0.0032,
+                        0.00235
+                      ]
+                    ]
+                  ],
+                  [
+                    [
+                      [
+                        0.0054,
+                        0.00265
+                      ],
+                      [
+                        0.0057,
+                        0.00265
+                      ],
+                      [
+                        0.0057,
+                        0.0039
+                      ],
+                      [
+                        0.0054,
+                        0.0039
+                      ],
+                      [
+                        0.0054,
+                        0.00265
+                      ]
+                    ]
+                  ]
+                ]
+              }
+            },
+            {
+              "type": "Feature",
+              "properties": {
+                "id": "a4",
+                "name": "Раздельные области C-04",
+                "camera_ids": [
+                  "C-04"
+                ]
+              },
+              "geometry": {
+                "type": "MultiPolygon",
+                "coordinates": [
+                  [
+                    [
+                      [
+                        0.0032,
+                        0.00135
+                      ],
+                      [
+                        0.0057,
+                        0.00135
+                      ],
+                      [
+                        0.0057,
+                        0.00165
+                      ],
+                      [
+                        0.0032,
+                        0.00165
+                      ],
+                      [
+                        0.0032,
+                        0.00135
+                      ]
+                    ]
+                  ],
+                  [
+                    [
+                      [
+                        0.0032,
+                        0.0001
+                      ],
+                      [
+                        0.0036,
+                        0.0001
+                      ],
+                      [
+                        0.0036,
+                        0.00135
+                      ],
+                      [
+                        0.0032,
+                        0.00135
+                      ],
+                      [
+                        0.0032,
+                        0.0001
+                      ]
+                    ]
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        "dynamic_blind": {
+          "type": "FeatureCollection",
+          "features": [
+            {
+              "type": "Feature",
+              "properties": {
+                "id": "dynamic1",
+                "name": "Перекрытие грузовым автомобилем",
+                "camera_ids": [
+                  "C-03"
+                ]
+              },
+              "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                  [
+                    [
+                      0.0012,
+                      0.0011
+                    ],
+                    [
+                      0.0016,
+                      0.0011
+                    ],
+                    [
+                      0.0016,
+                      0.00148
+                    ],
+                    [
+                      0.0012,
+                      0.00148
+                    ],
+                    [
+                      0.0012,
+                      0.0011
+                    ]
+                  ]
+                ]
+              }
+            },
+            {
+              "type": "Feature",
+              "properties": {
+                "id": "failed-C-03",
+                "name": "Потеря наблюдения C-03",
+                "camera_ids": [
+                  "C-03"
+                ]
+              },
+              "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                  [
+                    [
+                      0.0002,
+                      0.0001
+                    ],
+                    [
+                      0.0024,
+                      0.0001
+                    ],
+                    [
+                      0.0024,
+                      0.00165
+                    ],
+                    [
+                      0.0002,
+                      0.00165
+                    ],
+                    [
+                      0.0002,
+                      0.0001
+                    ]
+                  ],
+                  [
+                    [
+                      0.0006,
+                      0.0004
+                    ],
+                    [
+                      0.0006,
+                      0.0013
+                    ],
+                    [
+                      0.002,
+                      0.0013
+                    ],
+                    [
+                      0.002,
+                      0.0004
+                    ],
+                    [
+                      0.0006,
+                      0.0004
+                    ]
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        "overlap": {
+          "type": "FeatureCollection",
+          "features": []
+        }
+      },
+      "comparison": {
+        "covered_area_delta_m2": -2500,
+        "coverage_delta_pp": -10
+      }
+    },
+    {
+      "id": "glare-C-03",
+      "kind": "glare",
+      "name": "Засветка C-03",
+      "description": "Подготовленная иллюстрация частичной засветки. Не результат расчёта движка.",
+      "camera_ids": [
+        "C-03"
+      ],
+      "metrics": {
+        "coverage_pct": 74.8,
+        "covered_area_m2": 18700,
+        "blind_area_m2": 4300,
+        "redundant_pct": 14.4,
+        "unknown_area_m2": 2000,
+        "working_cameras": 4,
+        "degraded_cameras": 2
+      },
+      "camera_overrides": [
+        {
+          "height_m": 6,
+          "azimuth_deg": 90,
+          "tilt_deg": 25,
+          "horizontal_fov_deg": 85,
+          "vertical_fov_deg": 50,
+          "useful_range_m": 80,
+          "nominal_area_m2": 6400,
+          "actual_area_m2": 4000,
+          "unique_area_m2": 2500,
+          "redundant_area_m2": 1800,
+          "potential_loss_m2": 2500,
+          "potential_loss_pp": 10,
+          "has_redundancy": true,
+          "id": "C-03",
+          "name": "Южный переход",
+          "status": "degraded",
+          "position": [
+            0.0003,
+            0.0015
+          ]
+        }
+      ],
+      "layers": {
+        "degraded": {
+          "type": "FeatureCollection",
+          "features": [
+            {
+              "type": "Feature",
+              "properties": {
+                "id": "failed-C-03",
+                "name": "Потеря наблюдения C-03",
+                "camera_ids": [
+                  "C-03"
+                ]
+              },
+              "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                  [
+                    [
+                      0.0002,
+                      0.0001
+                    ],
+                    [
+                      0.0024,
+                      0.0001
+                    ],
+                    [
+                      0.0024,
+                      0.00165
+                    ],
+                    [
+                      0.0002,
+                      0.00165
+                    ],
+                    [
+                      0.0002,
+                      0.0001
+                    ]
+                  ],
+                  [
+                    [
+                      0.0006,
+                      0.0004
+                    ],
+                    [
+                      0.0006,
+                      0.0013
+                    ],
+                    [
+                      0.002,
+                      0.0013
+                    ],
+                    [
+                      0.002,
+                      0.0004
+                    ],
+                    [
+                      0.0006,
+                      0.0004
+                    ]
+                  ]
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "comparison": {
+        "covered_area_delta_m2": -900,
+        "coverage_delta_pp": -3.6
+      }
+    },
+    {
+      "id": "off-C-04",
+      "kind": "camera_off",
+      "name": "Отказ C-04",
+      "description": "Подготовленный учебный снимок отказа одной камеры.",
+      "camera_ids": [
+        "C-04"
+      ],
+      "metrics": {
+        "coverage_pct": 71.2,
+        "covered_area_m2": 17800,
+        "blind_area_m2": 5200,
+        "redundant_pct": 14.4,
+        "unknown_area_m2": 2000,
+        "working_cameras": 3,
+        "degraded_cameras": 0
+      },
+      "camera_overrides": [
+        {
+          "height_m": null,
+          "azimuth_deg": 270,
+          "tilt_deg": 25,
+          "horizontal_fov_deg": 85,
+          "vertical_fov_deg": 50,
+          "useful_range_m": 80,
+          "nominal_area_m2": 6400,
+          "actual_area_m2": 0,
+          "unique_area_m2": 0,
+          "redundant_area_m2": 0,
+          "potential_loss_m2": 1800,
+          "potential_loss_pp": 7.2,
+          "has_redundancy": true,
+          "id": "C-04",
+          "name": "Площадь",
+          "status": "offline",
+          "position": [
+            0.0056,
+            0.0015
+          ]
+        }
+      ],
+      "layers": {
+        "actual": {
+          "type": "FeatureCollection",
+          "features": [
+            {
+              "type": "Feature",
+              "properties": {
+                "id": "a1",
+                "name": "Покрытие C-01 с исключённым зданием",
+                "camera_ids": [
+                  "C-01"
+                ]
+              },
+              "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                  [
+                    [
+                      0.0002,
+                      0.00235
+                    ],
+                    [
+                      0.0024,
+                      0.00235
+                    ],
+                    [
+                      0.0024,
+                      0.0039
+                    ],
+                    [
+                      0.0002,
+                      0.0039
+                    ],
+                    [
+                      0.0002,
+                      0.00235
+                    ]
+                  ],
+                  [
+                    [
+                      0.0006,
+                      0.0027
+                    ],
+                    [
+                      0.0006,
+                      0.0036
+                    ],
+                    [
+                      0.002,
+                      0.0036
+                    ],
+                    [
+                      0.002,
+                      0.0027
+                    ],
+                    [
+                      0.0006,
+                      0.0027
+                    ]
+                  ]
+                ]
+              }
+            },
+            {
+              "type": "Feature",
+              "properties": {
+                "id": "a2",
+                "name": "Раздельные области C-02",
+                "camera_ids": [
+                  "C-02"
+                ]
+              },
+              "geometry": {
+                "type": "MultiPolygon",
+                "coordinates": [
+                  [
+                    [
+                      [
+                        0.0032,
+                        0.00235
+                      ],
+                      [
+                        0.0057,
+                        0.00235
+                      ],
+                      [
+                        0.0057,
+                        0.00265
+                      ],
+                      [
+                        0.0032,
+                        0.00265
+                      ],
+                      [
+                        0.0032,
+                        0.00235
+                      ]
+                    ]
+                  ],
+                  [
+                    [
+                      [
+                        0.0054,
+                        0.00265
+                      ],
+                      [
+                        0.0057,
+                        0.00265
+                      ],
+                      [
+                        0.0057,
+                        0.0039
+                      ],
+                      [
+                        0.0054,
+                        0.0039
+                      ],
+                      [
+                        0.0054,
+                        0.00265
+                      ]
+                    ]
+                  ]
+                ]
+              }
+            },
+            {
+              "type": "Feature",
+              "properties": {
+                "id": "a3",
+                "name": "Покрытие C-03 с исключённым зданием",
+                "camera_ids": [
+                  "C-03"
+                ]
+              },
+              "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                  [
+                    [
+                      0.0002,
+                      0.0001
+                    ],
+                    [
+                      0.0024,
+                      0.0001
+                    ],
+                    [
+                      0.0024,
+                      0.00165
+                    ],
+                    [
+                      0.0002,
+                      0.00165
+                    ],
+                    [
+                      0.0002,
+                      0.0001
+                    ]
+                  ],
+                  [
+                    [
+                      0.0006,
+                      0.0004
+                    ],
+                    [
+                      0.0006,
+                      0.0013
+                    ],
+                    [
+                      0.002,
+                      0.0013
+                    ],
+                    [
+                      0.002,
+                      0.0004
+                    ],
+                    [
+                      0.0006,
+                      0.0004
+                    ]
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        "dynamic_blind": {
+          "type": "FeatureCollection",
+          "features": [
+            {
+              "type": "Feature",
+              "properties": {
+                "id": "dynamic1",
+                "name": "Перекрытие грузовым автомобилем",
+                "camera_ids": [
+                  "C-03"
+                ]
+              },
+              "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                  [
+                    [
+                      0.0012,
+                      0.0011
+                    ],
+                    [
+                      0.0016,
+                      0.0011
+                    ],
+                    [
+                      0.0016,
+                      0.00148
+                    ],
+                    [
+                      0.0012,
+                      0.00148
+                    ],
+                    [
+                      0.0012,
+                      0.0011
+                    ]
+                  ]
+                ]
+              }
+            },
+            {
+              "type": "Feature",
+              "properties": {
+                "id": "failed-C-04",
+                "name": "Потеря наблюдения C-04",
+                "camera_ids": [
+                  "C-04"
+                ]
+              },
+              "geometry": {
+                "type": "MultiPolygon",
+                "coordinates": [
+                  [
+                    [
+                      [
+                        0.0032,
+                        0.00135
+                      ],
+                      [
+                        0.0057,
+                        0.00135
+                      ],
+                      [
+                        0.0057,
+                        0.00165
+                      ],
+                      [
+                        0.0032,
+                        0.00165
+                      ],
+                      [
+                        0.0032,
+                        0.00135
+                      ]
+                    ]
+                  ],
+                  [
+                    [
+                      [
+                        0.0032,
+                        0.0001
+                      ],
+                      [
+                        0.0036,
+                        0.0001
+                      ],
+                      [
+                        0.0036,
+                        0.00135
+                      ],
+                      [
+                        0.0032,
+                        0.00135
+                      ],
+                      [
+                        0.0032,
+                        0.0001
+                      ]
+                    ]
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        "overlap": {
+          "type": "FeatureCollection",
+          "features": []
+        }
+      },
+      "comparison": {
+        "covered_area_delta_m2": -1800,
+        "coverage_delta_pp": -7.2
+      }
+    },
+    {
+      "id": "glare-C-04",
+      "kind": "glare",
+      "name": "Засветка C-04",
+      "description": "Подготовленная иллюстрация частичной засветки. Не результат расчёта движка.",
+      "camera_ids": [
+        "C-04"
+      ],
+      "metrics": {
+        "coverage_pct": 74.8,
+        "covered_area_m2": 18700,
+        "blind_area_m2": 4300,
+        "redundant_pct": 14.4,
+        "unknown_area_m2": 2000,
+        "working_cameras": 4,
+        "degraded_cameras": 1
+      },
+      "camera_overrides": [
+        {
+          "height_m": null,
+          "azimuth_deg": 270,
+          "tilt_deg": 25,
+          "horizontal_fov_deg": 85,
+          "vertical_fov_deg": 50,
+          "useful_range_m": 80,
+          "nominal_area_m2": 6400,
+          "actual_area_m2": 4000,
+          "unique_area_m2": 1800,
+          "redundant_area_m2": 1800,
+          "potential_loss_m2": 1800,
+          "potential_loss_pp": 7.2,
+          "has_redundancy": true,
+          "id": "C-04",
+          "name": "Площадь",
+          "status": "degraded",
+          "position": [
+            0.0056,
+            0.0015
+          ]
+        }
+      ],
+      "layers": {
+        "degraded": {
+          "type": "FeatureCollection",
+          "features": [
+            {
+              "type": "Feature",
+              "properties": {
+                "id": "failed-C-04",
+                "name": "Потеря наблюдения C-04",
+                "camera_ids": [
+                  "C-04"
+                ]
+              },
+              "geometry": {
+                "type": "MultiPolygon",
+                "coordinates": [
+                  [
+                    [
+                      [
+                        0.0032,
+                        0.00135
+                      ],
+                      [
+                        0.0057,
+                        0.00135
+                      ],
+                      [
+                        0.0057,
+                        0.00165
+                      ],
+                      [
+                        0.0032,
+                        0.00165
+                      ],
+                      [
+                        0.0032,
+                        0.00135
+                      ]
+                    ]
+                  ],
+                  [
+                    [
+                      [
+                        0.0032,
+                        0.0001
+                      ],
+                      [
+                        0.0036,
+                        0.0001
+                      ],
+                      [
+                        0.0036,
+                        0.00135
+                      ],
+                      [
+                        0.0032,
+                        0.00135
+                      ],
+                      [
+                        0.0032,
+                        0.0001
+                      ]
+                    ]
+                  ]
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "comparison": {
+        "covered_area_delta_m2": -900,
+        "coverage_delta_pp": -3.6
+      }
+    },
+    {
+      "id": "mass-north",
+      "kind": "mass_failure",
+      "name": "Отказ северного узла",
+      "description": "Учебный сценарий одновременного отказа C-01 и C-02.",
+      "camera_ids": [
+        "C-01",
+        "C-02"
+      ],
+      "metrics": {
+        "coverage_pct": 49.2,
+        "covered_area_m2": 12300,
+        "blind_area_m2": 10700,
+        "redundant_pct": 7.2,
+        "unknown_area_m2": 2000,
+        "working_cameras": 2,
+        "degraded_cameras": 1
+      },
+      "camera_overrides": [
+        {
+          "height_m": 6,
+          "azimuth_deg": 90,
+          "tilt_deg": 25,
+          "horizontal_fov_deg": 85,
+          "vertical_fov_deg": 50,
+          "useful_range_m": 80,
+          "nominal_area_m2": 6400,
+          "actual_area_m2": 0,
+          "unique_area_m2": 3100,
+          "redundant_area_m2": 1800,
+          "potential_loss_m2": 3100,
+          "potential_loss_pp": 12.4,
+          "has_redundancy": true,
+          "id": "C-01",
+          "name": "Северный вход",
+          "status": "offline",
+          "position": [
+            0.0003,
+            0.0025
+          ]
+        },
+        {
+          "height_m": 6,
+          "azimuth_deg": 270,
+          "tilt_deg": 25,
+          "horizontal_fov_deg": 85,
+          "vertical_fov_deg": 50,
+          "useful_range_m": 80,
+          "nominal_area_m2": 6400,
+          "actual_area_m2": 0,
+          "unique_area_m2": 4200,
+          "redundant_area_m2": 1800,
+          "potential_loss_m2": 4200,
+          "potential_loss_pp": 16.8,
+          "has_redundancy": true,
+          "id": "C-02",
+          "name": "Остановка",
+          "status": "offline",
+          "position": [
+            0.0056,
+            0.0025
+          ]
+        }
+      ],
+      "layers": {
+        "actual": {
+          "type": "FeatureCollection",
+          "features": [
+            {
+              "type": "Feature",
+              "properties": {
+                "id": "a3",
+                "name": "Покрытие C-03 с исключённым зданием",
+                "camera_ids": [
+                  "C-03"
+                ]
+              },
+              "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                  [
+                    [
+                      0.0002,
+                      0.0001
+                    ],
+                    [
+                      0.0024,
+                      0.0001
+                    ],
+                    [
+                      0.0024,
+                      0.00165
+                    ],
+                    [
+                      0.0002,
+                      0.00165
+                    ],
+                    [
+                      0.0002,
+                      0.0001
+                    ]
+                  ],
+                  [
+                    [
+                      0.0006,
+                      0.0004
+                    ],
+                    [
+                      0.0006,
+                      0.0013
+                    ],
+                    [
+                      0.002,
+                      0.0013
+                    ],
+                    [
+                      0.002,
+                      0.0004
+                    ],
+                    [
+                      0.0006,
+                      0.0004
+                    ]
+                  ]
+                ]
+              }
+            },
+            {
+              "type": "Feature",
+              "properties": {
+                "id": "a4",
+                "name": "Раздельные области C-04",
+                "camera_ids": [
+                  "C-04"
+                ]
+              },
+              "geometry": {
+                "type": "MultiPolygon",
+                "coordinates": [
+                  [
+                    [
+                      [
+                        0.0032,
+                        0.00135
+                      ],
+                      [
+                        0.0057,
+                        0.00135
+                      ],
+                      [
+                        0.0057,
+                        0.00165
+                      ],
+                      [
+                        0.0032,
+                        0.00165
+                      ],
+                      [
+                        0.0032,
+                        0.00135
+                      ]
+                    ]
+                  ],
+                  [
+                    [
+                      [
+                        0.0032,
+                        0.0001
+                      ],
+                      [
+                        0.0036,
+                        0.0001
+                      ],
+                      [
+                        0.0036,
+                        0.00135
+                      ],
+                      [
+                        0.0032,
+                        0.00135
+                      ],
+                      [
+                        0.0032,
+                        0.0001
+                      ]
+                    ]
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        "dynamic_blind": {
+          "type": "FeatureCollection",
+          "features": [
+            {
+              "type": "Feature",
+              "properties": {
+                "id": "a1",
+                "name": "Покрытие C-01 с исключённым зданием",
+                "camera_ids": [
+                  "C-01"
+                ]
+              },
+              "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                  [
+                    [
+                      0.0002,
+                      0.00235
+                    ],
+                    [
+                      0.0024,
+                      0.00235
+                    ],
+                    [
+                      0.0024,
+                      0.0039
+                    ],
+                    [
+                      0.0002,
+                      0.0039
+                    ],
+                    [
+                      0.0002,
+                      0.00235
+                    ]
+                  ],
+                  [
+                    [
+                      0.0006,
+                      0.0027
+                    ],
+                    [
+                      0.0006,
+                      0.0036
+                    ],
+                    [
+                      0.002,
+                      0.0036
+                    ],
+                    [
+                      0.002,
+                      0.0027
+                    ],
+                    [
+                      0.0006,
+                      0.0027
+                    ]
+                  ]
+                ]
+              }
+            },
+            {
+              "type": "Feature",
+              "properties": {
+                "id": "a2",
+                "name": "Раздельные области C-02",
+                "camera_ids": [
+                  "C-02"
+                ]
+              },
+              "geometry": {
+                "type": "MultiPolygon",
+                "coordinates": [
+                  [
+                    [
+                      [
+                        0.0032,
+                        0.00235
+                      ],
+                      [
+                        0.0057,
+                        0.00235
+                      ],
+                      [
+                        0.0057,
+                        0.00265
+                      ],
+                      [
+                        0.0032,
+                        0.00265
+                      ],
+                      [
+                        0.0032,
+                        0.00235
+                      ]
+                    ]
+                  ],
+                  [
+                    [
+                      [
+                        0.0054,
+                        0.00265
+                      ],
+                      [
+                        0.0057,
+                        0.00265
+                      ],
+                      [
+                        0.0057,
+                        0.0039
+                      ],
+                      [
+                        0.0054,
+                        0.0039
+                      ],
+                      [
+                        0.0054,
+                        0.00265
+                      ]
+                    ]
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        "overlap": {
+          "type": "FeatureCollection",
+          "features": [
+            {
+              "type": "Feature",
+              "properties": {
+                "id": "overlap2",
+                "name": "Резервирование C-03 / C-04",
+                "camera_ids": [
+                  "C-03",
+                  "C-04"
+                ]
+              },
+              "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                  [
+                    [
+                      0.0022,
+                      0.00145
+                    ],
+                    [
+                      0.0034,
+                      0.00145
+                    ],
+                    [
+                      0.0034,
+                      0.00165
+                    ],
+                    [
+                      0.0022,
+                      0.00165
+                    ],
+                    [
+                      0.0022,
+                      0.00145
+                    ]
+                  ]
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "comparison": {
+        "covered_area_delta_m2": -7300,
+        "coverage_delta_pp": -29.2
+      }
+    }
+  ]
+}

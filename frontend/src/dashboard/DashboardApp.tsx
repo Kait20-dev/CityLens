@@ -15,8 +15,10 @@ import {
   Users,
   ShieldCheck,
   Scan,
+  MapPinned,
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import CoveragePage from "../coverage/CoveragePage";
 import type { ReactNode } from "react";
 import { loadDashboard, mode } from "./api";
 import {
@@ -35,6 +37,7 @@ const navIcons = [
   ChartNoAxesCombined,
   FileText,
   MapPin,
+  MapPinned,
   Bell,
   Settings,
 ];
@@ -45,6 +48,7 @@ const nav = [
   ["analytics", "Аналитика", "▥"],
   ["reports", "Отчёты", "↗"],
   ["map", "Карта", "♧"],
+  ["coverage", "Карта покрытия", ""],
   ["events", "События", "♧"],
   ["system", "Система", "⚙"],
 ];
@@ -192,8 +196,8 @@ function Preview({
               points={camera.zone.points
                 .map((p) => `${p.x * 100},${p.y * 100}`)
                 .join(" ")}
-              fill="#a357ea44"
-              stroke="#c58cf4"
+              fill="#72727244"
+              stroke="#a0a0a0"
               strokeWidth=".4"
             />
             {camera.zone.points.map((p, i) => (
@@ -202,7 +206,7 @@ function Preview({
                 cx={p.x * 100}
                 cy={p.y * 100}
                 r=".65"
-                fill="#ebcfff"
+                fill="#d8d8d8"
               />
             ))}
           </svg>
@@ -217,7 +221,7 @@ function Preview({
 }
 export default function DashboardApp() {
   const { theme, toggleTheme } = useTheme();
-  const [page, setPage] = useState("home"),
+  const [page, setPage] = useState(() => new URLSearchParams(window.location.search).get("page") === "coverage" ? "coverage" : "home"),
     [selected, setSelected] = useState<string | null>(null),
     [date, setDate] = useState(new Date().toISOString().slice(0, 10)),
     [minutes, setMinutes] = useState(15),
@@ -354,7 +358,7 @@ export default function DashboardApp() {
                 <path
                   d="M10 0H0V10"
                   fill="none"
-                  stroke="#243044"
+                  stroke="#2f2f2f"
                   strokeWidth=".5"
                 />
               </pattern>
@@ -364,8 +368,8 @@ export default function DashboardApp() {
               points={geometry.points
                 .map((p) => `${p.x * 190 + 20},${p.y * 85}`)
                 .join(" ")}
-              fill="#8749c43d"
-              stroke="#ba83e3"
+              fill="#5f5f5f3d"
+              stroke="#969696"
               strokeWidth="1.5"
             />
           </svg>
@@ -447,7 +451,11 @@ export default function DashboardApp() {
               onCamera={openCamera}
               mini
             />
-            <div className="spectrum" />
+            <div className="spectrum" aria-hidden="true">
+              {[0, 1, 2, 3, 4].map((level) => (
+                <i key={level} />
+              ))}
+            </div>
             <div className="legend-values">
               <span>Низкая</span>
               <span>Высокая</span>
@@ -487,6 +495,8 @@ export default function DashboardApp() {
             <p>
               {page === "home"
                 ? "Пешеходные потоки • Зоны • Загруженность"
+                : page === "coverage"
+                  ? "Инфраструктура • Слепые зоны • Резервирование"
                 : mode === "demo"
                   ? "Демонстрационные данные"
                   : "Данные CityLens API"}
@@ -506,7 +516,7 @@ export default function DashboardApp() {
             >
               {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
             </button>
-            <input
+            {page !== "coverage" && <><input
               aria-label="Дата аналитики"
               type="date"
               value={date}
@@ -520,10 +530,10 @@ export default function DashboardApp() {
               <option value={15}>Последние 15 минут</option>
               <option value={60}>Последний час</option>
               <option value={1440}>За сегодня</option>
-            </select>
+            </select></>}
             <span className={"system-pill " + (error ? "failed" : "")}>
               ●{" "}
-              {mode === "demo"
+              {page === "coverage" ? "Coverage Engine" : mode === "demo"
                 ? "Демонстрация"
                 : loading
                   ? "Обновление…"
@@ -544,7 +554,7 @@ export default function DashboardApp() {
           id="dashboard-main"
           tabIndex={-1}
           className="dashboard-content"
-          aria-busy={loading}
+          aria-busy={page === "coverage" ? undefined : loading}
         >
           <span className="sr-only" role="status">
             {loading
@@ -553,7 +563,7 @@ export default function DashboardApp() {
                 ? "Не удалось обновить данные"
                 : "Данные обновлены"}
           </span>
-          {error && (
+          {page !== "coverage" && error && (
             <div className="error-banner" role="alert">
               {error}{" "}
               {data.timestamp && "Показаны последние полученные данные."}
@@ -562,18 +572,19 @@ export default function DashboardApp() {
               </button>
             </div>
           )}
-          {warning && (
+          {page !== "coverage" && warning && (
             <details className="warning-banner">
               <summary>Ограничения источника данных</summary>
               {warning}
             </details>
           )}
-          {(mode === "demo" || data.synthetic) && (
+          {page !== "coverage" && (mode === "demo" || data.synthetic) && (
             <div className="demo-banner">
               DEMO · Камеры, территории и показатели синтетические{" "}
               {data.synthetic ? "· Получены из backend MOCK" : ""}
             </div>
           )}
+          {page === "coverage" && <CoveragePage />}
           {(page === "home" || page === "analytics") && (
             <>
               <div className="overview-top">

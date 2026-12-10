@@ -1,19 +1,40 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 export type Theme = "dark" | "light";
 export function useTheme() {
   const [theme, setTheme] = useState<Theme>(() =>
     document.documentElement.dataset.theme === "light" ? "light" : "dark",
   );
-  function toggleTheme() {
-    const next: Theme = theme === "dark" ? "light" : "dark";
-    document.documentElement.dataset.theme = next;
-    setTheme(next);
-    try {
-      localStorage.setItem("citylens-theme", next);
-    } catch {
-      /* Storage may be disabled in private sessions. */
+  const switching = useRef(false);
+  async function toggleTheme() {
+    if (switching.current) return;
+    const next: Theme =
+      document.documentElement.dataset.theme === "light" ? "dark" : "light";
+    const apply = () => {
+      document.documentElement.dataset.theme = next;
+      setTheme(next);
+      try {
+        localStorage.setItem("citylens-theme", next);
+      } catch {
+        /* Persistence is optional. */
+      }
+      window.dispatchEvent(new Event("citylens-theme"));
+    };
+    if (
+      !document.startViewTransition ||
+      matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      apply();
+      return;
     }
-    window.dispatchEvent(new Event("citylens-theme"));
+    switching.current = true;
+    const transition = document.startViewTransition(apply);
+    try {
+      await transition.finished;
+    } catch {
+      if (document.documentElement.dataset.theme !== next) apply();
+    } finally {
+      switching.current = false;
+    }
   }
   return { theme, toggleTheme };
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Marker,
   NavigationControl,
@@ -9,6 +9,7 @@ import {
 import { createMap } from "../map";
 import type { DashboardCamera, Metric, Sector } from "./model";
 import { display } from "./model";
+import { detailLevel, detailSectors } from "./sectorDetail";
 export function CityMap({
   cameras,
   sectors,
@@ -28,7 +29,12 @@ export function CityMap({
   callback.current = onCamera;
   const [ready, setReady] = useState(0),
     [error, setError] = useState(false),
-    [hover, setHover] = useState<Sector | null>(null);
+    [hover, setHover] = useState<Sector | null>(null),
+    [detail, setDetail] = useState(0);
+  const detailedSectors = useMemo(() => detail === 0 ? [] : [
+    ...detailSectors(sectors, 1).map(sector => ({ sector, level: 1 })),
+    ...(detail > 1 ? detailSectors(sectors, 2).map(sector => ({ sector, level: 2 })) : []),
+  ], [sectors, detail]);
   const payload = useRef({ cameras, sectors, metric });
   payload.current = { cameras, sectors, metric };
   useEffect(() => {
@@ -43,6 +49,8 @@ export function CityMap({
     map.current = m;
     m.setCenter([37.6, 55.75]);
     m.setZoom(mini ? 8.3 : 9.25);
+    const updateDetail = () => setDetail(mini ? 0 : detailLevel(m.getZoom()));
+    m.on("zoomend", updateDetail);
     if (!mini) {
       m.addControl(new NavigationControl({ showCompass: false }), "top-left");
       m.addControl(new ScaleControl({ unit: "metric" }), "bottom-left");
@@ -50,6 +58,10 @@ export function CityMap({
     m.on("error", () => setError(true));
     m.on("style.load", () => {
       m.addSource("sectors", {
+        type: "geojson",
+        data: { type: "FeatureCollection", features: [] },
+      });
+      m.addSource("sector-details", {
         type: "geojson",
         data: { type: "FeatureCollection", features: [] },
       });
@@ -61,7 +73,7 @@ export function CityMap({
           "fill-color": [
             "case",
             ["==", ["get", "value"], null],
-            "#637086",
+            "#6f6f6f",
             [
               "interpolate",
               ["linear"],
@@ -86,9 +98,21 @@ export function CityMap({
         type: "line",
         source: "sectors",
         paint: {
-          "line-color": "#adcce0",
+          "line-color": "#c7c7c7",
           "line-width": 0.5,
           "line-opacity": 0.25,
+        },
+      });
+      // Only outlines subdivide. The measured parent always provides one
+      // continuous fill, avoiding gaps and dark patches from stacked opacity.
+      m.addLayer({
+        id: "sector-detail-lines",
+        type: "line",
+        source: "sector-details",
+        paint: {
+          "line-color": "#c7c7c7",
+          "line-width": ["case", ["==", ["get", "level"], 1], 0.7, 0.5],
+          "line-opacity": ["case", ["==", ["get", "level"], 1], 0.32, 0.22],
         },
       });
       m.on("mousemove", "sector-fill", (e) => {
@@ -128,13 +152,26 @@ export function CityMap({
       },
       geometry: { type: "Polygon" as const, coordinates: s.coordinates },
     }));
-    const source = map.current.getSource("sectors") as GeoJSONSource | undefined;
+    const source = map.current.getSource("sectors") as
+      GeoJSONSource | undefined;
     if (!source) return;
     source.setData({
       type: "FeatureCollection",
       features,
     });
   }, [sectors, metric, ready]);
+  useEffect(() => {
+    if (!ready || !map.current) return;
+    const source = map.current.getSource("sector-details") as GeoJSONSource | undefined;
+    source?.setData({
+      type: "FeatureCollection",
+      features: detailedSectors.map(({ sector, level }) => ({
+        type: "Feature" as const,
+        properties: { id: sector.id, level },
+        geometry: { type: "Polygon" as const, coordinates: sector.coordinates },
+      })),
+    });
+  }, [detailedSectors, ready]);
   useEffect(() => {
     if (!ready || !map.current || mini) return;
     const markers = cameras
@@ -171,7 +208,11 @@ export function CityMap({
                   ? "Поток, чел./мин"
                   : "Загруженность, 0–10"}
             </b>
-            <div className="spectrum" />
+            <div className="spectrum" aria-hidden="true">
+              {[0, 1, 2, 3, 4].map((level) => (
+                <i key={level} />
+              ))}
+            </div>
             <div className="legend-values">
               <span>Низкая</span>
               <span>Высокая</span>
@@ -180,6 +221,7 @@ export function CityMap({
           {hover && (
             <div className="sector-tip">
               <b>{hover.name}</b>
+              {detail > 0 && <small>Детализация сетки · измерение исходного сектора</small>}
               <span>
                 {display(hover[metric], 2)}{" "}
                 {metric === "density"
