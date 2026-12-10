@@ -9,6 +9,7 @@ import {
 import { createMap } from "../map";
 import type { DashboardCamera, Metric, Sector } from "./model";
 import { display } from "./model";
+import { addCoddCameras, CODD_LAYERS } from "./coddCameras";
 import { detailLevel, detailSectors } from "./sectorDetail";
 export function CityMap({
   cameras,
@@ -27,6 +28,7 @@ export function CityMap({
     map = useRef<LibreMap | null>(null),
     callback = useRef(onCamera);
   callback.current = onCamera;
+  const [coddVisible, setCoddVisible] = useState(true);
   const [ready, setReady] = useState(0),
     [error, setError] = useState(false),
     [hover, setHover] = useState<Sector | null>(null),
@@ -190,6 +192,14 @@ export function CityMap({
       });
     return () => markers.forEach((m) => m.remove());
   }, [cameras, ready, mini]);
+  useEffect(() => {
+    if (!ready || !map.current || mini) return;
+    return addCoddCameras(map.current);
+  }, [ready, mini]);
+  useEffect(() => {
+    if (!ready || !map.current || mini) return;
+    for (const id of CODD_LAYERS) if (map.current.getLayer(id)) map.current.setLayoutProperty(id, 'visibility', coddVisible ? 'visible' : 'none');
+  }, [ready, mini, coddVisible]);
   return (
     <div className={"city-map " + (mini ? "mini" : "")}>
       <div ref={host} className="map-canvas" />
@@ -200,6 +210,7 @@ export function CityMap({
       )}
       {!mini && (
         <>
+          <label className="codd-layer-toggle"><span><input type="checkbox" checked={coddVisible} onChange={event => setCoddVisible(event.target.checked)} /> ЦОДД · 3 879 камер ФВФ</span><small>Публичные точки · без аналитики CityLens</small></label>
           {import.meta.env.VITE_OFFLINE_MAP !== "false" && <div className="map-offline-label">Локальная подложка · без внешних тайлов</div>}
           <div className="map-legend">
             <b>
