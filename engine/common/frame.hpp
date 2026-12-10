@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <optional>
 #include <span>
+#include <string_view>
 
 namespace citylens {
 
@@ -16,6 +17,9 @@ struct FrameView {
     std::size_t row_stride;
     std::chrono::sys_time<std::chrono::milliseconds> timestamp;
     std::optional<double> source_time_ms;
+    std::string_view camera_id{};
+    std::string_view session_id{};
+    std::uint64_t frame_id{};
 };
 
 struct Point {

@@ -10,8 +10,8 @@
 
 ## Зависимости
 
-FrameView и TrackedObject. Позднее OpenCV, ONNX Runtime и ByteTrack.
+FrameView, TrackedObject, OpenCV, ONNX Runtime, libcurl, nlohmann/json и контракты Backend MVP.
 
 ## Критерии готовности
 
-Интерфейс Tracker компилируется отдельно и отражает поля TrackedObject.
+Детектор, трекер, ROI и линии проходят независимые проверки. Интеграционный запуск отправляет события, occupancy, телеметрию и heartbeat в Backend.

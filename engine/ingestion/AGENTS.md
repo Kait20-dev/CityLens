@@ -10,7 +10,7 @@
 
 ## Зависимости
 
-FrameView. Позднее FFmpeg и OpenCV.
+FrameView и OpenCV VideoCapture. Для сетевых источников нужен backend FFmpeg в сборке OpenCV.
 
 ## Критерии готовности
 

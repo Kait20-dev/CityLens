@@ -8,3 +8,47 @@ if(BUILD_TESTING)
     set_target_properties(engine_interfaces_test PROPERTIES CXX_EXTENSIONS OFF)
     add_test(NAME engine.interfaces COMMAND engine_interfaces_test)
 endif()
+
+add_library(citylens_vision_analysis STATIC vision/analysis.cpp)
+target_link_libraries(citylens_vision_analysis PUBLIC citylens_interfaces)
+set_target_properties(citylens_vision_analysis PROPERTIES CXX_EXTENSIONS OFF)
+
+if(BUILD_TESTING)
+    add_executable(engine_vision_test tests/vision_analysis.cpp)
+    target_link_libraries(engine_vision_test PRIVATE citylens_vision_analysis)
+    set_target_properties(engine_vision_test PROPERTIES CXX_EXTENSIONS OFF)
+    add_test(NAME engine.vision_analysis COMMAND engine_vision_test)
+endif()
+
+option(CITYLENS_BUILD_VISION "Build the OpenCV and ONNX Runtime Vision Engine" OFF)
+if(CITYLENS_BUILD_VISION)
+    find_package(OpenCV 4 REQUIRED COMPONENTS core imgproc videoio)
+    find_package(Threads REQUIRED)
+    find_package(PkgConfig REQUIRED)
+    pkg_check_modules(CITYLENS_CURL REQUIRED IMPORTED_TARGET libcurl>=7.85)
+    find_package(nlohmann_json 3.10 REQUIRED)
+
+    set(ONNXRUNTIME_ROOT "" CACHE PATH "ONNX Runtime SDK directory")
+    find_path(ONNXRUNTIME_INCLUDE_DIR onnxruntime_cxx_api.h
+        HINTS "${ONNXRUNTIME_ROOT}" PATH_SUFFIXES include include/onnxruntime REQUIRED)
+    find_library(ONNXRUNTIME_LIBRARY onnxruntime
+        HINTS "${ONNXRUNTIME_ROOT}" PATH_SUFFIXES lib lib64 REQUIRED)
+    add_library(citylens_onnxruntime UNKNOWN IMPORTED)
+    set_target_properties(citylens_onnxruntime PROPERTIES
+        IMPORTED_LOCATION "${ONNXRUNTIME_LIBRARY}"
+        INTERFACE_INCLUDE_DIRECTORIES "${ONNXRUNTIME_INCLUDE_DIR}")
+
+    add_library(citylens_vision_runtime STATIC
+        ingestion/video_source.cpp
+        vision/backend_client.cpp
+        vision/config.cpp
+        vision/detector.cpp
+        vision/runtime.cpp)
+    target_link_libraries(citylens_vision_runtime
+        PUBLIC citylens_vision_analysis citylens_onnxruntime nlohmann_json::nlohmann_json
+        PRIVATE ${OpenCV_LIBS} PkgConfig::CITYLENS_CURL Threads::Threads)
+    set_target_properties(citylens_vision_runtime PROPERTIES CXX_EXTENSIONS OFF)
+    add_executable(citylens_vision vision/main.cpp)
+    target_link_libraries(citylens_vision PRIVATE citylens_vision_runtime opencv_core Threads::Threads)
+    set_target_properties(citylens_vision PROPERTIES CXX_EXTENSIONS OFF)
+endif()

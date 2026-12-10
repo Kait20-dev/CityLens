@@ -1,0 +1,44 @@
+{
+  "worker": {
+    "id": "vision-worker-01",
+    "backend_url": "",
+    "heartbeat_seconds": 10,
+    "queue_capacity": 128
+  },
+  "detector": {
+    "model": "yolox_tiny.onnx",
+    "device": "auto",
+    "fallback_cpu": true,
+    "input_width": 416,
+    "input_height": 416,
+    "threads": 2,
+    "confidence": 0.25,
+    "nms_iou": 0.45
+  },
+  "cameras": [
+    {
+      "id": "pedestrian-demo-01",
+      "source": {"type": "file", "uri": "pedestrian-demo.mp4"},
+      "target_fps": 10.0,
+      "new_track_confidence": 0.32,
+      "lost_seconds": 0.8,
+      "line_deadband": 0.012,
+      "report_seconds": 1.0,
+      "allow_unknown_visibility": true,
+      "realtime": false,
+      "debug_output": "",
+      "zones": [
+        {
+          "id": "pedestrian-roi",
+          "type": "polygon",
+          "points": [{"x": 0.08, "y": 0.22}, {"x": 0.92, "y": 0.22}, {"x": 0.92, "y": 0.93}, {"x": 0.08, "y": 0.93}]
+        },
+        {
+          "id": "counting-line",
+          "type": "line",
+          "points": [{"x": 0.50, "y": 0.23}, {"x": 0.50, "y": 0.88}]
+        }
+      ]
+    }
+  ]
+}

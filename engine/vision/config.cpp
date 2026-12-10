@@ -1,0 +1,131 @@
+#include "vision/runtime.hpp"
+
+#include <cmath>
+#include <fstream>
+#include <set>
+#include <stdexcept>
+
+namespace citylens::vision {
+namespace {
+
+double bounded(const Json& object, const char* key, double default_value, double min, double max) {
+    const auto value = object.value(key, default_value);
+    if (!std::isfinite(value) || value < min || value > max) {
+        throw std::invalid_argument(std::string("Invalid configuration field: ") + key);
+    }
+    return value;
+}
+
+int integer(const Json& object, const char* key, int default_value, int min, int max) {
+    if (object.contains(key) && !object[key].is_number_integer()) {
+        throw std::invalid_argument(std::string("Expected integer configuration field: ") + key);
+    }
+    return static_cast<int>(bounded(object, key, default_value, min, max));
+}
+
+}  // namespace
+
+std::vector<Zone> load_zones(const Json& values) {
+    if (!values.is_array() || values.size() > 64) {
+        throw std::invalid_argument("zones must be an array of up to 64 zones");
+    }
+    std::vector<Zone> zones;
+    for (const auto& value : values) {
+        if (!value.value("enabled", true)) {
+            continue;
+        }
+        const auto type = value.at("type").get<std::string>();
+        if (type != "line" && type != "polygon") {
+            throw std::invalid_argument("Zone type must be line or polygon");
+        }
+        if (!value.at("points").is_array()) {
+            throw std::invalid_argument("Zone points must be an array");
+        }
+        Zone zone{value.at("id").get<std::string>(), type == "line", {}};
+        for (const auto& point : value.at("points")) {
+            zone.points.push_back({point.at("x").get<double>(), point.at("y").get<double>()});
+        }
+        zones.push_back(std::move(zone));
+    }
+    validate_zones(zones);
+    return zones;
+}
+
+EngineConfig load_config(const std::filesystem::path& path) {
+    std::ifstream input(path);
+    if (!input) {
+        throw std::runtime_error("Cannot open Engine configuration");
+    }
+    const auto root = Json::parse(input);
+    EngineConfig config;
+    const auto& detector = root.at("detector");
+    config.detector.model = detector.at("model").get<std::string>();
+    config.detector.device = detector.value("device", std::string("auto"));
+    config.detector.fallback_cpu = detector.value("fallback_cpu", true);
+    config.detector.input_width = integer(detector, "input_width", 416, 32, 1920);
+    config.detector.input_height = integer(detector, "input_height", 416, 32, 1920);
+    config.detector.threads = integer(detector, "threads", 2, 1, 64);
+    config.detector.confidence = static_cast<float>(bounded(detector, "confidence", 0.30, 0.01, 1));
+    config.detector.nms_iou = static_cast<float>(bounded(detector, "nms_iou", 0.45, 0.01, 1));
+    if (config.detector.model.empty() || config.detector.input_width % 32 || config.detector.input_height % 32) {
+        throw std::invalid_argument("A model path and input dimensions divisible by 32 are required");
+    }
+    const auto& worker = root.at("worker");
+    config.worker.id = worker.at("id").get<std::string>();
+    config.worker.backend_url = worker.value("backend_url", std::string());
+    config.worker.queue_capacity = integer(worker, "queue_capacity", 128, 1, 4096);
+    config.worker.heartbeat_seconds = integer(worker, "heartbeat_seconds", 10, 1, 60);
+    if (config.worker.id.empty()) {
+        throw std::invalid_argument("worker.id is required");
+    }
+
+    const auto& cameras = root.at("cameras");
+    if (!cameras.is_array() || cameras.empty() || cameras.size() > 16) {
+        throw std::invalid_argument("Provide between 1 and 16 cameras");
+    }
+    std::set<std::string> ids;
+    std::set<std::string> output_paths;
+    for (const auto& value : cameras) {
+        CameraConfig camera;
+        camera.id = value.at("id").get<std::string>();
+        camera.uri = value.at("source").at("uri").get<std::string>();
+        camera.source_type = value.at("source").value("type", std::string("file"));
+        if (camera.id.empty() || camera.uri.empty() || !ids.insert(camera.id).second) {
+            throw std::invalid_argument("Camera id and source URI must be nonempty and camera id unique");
+        }
+        if (camera.source_type != "file" && camera.source_type != "rtsp" && camera.source_type != "http") {
+            throw std::invalid_argument("Supported source types: file, rtsp, http");
+        }
+        if (value.contains("recording_start_unix_ms")) {
+            const auto time = bounded(value, "recording_start_unix_ms", 0.0, 0.0, 253402214400000.0);
+            if (camera.source_type != "file" || !value.at("recording_start_unix_ms").is_number_integer()) {
+                throw std::invalid_argument("Recording start is an integer Unix time in ms for files");
+            }
+            camera.recording_start = std::chrono::sys_time<std::chrono::milliseconds>{
+                std::chrono::milliseconds(static_cast<std::int64_t>(time))};
+        }
+        camera.zones = load_zones(value.value("zones", Json::array()));
+        camera.target_fps = bounded(value, "target_fps", 10, 0.2, 120);
+        camera.report_seconds = bounded(value, "report_seconds", 1, 0.1, 60);
+        camera.lost_seconds = bounded(value, "lost_seconds", 0.8, 0.1, 30);
+        camera.line_deadband = bounded(value, "line_deadband", 0.015, 0.001, 0.2);
+        camera.new_track_confidence = bounded(value, "new_track_confidence", 0.4,
+                                             static_cast<double>(config.detector.confidence) - 1e-7, 1);
+        camera.allow_unknown_visibility = value.value("allow_unknown_visibility", false);
+        camera.realtime = value.value("realtime", false);
+        camera.max_frames = integer(value, "max_frames", 0, 0, 100000000);
+        camera.debug_output = value.value("debug_output", std::string());
+        if (!camera.debug_output.empty()) {
+            const auto output = std::filesystem::absolute(camera.debug_output).lexically_normal();
+            if ((camera.source_type == "file" &&
+                 output == std::filesystem::absolute(camera.uri).lexically_normal()) ||
+                std::filesystem::exists(output) || !output_paths.insert(output.string()).second) {
+                throw std::invalid_argument("Debug output must be a new, distinct file");
+            }
+        }
+        config.cameras.push_back(std::move(camera));
+    }
+    return config;
+}
+
+}  // namespace citylens::vision
