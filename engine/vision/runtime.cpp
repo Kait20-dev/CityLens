@@ -90,44 +90,34 @@ double cpu_percent(std::clock_t before, double wall_seconds) {
                       0.0, 100.0);
 }
 
-class FixedScheduler final : public InferenceScheduler {
-public:
-    InferenceDecision decide(FrameView frame, double fps, bool) override {
-        const auto time = frame.timestamp;
-        const auto period = std::chrono::duration<double>(1 / fps);
-        if (!next_ || time + Millis{1} >= *next_) {
-            if (!next_ || time - *next_ > period) {
-                next_ = time;
-            }
-            *next_ += std::chrono::duration_cast<std::chrono::microseconds>(period);
-            return {true, InferenceMode::fixed};
-        }
-        return {false, InferenceMode::fixed};
-    }
-
-private:
-    std::optional<std::chrono::sys_time<std::chrono::microseconds>> next_;
-};
-
 struct Sample {
     double elapsed;
     Time timestamp;
     std::optional<double> source_time;
     SceneResult scene;
     VisibilityAssessment visibility;
-    InferenceMode mode;
+    InferenceDecision decision;
 };
 
 struct Session {
     explicit Session(std::string_view id, Time origin, const CameraConfig& camera)
         : id(id), origin(origin), tracker(camera.new_track_confidence, camera.lost_seconds),
-          analyzer(camera.line_deadband, camera.lost_seconds, camera.allow_unknown_visibility) {}
+          analyzer(camera.line_deadband, camera.lost_seconds, camera.allow_unknown_visibility),
+          scheduler(camera.adaptive.value_or(AdaptiveConfig{})),
+          visibility(camera.source_type != "file", camera.ground_projection) {}
 
     std::string id;
     Time origin;
     MotionTracker tracker;
     SceneAnalyzer analyzer;
-    FixedScheduler scheduler;
+    AdaptiveScheduler scheduler;
+    OpenCvVisibility visibility;
+    std::vector<Track> tracks;
+    std::optional<double> previous_frame_elapsed;
+    InferenceMode previous_mode = InferenceMode::fixed;
+    std::optional<double> last_budget_skip;
+    std::optional<double> report_media_elapsed;
+    std::uint64_t report_processed = 0;
     std::optional<Sample> last;
     std::optional<double> start;
     std::map<std::string, Quality> worst_quality;
@@ -149,6 +139,8 @@ struct Counters {
     std::uint64_t frames = 0;
     std::uint64_t processed = 0;
     std::uint64_t people_detections = 0;
+    std::uint64_t budget_skipped = 0;
+    std::uint64_t reconnects = 0;
     std::uint64_t forward = 0;
     std::uint64_t backward = 0;
     std::uint64_t person_forward = 0;
@@ -156,6 +148,7 @@ struct Counters {
     std::optional<int> max_people;
     double total_latency = 0;
     std::map<std::string, double> observed_seconds;
+    std::map<std::string, double> mode_seconds;
 };
 
 void send(SendQueue* sender, const std::string& path, const Json& data) {
@@ -165,7 +158,7 @@ void send(SendQueue* sender, const std::string& path, const Json& data) {
 }
 
 void send_observations(Session& session, SendQueue* sender, const CameraConfig& camera,
-                       std::string_view worker, std::string_view provider, double fps, double source_fps,
+                       std::string_view worker, std::string_view provider, double source_fps,
                        Counters& counters, std::clock_t cpu_start, double wall, bool final = false) {
     const auto& sample = *session.last;
     if (session.start && sample.elapsed > *session.start) {
@@ -200,16 +193,20 @@ void send_observations(Session& session, SendQueue* sender, const CameraConfig& 
     for (const auto& [kind, count] : sample.scene.active_objects) {
         objects[class_name(kind)] = count;
     }
+    const auto interval = sample.elapsed - session.report_media_elapsed.value_or(0);
+    const auto fps = interval > 0 ? Json((session.processed - session.report_processed) / interval) : Json(nullptr);
+    session.report_media_elapsed = sample.elapsed;
+    session.report_processed = session.processed;
     const auto mean_latency = counters.total_latency / std::max<std::uint64_t>(1, counters.processed);
     send(sender, "/ingest/telemetry", {
         {"schema_version", "1"}, {"camera_id", camera.id}, {"worker_id", worker},
         {"session_id", session.id}, {"sequence", session.sequence++}, {"timestamp", utc(sample.timestamp)},
         {"source_time_ms", optional_number(sample.source_time)},
         {"source_fps", source_fps > 0 ? Json(source_fps) : Json(nullptr)}, {"inference_fps", fps},
-        {"target_inference_fps", camera.target_fps}, {"processing_latency_ms", mean_latency},
+        {"target_inference_fps", sample.decision.target_fps}, {"processing_latency_ms", mean_latency},
         {"execution_provider", provider},
         {"dropped_frames", session.skipped}, {"processed_frames", session.processed},
-        {"active_objects", objects}, {"mode", mode_name(sample.mode)},
+        {"active_objects", objects}, {"mode", mode_name(sample.decision.mode)},
         {"cpu_percent", cpu_percent(cpu_start, wall)}, {"ram_bytes", optional_number(ram_bytes())},
         {"gpu_percent", nullptr},
         {"visibility", visibility_json(camera.id, sample.timestamp, sample.visibility)},
@@ -219,7 +216,7 @@ void send_observations(Session& session, SendQueue* sender, const CameraConfig& 
 
 void debug_frame(cv::VideoWriter& writer, FrameView frame, const std::vector<Zone>& zones,
                  const std::vector<Track>& tracks, const Counters& counts, const SceneResult& scene,
-                 std::string_view provider, double fps) {
+                 std::string_view provider, const InferenceDecision& decision, const VisibilityAssessment& visibility) {
     cv::Mat source(static_cast<int>(frame.height), static_cast<int>(frame.width), CV_8UC3,
                    const_cast<std::byte*>(frame.pixels.data()), frame.row_stride);
     cv::Mat image;
@@ -227,6 +224,13 @@ void debug_frame(cv::VideoWriter& writer, FrameView frame, const std::vector<Zon
     const auto pixel = [&](Point p) {
         return cv::Point{static_cast<int>(p.x * (frame.width - 1)), static_cast<int>(p.y * (frame.height - 1))};
     };
+    auto overlay = image.clone();
+    for (const auto& polygon : visibility.blind_zones) {
+        std::vector<cv::Point> points;
+        std::ranges::transform(polygon, std::back_inserter(points), pixel);
+        cv::fillPoly(overlay, std::vector{points}, {0, 0, 220});
+    }
+    cv::addWeighted(overlay, 0.32, image, 0.68, 0, image);
     for (const auto& zone : zones) {
         std::vector<cv::Point> points;
         std::ranges::transform(zone.points, std::back_inserter(points), pixel);
@@ -241,7 +245,9 @@ void debug_frame(cv::VideoWriter& writer, FrameView frame, const std::vector<Zon
                     " " + std::to_string(int(object.confidence * 100)) + "%", {p.x, std::max(12, p.y - 3)},
                     cv::FONT_HERSHEY_SIMPLEX, 0.45, {0, 230, 0}, 1, cv::LINE_AA);
     }
-    std::string label = std::string(provider) + " " + std::to_string(fps).substr(0, 4) + " FPS" +
+    std::string label = std::string(provider) + " " + std::string(mode_name(decision.mode)) +
+                        " " + std::to_string(decision.target_fps).substr(0, 4) + " FPS " +
+                        std::string(status_name(visibility.status)) +
                         "  crossings " + std::to_string(counts.person_forward) +
                         "/" + std::to_string(counts.person_backward);
     for (const auto& occupancy : scene.occupancy) {
@@ -254,7 +260,7 @@ void debug_frame(cv::VideoWriter& writer, FrameView frame, const std::vector<Zon
 }  // namespace
 
 Json run_camera(const CameraConfig& camera, std::string_view worker, YoloXDetector& detector,
-                SendQueue* sender, Hooks hooks, std::atomic<double>& worker_fps, std::stop_token stop) {
+                SendQueue* sender, Hooks hooks, std::atomic<double>& worker_fps, std::stop_token stop, InferenceBudget* budget, std::size_t camera_index) {
     const auto started = Clock::now();
     const auto cpu_start = std::clock();
     const auto wall = [&] { return std::max(0.001, std::chrono::duration<double>(Clock::now() - started).count()); };
@@ -279,7 +285,7 @@ Json run_camera(const CameraConfig& camera, std::string_view worker, YoloXDetect
     std::uint64_t last_fps_count = 0;
     const auto finish_session = [&] {
         if (session && session->last) {
-            send_observations(*session, sender, camera, worker, detector.provider(), worker_fps.load(), source_fps,
+            send_observations(*session, sender, camera, worker, detector.provider(), source_fps,
                               counters, cpu_start, wall(), true);
         }
     };
@@ -291,6 +297,7 @@ Json run_camera(const CameraConfig& camera, std::string_view worker, YoloXDetect
         }
         if (const auto* error = std::get_if<SourceError>(&result)) {
             if (network && reconnects++ < 3) {
+                ++counters.reconnects;
                 finish_session();
                 if (reconnects == 1) {
                     const auto time = std::chrono::floor<Millis>(std::chrono::system_clock::now());
@@ -331,6 +338,9 @@ Json run_camera(const CameraConfig& camera, std::string_view worker, YoloXDetect
             session.emplace(frame.session_id, frame.timestamp, camera);
             playback_start = Clock::now();
             source_fps = source.source_fps();
+            session->scheduler.set_source_fps(source_fps);
+            session->scheduler.set_zones(zones);
+            session->visibility.set_zones(zones);
         }
         const auto elapsed = std::chrono::duration<double>(frame.timestamp - session->origin).count();
         if (camera.realtime && !network) {
@@ -341,8 +351,26 @@ Json run_camera(const CameraConfig& camera, std::string_view worker, YoloXDetect
             }
         }
         ++counters.frames;
+        auto visibility = camera.visibility_enabled() && !hooks.visibility ? session->visibility.assess(frame) :
+                         VisibilityAssessment{VisibilityStatus::unknown, {}, {}, {}};
+        session->scheduler.require_normal(visibility.status == VisibilityStatus::degraded);
         auto& scheduler = hooks.scheduler ? *hooks.scheduler : session->scheduler;
-        const auto decision = scheduler.decide(frame, camera.target_fps, hooks.scheduler != nullptr);
+        auto decision = scheduler.decide(frame, camera.target_fps, hooks.scheduler || camera.adaptive.has_value());
+        if (decision.target_fps <= 0) {
+            decision.target_fps = camera.target_fps;
+        }
+        if (session->previous_frame_elapsed) {
+            counters.mode_seconds[std::string(mode_name(session->previous_mode))] +=
+                elapsed - *session->previous_frame_elapsed;
+        }
+        session->previous_frame_elapsed = elapsed;
+        session->previous_mode = decision.mode;
+        if (decision.run_inference && budget && !budget->admit(camera_index, decision.mode)) {
+            decision.run_inference = false;
+            session->scheduler.retry_pending();
+            session->last_budget_skip = elapsed;
+            ++counters.budget_skipped;
+        }
         if (!decision.run_inference) {
             ++session->skipped;
         } else {
@@ -355,6 +383,11 @@ Json run_camera(const CameraConfig& camera, std::string_view worker, YoloXDetect
                     session->start.reset();
                     session->worst_quality.clear();
                     zones = std::move(*changed);
+                    session->scheduler.set_zones(zones);
+                    session->visibility.set_zones(zones);
+                    if (camera.visibility_enabled() && !hooks.visibility) {
+                        visibility = session->visibility.assess(frame);
+                    }
                 }
             }
             const auto inference = detector.detect(frame, zones, camera.inference_view);
@@ -362,12 +395,21 @@ Json run_camera(const CameraConfig& camera, std::string_view worker, YoloXDetect
             ++session->processed;
             counters.total_latency += inference.latency_ms;
             counters.people_detections += std::ranges::count(inference.detections, ObjectClass::person, &Detection::object_class);
-            auto tracks = session->tracker.update(inference.detections, elapsed);
+            session->tracks = session->tracker.update(inference.detections, elapsed);
+            const auto& tracks = session->tracks;
+            if (camera.adaptive && !hooks.scheduler) {
+                session->scheduler.observe_tracks(tracks, zones);
+            }
             if (hooks.geometry) {
                 hooks.geometry(frame, tracks);
             }
-            const auto visibility = hooks.visibility ? hooks.visibility->assess(frame) :
-                                                      VisibilityAssessment{VisibilityStatus::unknown, {}, {}, {}};
+            if (hooks.visibility) {
+                visibility = hooks.visibility->assess(frame);
+            }
+            const bool overloaded = session->last_budget_skip && elapsed - *session->last_budget_skip < 1;
+            if (overloaded && visibility.status == VisibilityStatus::healthy) {
+                visibility.status = VisibilityStatus::degraded;
+            }
             auto scene = session->analyzer.update(tracks, zones, visibility, elapsed);
             if (trace.is_open()) {
                 auto tracked = Json::array();
@@ -382,7 +424,13 @@ Json run_camera(const CameraConfig& camera, std::string_view worker, YoloXDetect
                         {"class", class_name(event.object_class)}, {"forward", event.forward}, {"time_s", event.time_sec}});
                 }
                 trace << Json{{"session", session->id}, {"time_s", elapsed}, {"tracks", tracked},
-                              {"crossings", crossings}}.dump() << '\n';
+                              {"crossings", crossings}, {"mode", mode_name(decision.mode)},
+                              {"mode_reason", decision.reason}, {"target_inference_fps", decision.target_fps},
+                              {"budget_limited", overloaded},
+                              {"latency_ms", inference.latency_ms}, {"coverage_basis", "image_pedestrian_roi"},
+                              {"ground_coverage", optional_number(visibility.ground_coverage)},
+                              {"camera_shift", visibility.camera_shift},
+                              {"visibility", visibility_json(camera.id, frame.timestamp, visibility)}}.dump() << '\n';
                 if (!trace) {
                     throw std::runtime_error("Cannot write tracking trace");
                 }
@@ -422,27 +470,26 @@ Json run_camera(const CameraConfig& camera, std::string_view worker, YoloXDetect
                 last_fps_update = clock;
                 last_fps_count = counters.processed;
             }
-            const auto inference_fps = counters.processed / wall();
-            session->last = Sample{elapsed, frame.timestamp, frame.source_time_ms, std::move(scene), visibility, decision.mode};
+            session->last = Sample{elapsed, frame.timestamp, frame.source_time_ms, std::move(scene), visibility, decision};
             if (!session->last_report_elapsed || elapsed - *session->last_report_elapsed >= camera.report_seconds) {
-                send_observations(*session, sender, camera, worker, detector.provider(), inference_fps, source_fps,
+                send_observations(*session, sender, camera, worker, detector.provider(), source_fps,
                                   counters, cpu_start, wall());
             }
-            if (!camera.debug_output.empty()) {
-                const cv::Size size{static_cast<int>(frame.width), static_cast<int>(frame.height)};
-                if (!writer.isOpened()) {
-                    debug_size = size;
-                    if (!writer.open(camera.debug_output, cv::VideoWriter::fourcc('m', 'p', '4', 'v'),
-                                     source_fps > 0 ? std::min(camera.target_fps, source_fps) : camera.target_fps, size)) {
-                        throw std::runtime_error("Cannot open debug MP4 output");
-                    }
+        }
+        if (session->last && !camera.debug_output.empty()) {
+            const cv::Size size{static_cast<int>(frame.width), static_cast<int>(frame.height)};
+            if (!writer.isOpened()) {
+                debug_size = size;
+                if (!writer.open(camera.debug_output, cv::VideoWriter::fourcc('m', 'p', '4', 'v'),
+                                 source_fps > 0 ? source_fps : camera.target_fps, size)) {
+                    throw std::runtime_error("Cannot open debug MP4 output");
                 }
-                if (size != debug_size) {
-                    throw std::runtime_error("Video dimensions changed while writing debug output");
-                }
-                debug_frame(writer, frame, zones, tracks, counters, session->last->scene,
-                            detector.provider(), inference_fps);
             }
+            if (size != debug_size) {
+                throw std::runtime_error("Video dimensions changed while writing debug output");
+            }
+            debug_frame(writer, frame, zones, session->tracks, counters, session->last->scene,
+                        detector.provider(), decision, hooks.visibility ? session->last->visibility : visibility);
         }
 
         if (camera.max_frames && counters.frames >= camera.max_frames) {
@@ -456,7 +503,9 @@ Json run_camera(const CameraConfig& camera, std::string_view worker, YoloXDetect
         throw std::runtime_error("No video frames processed");
     }
     return {{"camera_id", camera.id}, {"provider", detector.provider()}, {"frames_read", counters.frames},
-        {"processed_frames", counters.processed}, {"people_detections", counters.people_detections},
+        {"processed_frames", counters.processed}, {"skipped_frames", counters.frames - counters.processed},
+        {"mode_seconds", counters.mode_seconds}, {"budget_skipped_frames", counters.budget_skipped},
+        {"source_reconnect_attempts", counters.reconnects}, {"people_detections", counters.people_detections},
         {"max_people_in_zone", optional_number(counters.max_people)}, {"forward_crossings", counters.forward},
         {"backward_crossings", counters.backward}, {"person_forward_crossings", counters.person_forward},
         {"person_backward_crossings", counters.person_backward},

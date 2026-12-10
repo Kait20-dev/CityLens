@@ -2,6 +2,7 @@
 
 #include <opencv2/imgcodecs.hpp>
 
+#include <algorithm>
 #include <cmath>
 #include <fstream>
 #include <set>
@@ -88,6 +89,10 @@ EngineConfig load_config(const std::filesystem::path& path) {
     config.worker.backend_url = worker.value("backend_url", std::string());
     config.worker.queue_capacity = integer(worker, "queue_capacity", 128, 1, 4096);
     config.worker.heartbeat_seconds = integer(worker, "heartbeat_seconds", 10, 1, 60);
+    if (worker.contains("inference_budget_fps")) {
+        config.worker.budget_fps = bounded(worker, "inference_budget_fps", 20, 0.2, 1920);
+        config.worker.reserved_fps = bounded(worker, "reserved_inference_fps", 2, 0.2, 120);
+    }
     if (config.worker.id.empty()) {
         throw std::invalid_argument("worker.id is required");
     }
@@ -119,6 +124,43 @@ EngineConfig load_config(const std::filesystem::path& path) {
         }
         camera.zones = load_zones(value.value("zones", Json::array()));
         camera.target_fps = bounded(value, "target_fps", 10, 0.2, 120);
+        camera.inherit_adaptive = !value.contains("adaptive");
+        if (value.contains("adaptive") && value.at("adaptive") != false) {
+            const auto& adaptive = value.at("adaptive");
+            if (!adaptive.is_object()) {
+                throw std::invalid_argument("adaptive must be an object or false");
+            }
+            AdaptiveConfig settings;
+            settings.eco_fps = bounded(adaptive, "eco_fps", settings.eco_fps, 0.2, 120);
+            settings.boost_fps = bounded(adaptive, "boost_fps", settings.boost_fps, 0.2, 120);
+            settings.idle_seconds = bounded(adaptive, "idle_seconds", settings.idle_seconds, 0.2, 300);
+            settings.boost_hold_seconds = bounded(adaptive, "boost_hold_seconds", settings.boost_hold_seconds, 0.1, 60);
+            settings.motion_fraction = bounded(adaptive, "motion_fraction", settings.motion_fraction, 0.0001, 1);
+            settings.boost_motion_fraction = bounded(adaptive, "boost_motion_fraction",
+                                                     settings.boost_motion_fraction, settings.motion_fraction, 1);
+            settings.pixel_delta = integer(adaptive, "pixel_delta", settings.pixel_delta, 1, 255);
+            settings.line_distance = bounded(adaptive, "line_distance", settings.line_distance, 0.001, 1);
+            settings.track_speed = bounded(adaptive, "track_speed", settings.track_speed, 0.001, 10);
+            settings.crowd_tracks = integer(adaptive, "crowd_tracks", settings.crowd_tracks, 1, 1024);
+            settings.uncertain_confidence = bounded(adaptive, "uncertain_confidence",
+                                                    settings.uncertain_confidence, 0, 1);
+            camera.adaptive = settings;
+        }
+        if (value.contains("analyze_visibility")) {
+            camera.analyze_visibility = value.at("analyze_visibility").get<bool>();
+        }
+        if (value.contains("image_to_ground")) {
+            auto m = value.at("image_to_ground").get<GroundProjection>();
+            const auto determinant = m[0] * (m[4] * m[8] - m[5] * m[7]) -
+                m[1] * (m[3] * m[8] - m[5] * m[6]) + m[2] * (m[3] * m[7] - m[4] * m[6]);
+            if (value.at("image_to_ground").size() != m.size() ||
+                !std::ranges::all_of(m, [](double x) { return std::isfinite(x); }) ||
+                !std::isfinite(determinant) || determinant == 0) {
+                throw std::invalid_argument("Invalid image_to_ground projection");
+            }
+            camera.ground_projection = m;
+        }
+
         camera.report_seconds = bounded(value, "report_seconds", 1, 0.1, 60);
         camera.lost_seconds = bounded(value, "lost_seconds", 0.8, 0.1, 30);
         camera.line_deadband = bounded(value, "line_deadband", 0.015, 0.001, 0.2);
@@ -145,6 +187,18 @@ EngineConfig load_config(const std::filesystem::path& path) {
             }
         }
         config.cameras.push_back(std::move(camera));
+    }
+    if (config.worker.budget_fps) {
+        if (*config.worker.budget_fps < config.worker.reserved_fps * config.cameras.size()) {
+            throw std::invalid_argument("Inference budget must cover all camera reserves");
+        }
+        for (const auto& camera : config.cameras) {
+            if (!camera.adaptive || !camera.visibility_enabled() ||
+                (camera.source_type == "file" && !camera.realtime) ||
+                config.worker.reserved_fps > std::min(camera.target_fps, camera.adaptive->eco_fps)) {
+                throw std::invalid_argument("Budget requires adaptive visibility, realtime sources and reserves within ECO");
+            }
+        }
     }
     return config;
 }

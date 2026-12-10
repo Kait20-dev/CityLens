@@ -31,6 +31,7 @@ public:
     ~SendQueue();
     void push(std::string path, const Json& body);
     void finish();
+    Json metrics();
 
 private:
     void send();
@@ -41,6 +42,7 @@ private:
     std::mutex mutex_;
     std::condition_variable changed_;
     std::deque<std::pair<std::string, std::string>> pending_;
+    std::size_t peak_ = 0;
     bool closed_ = false;
     std::exception_ptr error_;
     std::thread thread_;

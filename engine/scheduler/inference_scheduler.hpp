@@ -9,6 +9,8 @@ enum class InferenceMode { fixed, eco, normal, boost };
 struct InferenceDecision {
     bool run_inference;
     InferenceMode mode;
+    double target_fps = 0;
+    std::string_view reason = "external";
 };
 
 class InferenceScheduler {

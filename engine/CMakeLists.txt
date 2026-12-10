@@ -40,6 +40,8 @@ if(CITYLENS_BUILD_VISION)
 
     add_library(citylens_vision_runtime STATIC
         ingestion/video_source.cpp
+        scheduler/adaptive_scheduler.cpp
+        visibility/opencv_visibility.cpp
         vision/backend_client.cpp
         vision/config.cpp
         vision/detector.cpp
@@ -51,4 +53,10 @@ if(CITYLENS_BUILD_VISION)
     add_executable(citylens_vision vision/main.cpp)
     target_link_libraries(citylens_vision PRIVATE citylens_vision_runtime opencv_core Threads::Threads)
     set_target_properties(citylens_vision PROPERTIES CXX_EXTENSIONS OFF)
+    if(BUILD_TESTING)
+        add_executable(engine_intelligent_test tests/intelligent_processing.cpp)
+        target_link_libraries(engine_intelligent_test PRIVATE citylens_vision_runtime ${OpenCV_LIBS})
+        set_target_properties(engine_intelligent_test PROPERTIES CXX_EXTENSIONS OFF)
+        add_test(NAME engine.intelligent_processing COMMAND engine_intelligent_test)
+    endif()
 endif()

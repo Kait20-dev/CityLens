@@ -63,6 +63,9 @@ int main(int argc, char** argv) {
                     remote.at("camera").at("worker_id") != config.worker.id) {
                     throw std::runtime_error("Camera " + camera.id + " is disabled or assigned to another worker");
                 }
+                if (camera.inherit_adaptive && remote.at("camera").value("adaptive_fps", false)) {
+                    camera.adaptive.emplace();
+                }
                 auto configured = load_zones(remote.at("zones"));
                 if (camera.zones.empty()) {
                     camera.zones = std::move(configured);
@@ -95,6 +98,11 @@ int main(int argc, char** argv) {
             });
         }
 
+        std::unique_ptr<InferenceBudget> budget;
+        if (config.worker.budget_fps) {
+            budget = std::make_unique<InferenceBudget>(*config.worker.budget_fps,
+                                                       config.worker.reserved_fps, config.cameras.size());
+        }
         std::stop_source stop;
         std::atomic<std::size_t> finished = 0;
         std::atomic<bool> failed = false;
@@ -104,7 +112,7 @@ int main(int argc, char** argv) {
                 std::stop_callback forward_stop(thread_stop, [&] { stop.request_stop(); });
                 try {
                     const auto result = run_camera(config.cameras[i], config.worker.id, detector, sender.get(),
-                                                   {}, fps[i], stop.get_token());
+                                                   {}, fps[i], stop.get_token(), budget.get(), i);
                     std::osyncstream(std::cout) << result.dump() << '\n';
                 } catch (const std::exception& error) {
                     failed = true;
@@ -114,7 +122,16 @@ int main(int argc, char** argv) {
                 ++finished;
             });
         }
+        auto report_queue = std::chrono::steady_clock::now();
+        const bool queue_diagnostics = sender && std::getenv("CITYLENS_QUEUE_DIAGNOSTICS");
+        const auto queue_line = [&] {
+            std::osyncstream(std::cerr) << "citylens_queue " << sender->metrics().dump() << '\n';
+        };
         while (finished.load() < cameras.size()) {
+            if (queue_diagnostics && std::chrono::steady_clock::now() >= report_queue) {
+                queue_line();
+                report_queue = std::chrono::steady_clock::now() + std::chrono::seconds(1);
+            }
             if (interrupted) {
                 stop.request_stop();
             }
@@ -125,6 +142,9 @@ int main(int argc, char** argv) {
         }
         if (backend) {
             sender->finish();
+            if (queue_diagnostics) {
+                queue_line();
+            }
             heartbeat.request_stop();
             heartbeat.join();
             backend->post(beat_path, worker_payload(true));

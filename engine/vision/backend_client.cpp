@@ -2,6 +2,7 @@
 
 #include <curl/curl.h>
 
+#include <algorithm>
 #include <chrono>
 #include <iostream>
 #include <memory>
@@ -154,7 +155,13 @@ void SendQueue::push(std::string path, const Json& body) {
         throw std::runtime_error("Send queue is closed");
     }
     pending_.emplace_back(std::move(path), std::move(payload));
+    peak_ = std::max(peak_, pending_.size());
     changed_.notify_all();
+}
+
+Json SendQueue::metrics() {
+    const std::lock_guard lock(mutex_);
+    return {{"depth", pending_.size()}, {"peak", peak_}, {"capacity", capacity_}};
 }
 
 void SendQueue::finish() {

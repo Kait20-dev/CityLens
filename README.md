@@ -31,6 +31,7 @@ Backend отвечает на `http://127.0.0.1:8080/health`. На `http://local
 - [Диагностика точности, калибровка и GPU](docs/ACCURACY_RECOVERY.md)
 - [Интеграция датасета и пакетный benchmark](docs/DATASET_INTEGRATION.md)
 - [Vision Engine, сборка и измерения](docs/VISION_ENGINE.md)
+- [Visibility, Adaptive FPS и стресс-тесты](docs/INTELLIGENT_PROCESSING.md)
 - [Backend MVP и интеграция](docs/BACKEND_MVP.md)
 - [Архитектура и режимы](docs/ARCHITECTURE.md)
 - [CityLens Protocol v1](docs/PROTOCOL.md)

@@ -1,7 +1,9 @@
 #pragma once
 
 #include "ingestion/frame_source.hpp"
-#include "scheduler/inference_scheduler.hpp"
+#include "scheduler/adaptive_scheduler.hpp"
+#include "scheduler/inference_budget.hpp"
+#include "visibility/opencv_visibility.hpp"
 #include "vision/backend_client.hpp"
 #include "vision/detector.hpp"
 
@@ -18,6 +20,11 @@ struct CameraConfig {
     std::optional<std::chrono::sys_time<std::chrono::milliseconds>> recording_start;
     std::vector<Zone> zones;
     double target_fps = 10;
+    std::optional<AdaptiveConfig> adaptive;
+    bool inherit_adaptive = true;
+    std::optional<bool> analyze_visibility;
+    bool visibility_enabled() const { return analyze_visibility.value_or(adaptive.has_value()); }
+    std::optional<GroundProjection> ground_projection;
     double report_seconds = 1;
     double lost_seconds = 0.8;
     double line_deadband = 0.015;
@@ -44,6 +51,8 @@ struct WorkerConfig {
     std::string backend_url;
     std::size_t queue_capacity = 128;
     int heartbeat_seconds = 10;
+    std::optional<double> budget_fps;
+    double reserved_fps = 2;
 };
 
 struct EngineConfig {
@@ -56,6 +65,7 @@ EngineConfig load_config(const std::filesystem::path& path);
 std::vector<Zone> load_zones(const Json& values);
 Json run_camera(const CameraConfig& camera, std::string_view worker_id,
                 YoloXDetector& detector, SendQueue* sender, Hooks hooks,
-                std::atomic<double>& worker_fps, std::stop_token stop);
+                std::atomic<double>& worker_fps, std::stop_token stop,
+                InferenceBudget* budget = nullptr, std::size_t camera_index = 0);
 
 }  // namespace citylens::vision

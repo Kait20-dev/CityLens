@@ -14,6 +14,8 @@ struct VisibilityAssessment {
     std::optional<double> coverage;
     std::vector<VisibilityIssue> issues;
     std::vector<std::vector<Point>> blind_zones;
+    std::optional<double> ground_coverage{};
+    bool camera_shift = false;
 };
 
 class VisibilityAnalyzer {
