@@ -1,0 +1,7 @@
+# citylens_calib - tested with Python 3.15.2 on Windows 11
+numpy>=2,<3              # BSD-3-Clause
+scipy>=1.13,<2           # BSD-3-Clause: least_squares, chi2, minimize_scalar
+opencv-python-headless>=4.10,<6   # Apache-2.0: LSD line detector, contours, rendering
+matplotlib>=3.8,<4       # matplotlib license (PSF-based): synthetic error plot only
+jsonschema>=4.25,<5      # MIT: validation against contracts/schemas/geometry.schema.json
+pytest>=8,<10            # MIT: tests only
