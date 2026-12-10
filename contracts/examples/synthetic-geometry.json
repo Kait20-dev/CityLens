@@ -1,0 +1,31 @@
+{
+  "camera_id": "synthetic-camera-01",
+  "zone_id": "synthetic-polygon-01",
+  "worker_id": "synthetic-worker-01",
+  "timestamp": "2026-01-01T10:00:00Z",
+  "space_type": "sidewalk",
+  "polygon": [
+    {
+      "x": 0.1,
+      "y": 0.2
+    },
+    {
+      "x": 0.9,
+      "y": 0.2
+    },
+    {
+      "x": 0.5,
+      "y": 0.7
+    }
+  ],
+  "length_m": 10,
+  "width_m": 3,
+  "area_m2": 30,
+  "method": "synthetic",
+  "version": 1,
+  "data_quality": "valid",
+  "confidence": 0.9,
+  "counting_zone_ids": [
+    "synthetic-zone-01"
+  ]
+}

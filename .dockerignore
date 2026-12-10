@@ -20,3 +20,7 @@
 !contracts/examples/synthetic-telemetry.json
 !deploy/
 !deploy/nginx.conf
+!backend/migrations/
+!backend/migrations/*.sql
+!contracts/schemas/
+!contracts/schemas/*.schema.json

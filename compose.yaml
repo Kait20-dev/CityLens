@@ -6,6 +6,16 @@ services:
     environment:
       CITYLENS_BIND: "0.0.0.0:8080"
       CITYLENS_MODE: "${CITYLENS_MODE:-LOCAL}"
+      CITYLENS_DATABASE_URL: "sqlite:///var/lib/citylens/citylens.db"
+      CITYLENS_SERVICE_TOKEN: "${CITYLENS_SERVICE_TOKEN:-}"
+      CITYLENS_OFFLINE_SECS: "${CITYLENS_OFFLINE_SECS:-30}"
+      CITYLENS_CURRENT_WINDOW_SECS: "${CITYLENS_CURRENT_WINDOW_SECS:-60}"
+      CITYLENS_DENSITY_WEIGHT: "${CITYLENS_DENSITY_WEIGHT:-0.6}"
+      CITYLENS_FLOW_WEIGHT: "${CITYLENS_FLOW_WEIGHT:-0.4}"
+      CITYLENS_DENSITY_REFERENCE: "${CITYLENS_DENSITY_REFERENCE:-2.0}"
+      CITYLENS_FLOW_REFERENCE: "${CITYLENS_FLOW_REFERENCE:-20.0}"
+    volumes:
+      - citylens-data:/var/lib/citylens
     ports:
       - "127.0.0.1:${BACKEND_PORT:-8080}:8080"
   frontend:
@@ -16,3 +26,6 @@ services:
       - backend
     ports:
       - "127.0.0.1:${FRONTEND_PORT:-5173}:8080"
+
+volumes:
+  citylens-data:

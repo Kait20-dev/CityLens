@@ -59,6 +59,19 @@ def validate_contracts():
     ):
         raise ValueError("Inconsistent synthetic example links")
 
+    geometry = samples["geometry"]
+    occupancy = samples["occupancy"]
+    if (
+        geometry["camera_id"] != camera_id
+        or occupancy["camera_id"] != camera_id
+        or geometry["zone_id"] != occupancy["zone_id"]
+        or geometry["worker_id"] != samples["worker"]["worker_id"]
+        or occupancy["worker_id"] != samples["worker"]["worker_id"]
+        or occupancy["session_id"] != event["session_id"]
+        or samples["zone"]["id"] not in geometry["counting_zone_ids"]
+    ):
+        raise ValueError("Inconsistent synthetic MVP example links")
+
     spec, base_uri = read_from_filename(str(CONTRACTS / "openapi.yaml"))
     validate(spec, base_uri=base_uri)
     print("OK openapi.yaml and synthetic example links")

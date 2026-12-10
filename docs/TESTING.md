@@ -3,7 +3,7 @@
 | Модуль | Команда | Что проверяется |
 | --- | --- | --- |
 | Engine | `make check-engine` | C++20, Ninja и CTest, компиляция заголовков и абстрактность интерфейсов |
-| Backend | `make check-backend` | rustfmt, Clippy, HTTP-ответы маршрутизатора и доступ к fixture только в MOCK |
+| Backend | `make check-backend` | rustfmt, Clippy, SQLite WAL и миграции, HTTP API, конкурирующий ingest, аналитика, heartbeat и изоляция MOCK |
 | Frontend | `npm ci --prefix frontend`, затем `make check-frontend` | ESLint, TypeScript, сборка Vite |
 | Контракты | `make check-contracts PYTHON=.venv/bin/python` | Draft 2020-12, UTC-формат, пары схем и примеров, ссылки между сущностями и структура OpenAPI |
 

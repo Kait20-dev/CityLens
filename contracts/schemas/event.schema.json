@@ -100,6 +100,10 @@
         "degraded",
         "unavailable"
       ]
+    },
+    "worker_id": {
+      "type": "string",
+      "minLength": 1
     }
   }
 }

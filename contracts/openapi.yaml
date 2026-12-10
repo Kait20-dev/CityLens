@@ -2,7 +2,8 @@ openapi: 3.1.1
 info:
   title: CityLens API
   version: 1.0.0
-  description: Предварительный контракт. В каркасе доступен только GET /health.
+  description: CityLens Backend MVP. Данные в режиме MOCK синтетические и доступны
+    только для чтения.
 paths:
   /health:
     get:
@@ -53,12 +54,16 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '401':
+          description: Отсутствует или недействителен сервисный токен
       requestBody:
         required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/CameraCreate'
+      security:
+      - ServiceToken: []
   /api/v1/cameras/{id}:
     get:
       summary: Получить камеру
@@ -90,12 +95,16 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '401':
+          description: Отсутствует или недействителен сервисный токен
       requestBody:
         required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/CameraPatch'
+      security:
+      - ServiceToken: []
     delete:
       summary: Удалить камеру
       responses:
@@ -107,6 +116,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '401':
+          description: Отсутствует или недействителен сервисный токен
+      security:
+      - ServiceToken: []
     parameters:
     - name: id
       in: path
@@ -149,6 +162,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '401':
+          description: Отсутствует или недействителен сервисный токен
       requestBody:
         required: true
         content:
@@ -157,6 +172,8 @@ paths:
               type: array
               items:
                 $ref: '#/components/schemas/Zone'
+      security:
+      - ServiceToken: []
     parameters:
     - name: id
       in: path
@@ -220,7 +237,8 @@ paths:
             application/json:
               schema:
                 anyOf:
-                - $ref: '#/components/schemas/Visibility'
+                - $ref: '#/components/schemas/VisibilityReading'
+                - $ref: '#/components/schemas/OfflineVisibility'
                 - type: 'null'
         default:
           description: Ошибка
@@ -245,7 +263,7 @@ paths:
             application/json:
               schema:
                 anyOf:
-                - $ref: '#/components/schemas/Telemetry'
+                - $ref: '#/components/schemas/TelemetryReading'
                 - type: 'null'
         default:
           description: Ошибка
@@ -331,6 +349,231 @@ paths:
       schema:
         type: string
         minLength: 1
+  /api/v1/info:
+    get:
+      summary: Проверить синтетический режим
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Info'
+        default:
+          description: Ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/v1/workers:
+    get:
+      summary: Список вычислительных узлов
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/WorkerStatus'
+        default:
+          description: Ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      summary: Зарегистрировать или обновить узел
+      responses:
+        '204':
+          description: Успешный ответ
+        default:
+          description: Ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Отсутствует или недействителен сервисный токен
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Worker'
+      security:
+      - ServiceToken: []
+  /api/v1/workers/{id}/heartbeat:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        minLength: 1
+    post:
+      summary: Обновить heartbeat зарегистрированного узла
+      responses:
+        '204':
+          description: Успешный ответ
+        default:
+          description: Ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Отсутствует или недействителен сервисный токен
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Worker'
+      security:
+      - ServiceToken: []
+  /api/v1/ingest/visibility:
+    post:
+      summary: Принять visibility
+      responses:
+        '204':
+          description: Успешный ответ
+        default:
+          description: Ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Отсутствует или недействителен сервисный токен
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Visibility'
+      security:
+      - ServiceToken: []
+  /api/v1/ingest/occupancy:
+    post:
+      summary: Принять occupancy
+      responses:
+        '204':
+          description: Успешный ответ
+        default:
+          description: Ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Отсутствует или недействителен сервисный токен
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Occupancy'
+      security:
+      - ServiceToken: []
+  /api/v1/ingest/geometry:
+    post:
+      summary: Принять geometry
+      responses:
+        '204':
+          description: Успешный ответ
+        default:
+          description: Ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Отсутствует или недействителен сервисный токен
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Geometry'
+      security:
+      - ServiceToken: []
+  /api/v1/cameras/{id}/zones/{zone}/geometry:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        minLength: 1
+    - name: zone
+      in: path
+      required: true
+      schema:
+        type: string
+        minLength: 1
+    get:
+      summary: Последняя геометрия зоны
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                anyOf:
+                - $ref: '#/components/schemas/GeometryReading'
+                - type: 'null'
+        default:
+          description: Ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/v1/cameras/{id}/zones/{zone}/analytics:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        minLength: 1
+    - name: zone
+      in: path
+      required: true
+      schema:
+        type: string
+        minLength: 1
+    get:
+      summary: Загруженность зоны за текущий или заданный интервал
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ZoneAnalytics'
+        default:
+          description: Ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: interval_start
+        in: query
+        schema:
+          type: string
+          format: date-time
+          pattern: Z$
+      - name: interval_end
+        in: query
+        schema:
+          type: string
+          format: date-time
+          pattern: Z$
+      description: Передавайте оба параметра интервала или ни одного. Интервал полуоткрытый,
+        до 24 часов.
 components:
   schemas:
     Camera:
@@ -359,34 +602,9 @@ components:
           type: string
           minLength: 1
     CameraPatch:
-      type: object
-      additionalProperties: false
-      properties:
-        name:
-          $ref: ./schemas/camera.schema.json#/properties/name
-        source:
-          $ref: ./schemas/camera.schema.json#/properties/source
-        location:
-          $ref: ./schemas/camera.schema.json#/properties/location
-        enabled:
-          $ref: ./schemas/camera.schema.json#/properties/enabled
-        target_fps:
-          $ref: ./schemas/camera.schema.json#/properties/target_fps
-        adaptive_fps:
-          $ref: ./schemas/camera.schema.json#/properties/adaptive_fps
-        calibration:
-          $ref: ./schemas/camera.schema.json#/properties/calibration
-      minProperties: 1
+      $ref: ./schemas/camera.schema.json#/$defs/CameraPatch
     CameraCreate:
-      allOf:
-      - $ref: '#/components/schemas/CameraPatch'
-      required:
-      - name
-      - source
-      - location
-      - enabled
-      - target_fps
-      - adaptive_fps
+      $ref: ./schemas/camera.schema.json#/$defs/CameraCreate
     CameraConfig:
       type: object
       additionalProperties: false
@@ -410,7 +628,341 @@ components:
         status:
           const: ok
         stage:
-          const: bootstrap
+          const: mvp
+    Info:
+      type: object
+      additionalProperties: false
+      properties:
+        synthetic:
+          type: boolean
+      required:
+      - synthetic
+    Geometry:
+      $ref: ./schemas/geometry.schema.json
+    Occupancy:
+      $ref: ./schemas/occupancy.schema.json
+    Worker:
+      $ref: ./schemas/worker.schema.json
+    WorkerStatus:
+      type: object
+      additionalProperties: false
+      properties:
+        worker_id:
+          type: string
+          minLength: 1
+        execution_provider:
+          type: string
+          minLength: 1
+        inference_fps:
+          anyOf:
+          - type: number
+            minimum: 0
+          - type: 'null'
+        last_seen_at:
+          type: string
+          format: date-time
+          pattern: Z$
+        status:
+          enum:
+          - online
+          - offline
+        camera_ids:
+          type: array
+          items:
+            type: string
+            minLength: 1
+      required:
+      - worker_id
+      - execution_provider
+      - inference_fps
+      - last_seen_at
+      - status
+      - camera_ids
+    GeometryReading:
+      type: object
+      additionalProperties: false
+      properties:
+        camera_id:
+          $ref: ./schemas/geometry.schema.json#/properties/camera_id
+        zone_id:
+          $ref: ./schemas/geometry.schema.json#/properties/zone_id
+        worker_id:
+          $ref: ./schemas/geometry.schema.json#/properties/worker_id
+        timestamp:
+          $ref: ./schemas/geometry.schema.json#/properties/timestamp
+        source_time_ms:
+          $ref: ./schemas/geometry.schema.json#/properties/source_time_ms
+        session_id:
+          $ref: ./schemas/geometry.schema.json#/properties/session_id
+        space_type:
+          $ref: ./schemas/geometry.schema.json#/properties/space_type
+        polygon:
+          $ref: ./schemas/geometry.schema.json#/properties/polygon
+        geo_polygon:
+          $ref: ./schemas/geometry.schema.json#/properties/geo_polygon
+        length_m:
+          $ref: ./schemas/geometry.schema.json#/properties/length_m
+        width_m:
+          $ref: ./schemas/geometry.schema.json#/properties/width_m
+        area_m2:
+          $ref: ./schemas/geometry.schema.json#/properties/area_m2
+        method:
+          $ref: ./schemas/geometry.schema.json#/properties/method
+        version:
+          $ref: ./schemas/geometry.schema.json#/properties/version
+        data_quality:
+          $ref: ./schemas/geometry.schema.json#/properties/data_quality
+        confidence:
+          $ref: ./schemas/geometry.schema.json#/properties/confidence
+        uncertainty:
+          $ref: ./schemas/geometry.schema.json#/properties/uncertainty
+        counting_zone_ids:
+          $ref: ./schemas/geometry.schema.json#/properties/counting_zone_ids
+        received_at:
+          type: string
+          format: date-time
+          pattern: Z$
+      required:
+      - camera_id
+      - zone_id
+      - timestamp
+      - space_type
+      - polygon
+      - length_m
+      - width_m
+      - area_m2
+      - method
+      - version
+      - data_quality
+      - confidence
+      - received_at
+    TelemetryReading:
+      type: object
+      additionalProperties: false
+      properties:
+        schema_version:
+          $ref: ./schemas/telemetry.schema.json#/properties/schema_version
+        camera_id:
+          $ref: ./schemas/telemetry.schema.json#/properties/camera_id
+        session_id:
+          $ref: ./schemas/telemetry.schema.json#/properties/session_id
+        sequence:
+          $ref: ./schemas/telemetry.schema.json#/properties/sequence
+        timestamp:
+          $ref: ./schemas/telemetry.schema.json#/properties/timestamp
+        source_time_ms:
+          $ref: ./schemas/telemetry.schema.json#/properties/source_time_ms
+        source_fps:
+          $ref: ./schemas/telemetry.schema.json#/properties/source_fps
+        inference_fps:
+          $ref: ./schemas/telemetry.schema.json#/properties/inference_fps
+        processing_latency_ms:
+          $ref: ./schemas/telemetry.schema.json#/properties/processing_latency_ms
+        dropped_frames:
+          $ref: ./schemas/telemetry.schema.json#/properties/dropped_frames
+        active_objects:
+          $ref: ./schemas/telemetry.schema.json#/properties/active_objects
+        mode:
+          $ref: ./schemas/telemetry.schema.json#/properties/mode
+        visibility:
+          $ref: ./schemas/telemetry.schema.json#/properties/visibility
+        worker_id:
+          $ref: ./schemas/telemetry.schema.json#/properties/worker_id
+        target_inference_fps:
+          $ref: ./schemas/telemetry.schema.json#/properties/target_inference_fps
+        execution_provider:
+          $ref: ./schemas/telemetry.schema.json#/properties/execution_provider
+        processed_frames:
+          $ref: ./schemas/telemetry.schema.json#/properties/processed_frames
+        cpu_percent:
+          $ref: ./schemas/telemetry.schema.json#/properties/cpu_percent
+        ram_bytes:
+          $ref: ./schemas/telemetry.schema.json#/properties/ram_bytes
+        gpu_percent:
+          $ref: ./schemas/telemetry.schema.json#/properties/gpu_percent
+        received_at:
+          type: string
+          format: date-time
+          pattern: Z$
+      required:
+      - schema_version
+      - camera_id
+      - session_id
+      - sequence
+      - timestamp
+      - source_time_ms
+      - source_fps
+      - inference_fps
+      - processing_latency_ms
+      - dropped_frames
+      - active_objects
+      - mode
+      - visibility
+      - received_at
+    VisibilityReading:
+      type: object
+      additionalProperties: false
+      properties:
+        camera_id:
+          $ref: ./schemas/visibility.schema.json#/properties/camera_id
+        timestamp:
+          $ref: ./schemas/visibility.schema.json#/properties/timestamp
+        status:
+          $ref: ./schemas/visibility.schema.json#/properties/status
+        coverage:
+          $ref: ./schemas/visibility.schema.json#/properties/coverage
+        issues:
+          $ref: ./schemas/visibility.schema.json#/properties/issues
+        blind_zones:
+          $ref: ./schemas/visibility.schema.json#/properties/blind_zones
+        worker_id:
+          $ref: ./schemas/visibility.schema.json#/properties/worker_id
+        session_id:
+          $ref: ./schemas/visibility.schema.json#/properties/session_id
+        source_time_ms:
+          $ref: ./schemas/visibility.schema.json#/properties/source_time_ms
+        received_at:
+          type: string
+          format: date-time
+          pattern: Z$
+      required:
+      - camera_id
+      - timestamp
+      - status
+      - coverage
+      - issues
+      - blind_zones
+      - received_at
+    OfflineVisibility:
+      type: object
+      additionalProperties: false
+      properties:
+        camera_id:
+          type: string
+          minLength: 1
+        timestamp:
+          anyOf:
+          - type: string
+            format: date-time
+            pattern: Z$
+          - type: 'null'
+        received_at:
+          anyOf:
+          - type: string
+            format: date-time
+            pattern: Z$
+          - type: 'null'
+        status:
+          const: offline
+        coverage:
+          type: 'null'
+        issues:
+          const: []
+        blind_zones:
+          const: []
+      required:
+      - camera_id
+      - timestamp
+      - received_at
+      - status
+      - coverage
+      - issues
+      - blind_zones
+    ZoneAnalytics:
+      type: object
+      additionalProperties: false
+      properties:
+        camera_id:
+          type: string
+          minLength: 1
+        zone_id:
+          type: string
+          minLength: 1
+        interval_start:
+          type: string
+          format: date-time
+          pattern: Z$
+        interval_end:
+          type: string
+          format: date-time
+          pattern: Z$
+        people_count:
+          anyOf:
+          - type: integer
+            minimum: 0
+          - type: 'null'
+        occupancy_updated_at:
+          anyOf:
+          - type: string
+            format: date-time
+            pattern: Z$
+          - type: 'null'
+        crossings:
+          anyOf:
+          - type: integer
+            minimum: 0
+          - type: 'null'
+        observed_duration_sec:
+          type: number
+          minimum: 0
+        flow_per_min:
+          anyOf:
+          - type: number
+            minimum: 0
+          - type: 'null'
+        density_per_m2:
+          anyOf:
+          - type: number
+            minimum: 0
+          - type: 'null'
+        mean_density_per_m2:
+          anyOf:
+          - type: number
+            minimum: 0
+          - type: 'null'
+        max_density_per_m2:
+          anyOf:
+          - type: number
+            minimum: 0
+          - type: 'null'
+        flow_per_min_per_m:
+          anyOf:
+          - type: number
+            minimum: 0
+          - type: 'null'
+        occupancy_score:
+          anyOf:
+          - type: integer
+            minimum: 1
+            maximum: 10
+          - type: 'null'
+        geometry_version:
+          anyOf:
+          - type: integer
+            minimum: 0
+          - type: 'null'
+        data_quality:
+          enum:
+          - valid
+          - degraded
+          - unavailable
+      required:
+      - camera_id
+      - zone_id
+      - interval_start
+      - interval_end
+      - people_count
+      - occupancy_updated_at
+      - crossings
+      - observed_duration_sec
+      - flow_per_min
+      - density_per_m2
+      - mean_density_per_m2
+      - max_density_per_m2
+      - flow_per_min_per_m
+      - occupancy_score
+      - geometry_version
+      - data_quality
   securitySchemes:
     ServiceToken:
       type: http

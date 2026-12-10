@@ -1,7 +1,7 @@
 # Предварительные решения
 
 - C++20 и CMake с Ninja для движка. OpenCV, ONNX Runtime, FFmpeg и ByteTrack подключаются при реализации соответствующих компонентов.
-- Rust, Axum, Tokio и Serde для HTTP-каркаса. SQLx и SQLite запланированы при появлении схемы хранения.
+- Rust, Axum, Tokio и Serde для REST API. SQLx и SQLite хранят данные MVP с WAL для нескольких отправителей.
 - React, TypeScript и Vite для frontend. MapLibre GL JS и Apache ECharts добавляются вместе с картой и аналитикой.
 - Python и PyTorch предназначены для оценки моделей. Eclipse SUMO — опциональный инструмент симуляции.
 - Контракты REST/JSON и WebSocket, отдельный медиаканал. Повторная обработка события должна быть идемпотентной.

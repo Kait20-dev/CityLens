@@ -83,6 +83,17 @@
     },
     "calibration": {
       "type": "object"
+    },
+    "worker_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
     }
   },
   "$defs": {
@@ -161,8 +172,107 @@
         },
         "adaptive_fps": {
           "type": "boolean"
+        },
+        "worker_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "enum": [
+            "disabled",
+            "offline",
+            "online",
+            "unknown"
+          ]
         }
       }
+    },
+    "CameraPatch": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "$ref": "#/properties/name"
+        },
+        "source": {
+          "$ref": "#/properties/source"
+        },
+        "location": {
+          "$ref": "#/properties/location"
+        },
+        "enabled": {
+          "$ref": "#/properties/enabled"
+        },
+        "target_fps": {
+          "$ref": "#/properties/target_fps"
+        },
+        "adaptive_fps": {
+          "$ref": "#/properties/adaptive_fps"
+        },
+        "calibration": {
+          "anyOf": [
+            {
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "worker_id": {
+          "$ref": "#/properties/worker_id"
+        }
+      },
+      "required": [],
+      "minProperties": 1
+    },
+    "CameraCreate": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "$ref": "#/properties/name"
+        },
+        "source": {
+          "$ref": "#/properties/source"
+        },
+        "location": {
+          "$ref": "#/properties/location"
+        },
+        "enabled": {
+          "$ref": "#/properties/enabled"
+        },
+        "target_fps": {
+          "$ref": "#/properties/target_fps"
+        },
+        "adaptive_fps": {
+          "$ref": "#/properties/adaptive_fps"
+        },
+        "calibration": {
+          "$ref": "#/properties/calibration"
+        },
+        "worker_id": {
+          "$ref": "#/properties/worker_id"
+        },
+        "id": {
+          "$ref": "#/properties/id"
+        }
+      },
+      "required": [
+        "name",
+        "source",
+        "location",
+        "enabled",
+        "target_fps",
+        "adaptive_fps"
+      ]
     }
   }
 }

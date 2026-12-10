@@ -1,0 +1,12 @@
+{
+  "camera_id": "synthetic-camera-01",
+  "zone_id": "synthetic-polygon-01",
+  "worker_id": "synthetic-worker-01",
+  "session_id": "synthetic-session-01",
+  "timestamp": "2026-01-01T10:00:00Z",
+  "source_time_ms": 1000,
+  "observed_duration_sec": 1,
+  "people_count": 3,
+  "data_quality": "valid",
+  "coverage": 0.95
+}

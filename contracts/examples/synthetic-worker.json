@@ -1,0 +1,5 @@
+{
+  "worker_id": "synthetic-worker-01",
+  "execution_provider": "CPU",
+  "inference_fps": 5
+}
