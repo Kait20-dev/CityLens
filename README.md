@@ -40,3 +40,7 @@ Backend отвечает на `http://127.0.0.1:8080/health`. На `http://local
 - [Предварительные решения](docs/DECISIONS.md)
 
 [Аналитические отчёты и интеграция Frontend](docs/REPORTS.md)
+
+## Демонстрационный интерфейс карты
+
+Интерактивная карта и камеры запускаются без backend: `npm --prefix frontend run dev`. Настройка подложки, модель камер, подключение реальных источников и ограничения описаны в [frontend/README.md](frontend/README.md).

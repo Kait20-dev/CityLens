@@ -1,0 +1,205 @@
+import { useEffect, useRef, useState } from "react";
+import {
+  Marker,
+  NavigationControl,
+  ScaleControl,
+  type GeoJSONSource,
+  type Map as LibreMap,
+} from "maplibre-gl";
+import { createMap } from "../map";
+import type { DashboardCamera, Metric, Sector } from "./model";
+import { display } from "./model";
+export function CityMap({
+  cameras,
+  sectors,
+  metric,
+  onCamera,
+  mini = false,
+}: {
+  cameras: DashboardCamera[];
+  sectors: Sector[];
+  metric: Metric;
+  onCamera: (id: string) => void;
+  mini?: boolean;
+}) {
+  const host = useRef<HTMLDivElement>(null),
+    map = useRef<LibreMap | null>(null),
+    callback = useRef(onCamera);
+  callback.current = onCamera;
+  const [ready, setReady] = useState(0),
+    [error, setError] = useState(false),
+    [hover, setHover] = useState<Sector | null>(null);
+  const payload = useRef({ cameras, sectors, metric });
+  payload.current = { cameras, sectors, metric };
+  useEffect(() => {
+    if (!host.current) return;
+    let m: LibreMap;
+    try {
+      m = createMap(host.current);
+    } catch {
+      setError(true);
+      return;
+    }
+    map.current = m;
+    m.setCenter([37.6, 55.75]);
+    m.setZoom(mini ? 8.3 : 9.25);
+    if (!mini) {
+      m.addControl(new NavigationControl({ showCompass: false }), "top-left");
+      m.addControl(new ScaleControl({ unit: "metric" }), "bottom-left");
+    }
+    m.on("error", () => setError(true));
+    m.on("style.load", () => {
+      m.addSource("sectors", {
+        type: "geojson",
+        data: { type: "FeatureCollection", features: [] },
+      });
+      m.addLayer({
+        id: "sector-fill",
+        type: "fill",
+        source: "sectors",
+        paint: {
+          "fill-color": [
+            "case",
+            ["==", ["get", "value"], null],
+            "#637086",
+            [
+              "interpolate",
+              ["linear"],
+              ["coalesce", ["get", "value"], 0],
+              0,
+              "#1ed680",
+              2.5,
+              "#89df35",
+              5,
+              "#ffe43b",
+              7.5,
+              "#ff8b21",
+              10,
+              "#f32945",
+            ],
+          ],
+          "fill-opacity": 0.61,
+        },
+      });
+      m.addLayer({
+        id: "sector-lines",
+        type: "line",
+        source: "sectors",
+        paint: {
+          "line-color": "#adcce0",
+          "line-width": 0.5,
+          "line-opacity": 0.25,
+        },
+      });
+      m.on("mousemove", "sector-fill", (e) => {
+        m.getCanvas().style.cursor = "pointer";
+        const id = e.features?.[0]?.properties?.id;
+        setHover(payload.current.sectors.find((s) => s.id === id) ?? null);
+      });
+      m.on("mouseleave", "sector-fill", () => {
+        m.getCanvas().style.cursor = "";
+        setHover(null);
+      });
+      setReady((value) => value + 1);
+      setError(false);
+    });
+    const observer = new ResizeObserver(() => m.resize());
+    observer.observe(host.current);
+    return () => {
+      observer.disconnect();
+      m.remove();
+      map.current = null;
+    };
+  }, [mini]);
+  useEffect(() => {
+    if (!ready || !map.current) return;
+    const features = sectors.map((s) => ({
+      type: "Feature" as const,
+      properties: {
+        id: s.id,
+        value:
+          s[metric] === null
+            ? null
+            : metric === "density"
+              ? Math.min(10, s.density! * 5)
+              : metric === "flow"
+                ? Math.min(10, s.flow! / 200)
+                : s.congestion,
+      },
+      geometry: { type: "Polygon" as const, coordinates: s.coordinates },
+    }));
+    const source = map.current.getSource("sectors") as GeoJSONSource | undefined;
+    if (!source) return;
+    source.setData({
+      type: "FeatureCollection",
+      features,
+    });
+  }, [sectors, metric, ready]);
+  useEffect(() => {
+    if (!ready || !map.current || mini) return;
+    const markers = cameras
+      .filter((c) => c.location)
+      .map((c) => {
+        const el = document.createElement("button");
+        el.className = "map-camera " + c.status;
+        el.type = "button";
+        el.setAttribute("aria-label", c.name);
+        el.innerHTML =
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/><circle cx="9" cy="12" r="2"/></svg>';
+        el.onclick = () => callback.current(c.id);
+        return new Marker({ element: el })
+          .setLngLat([c.location!.longitude, c.location!.latitude])
+          .addTo(map.current!);
+      });
+    return () => markers.forEach((m) => m.remove());
+  }, [cameras, ready, mini]);
+  return (
+    <div className={"city-map " + (mini ? "mini" : "")}>
+      <div ref={host} className="map-canvas" />
+      {error && (
+        <div className="map-notice">
+          Не удалось загрузить карту. Проверьте подключение.
+        </div>
+      )}
+      {!mini && (
+        <>
+          <div className="map-legend">
+            <b>
+              {metric === "density"
+                ? "Плотность, чел./м²"
+                : metric === "flow"
+                  ? "Поток, чел./мин"
+                  : "Загруженность, 0–10"}
+            </b>
+            <div className="spectrum" />
+            <div className="legend-values">
+              <span>Низкая</span>
+              <span>Высокая</span>
+            </div>
+          </div>
+          {hover && (
+            <div className="sector-tip">
+              <b>{hover.name}</b>
+              <span>
+                {display(hover[metric], 2)}{" "}
+                {metric === "density"
+                  ? "чел./м²"
+                  : metric === "flow"
+                    ? "чел./мин"
+                    : "/ 10"}
+              </span>
+              <small>
+                {hover[metric] === null
+                  ? "Нет измерения"
+                  : new Date(hover.timestamp).toLocaleTimeString("ru-RU")}
+              </small>
+            </div>
+          )}
+          {sectors.length === 0 && (
+            <div className="map-empty">Нет данных о секторах</div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
