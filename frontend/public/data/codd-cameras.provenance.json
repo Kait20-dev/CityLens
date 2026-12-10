@@ -1,0 +1,10 @@
+{
+  "source": "https://gucodd.mos.ru/infrastructure",
+  "data_url": "https://gucodd.mos.ru/camera",
+  "retrieved_at": "2026-12-10T21:23:25.189061+00:00",
+  "count": 3879,
+  "sha256": "108ef9b46adfd59a605ca856066582db9ba77df7713706c38e0257afab3b28da",
+  "coordinates": "WGS84 [longitude, latitude], unchanged",
+  "category": "Камеры ФВФ",
+  "notice": "Публичные точки инфраструктуры. Не подключённые видеопотоки или измерения CityLens."
+}

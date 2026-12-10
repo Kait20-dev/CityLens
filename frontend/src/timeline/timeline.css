@@ -1,0 +1,59 @@
+/* Camera load timeline on the overview. Kept apart from dashboard.css; colours follow the map spectrum. */
+.timeline-bar {--load-0:#1ed680;--load-1:#89df35;--load-2:#ffe43b;--load-3:#ff8b21;--load-4:#f32945;
+  margin-top:12px;background:var(--surface);border:1px solid var(--border);border-radius:11px;padding:14px 16px 12px;min-width:0;color:var(--ink)}
+.timeline-top {display:grid;grid-template-columns:minmax(180px,1fr) auto auto;align-items:center;gap:10px 18px}
+.timeline-title h2 {display:flex;align-items:center;gap:7px;font-size:13px;font-weight:500;margin:0}
+.timeline-title p {margin:4px 0 0;font-size:10px;color:var(--secondary)}
+.timeline-now {display:grid;justify-items:end;gap:2px;min-width:120px}
+.timeline-now strong {font-size:20px;font-weight:500;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.timeline-now span {font-size:10px;color:var(--secondary)}
+.timeline-controls {display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px}
+.timeline-controls button {display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:30px;min-width:30px;padding:5px 9px;font-size:10px}
+.timeline-controls button:disabled {opacity:.45;cursor:not-allowed}
+.timeline-controls select {font-size:10px;padding:5px;min-height:30px}
+.timeline-play {min-width:38px}
+.timeline-live[aria-pressed=true] {border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.timeline-track {position:relative;margin-top:14px;padding-bottom:16px}
+.timeline-bars {display:flex;align-items:flex-end;gap:2px;height:76px;border-bottom:1px solid var(--border)}
+.timeline-tick {flex:1;min-width:0;padding:0;border:0;border-radius:3px 3px 0 0;cursor:pointer;opacity:.78;background:var(--border);transition:opacity .15s,transform .15s}
+.timeline-tick:hover {opacity:1;transform:scaleY(1.04);transform-origin:bottom}
+.timeline-tick[data-level="0"],.timeline-legend i[data-level="0"] {background:var(--load-0)}
+.timeline-tick[data-level="1"],.timeline-legend i[data-level="1"] {background:var(--load-1)}
+.timeline-tick[data-level="2"],.timeline-legend i[data-level="2"] {background:var(--load-2)}
+.timeline-tick[data-level="3"],.timeline-legend i[data-level="3"] {background:var(--load-3)}
+.timeline-tick[data-level="4"],.timeline-legend i[data-level="4"] {background:var(--load-4)}
+.timeline-tick[data-level="none"],.timeline-legend i[data-level="none"] {background:repeating-linear-gradient(135deg,var(--secondary) 0 2px,transparent 2px 6px);opacity:.45}
+.timeline-tick.failed {outline:1px dashed var(--secondary);outline-offset:-1px}
+.timeline-tick.selected {opacity:1;box-shadow:0 0 0 2px var(--ink)}
+.timeline-range {display:block;width:100%;margin:6px 0 0;accent-color:var(--ink);cursor:pointer}
+.timeline-axis {position:absolute;left:0;right:0;bottom:0;height:12px;font-size:9px;color:var(--secondary);font-variant-numeric:tabular-nums}
+.timeline-axis span {position:absolute;transform:translateX(-50%);white-space:nowrap}
+.timeline-axis span:first-child {transform:none}
+.timeline-axis span:last-child {transform:translateX(-100%)}
+.timeline-footer {display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:10px}
+.timeline-legend {display:flex;align-items:center;gap:4px;font-size:9px;color:var(--secondary)}
+.timeline-legend i {display:inline-block;width:16px;height:8px;border-radius:2px}
+.timeline-legend span {margin:0 3px}
+.timeline-source {font-size:10px;color:var(--secondary)}
+.timeline-synthetic {font-size:9px;border:1px solid var(--border);border-radius:5px;padding:2px 6px;color:var(--secondary)}
+.timeline-note {font-size:10px;line-height:1.5;color:var(--secondary);margin:6px 0 0}
+.timeline-error {color:var(--ink)}
+.timeline-error button {margin-left:8px;font-size:10px;padding:3px 8px}
+/* Camera markers coloured by the selected frame. Without a frame they keep the base style. */
+.map-camera[data-load="0"] {border-color:#1ed680;box-shadow:0 0 8px #1ed680}
+.map-camera[data-load="1"] {border-color:#89df35;box-shadow:0 0 8px #89df35}
+.map-camera[data-load="2"] {border-color:#ffe43b;box-shadow:0 0 8px #ffe43b}
+.map-camera[data-load="3"] {border-color:#ff8b21;box-shadow:0 0 8px #ff8b21}
+.map-camera[data-load="4"] {border-color:#f32945;box-shadow:0 0 8px #f32945}
+.map-camera[data-load="none"] {border-style:dashed;box-shadow:none;opacity:.7}
+@media (max-width: 1100px) {
+  .timeline-top {grid-template-columns:1fr auto}
+  .timeline-controls {grid-column:1 / -1;justify-content:flex-start}
+}
+@media (max-width: 760px) {
+  .timeline-bar {padding:12px 10px 10px}
+  .timeline-now strong {font-size:16px}
+  .timeline-controls select {flex:1 0 72px}
+  .timeline-bars {height:52px;gap:1px}
+  .timeline-axis span:nth-child(even) {display:none}
+}

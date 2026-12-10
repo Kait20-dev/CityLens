@@ -1,58 +1,47 @@
-import { useState } from "react";
-
-export function ReportsPanel() {
-  const [start, setStart] = useState(new Date(Date.now() - 3600000).toISOString().slice(0, 16));
-  const [end, setEnd] = useState(new Date().toISOString().slice(0, 16));
-  const [status, setStatus] = useState("");
-  const [document, setDocument] = useState<unknown>(null);
-  const [id, setId] = useState("");
-  const [password, setPassword] = useState("");
-  async function login() {
-    const response = await fetch("/api/v1/operator/session", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      credentials: "same-origin", body: JSON.stringify({ password }),
-    });
-    setPassword("");
-    setStatus(response.ok ? "Вход выполнен" : "Вход недоступен: HTTP " + response.status);
-  }
-  async function generate() {
-    try {
-      setStatus("Расчёт");
-      const response = await fetch("/api/v1/reports", {
-        method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ interval_start: start + ":00Z", interval_end: end + ":00Z" }),
-      });
-      if (!response.ok) throw new Error("HTTP " + response.status + " — требуется авторизация оператора");
-      const job = await response.json();
-      setId(job.id);
-      for (let attempt = 0; attempt < 100; attempt++) {
-        const response = await fetch("/api/v1/reports/" + job.id);
-        if (!response.ok) throw new Error("Ошибка получения отчёта");
-        const result = await response.json();
-        if (result.status === "failed") throw new Error("Генерация завершилась ошибкой");
-        if (result.status === "completed") {
-          setDocument(result.document);
-          setStatus(result.document.generation.fallback_reason
-            ? "Готов детерминированный отчёт: " + result.document.generation.fallback_reason : "Готово");
-          return;
+import { useEffect, useRef, useState } from 'react';
+import { apiJSON, apiUrl } from './client';
+import { OperatorSession } from './OperatorSession';
+const object=(value:unknown):Record<string,unknown>=>value&&typeof value==='object'&&!Array.isArray(value)?value as Record<string,unknown>:{};
+function delay(signal:AbortSignal) { return new Promise<void>((resolve,reject)=>{
+  const abort=()=>{clearTimeout(timer);reject(new DOMException('Aborted','AbortError'));};
+  const timer=setTimeout(()=>{signal.removeEventListener('abort',abort);resolve();},1000);
+  if(signal.aborted)abort();else signal.addEventListener('abort',abort,{once:true});
+}); }
+export function ReportsPanel({ initialEnd }: { initialEnd?: string }) {
+  const endTime = initialEnd && Number.isFinite(Date.parse(initialEnd)) ? Date.parse(initialEnd) : Date.now();
+  const [start,setStart]=useState(new Date(endTime-3600000).toISOString().slice(0,16)),[end,setEnd]=useState(new Date(endTime).toISOString().slice(0,16)),
+    [status,setStatus]=useState('Сформируйте отчёт по данным Backend. Для защищённого режима войдите оператором.'),[document,setDocument]=useState<unknown>(null),[id,setId]=useState(''),[busy,setBusy]=useState(false);
+  const running=useRef<AbortController|null>(null);
+  useEffect(()=>()=>running.current?.abort(),[]);
+  async function generate(){
+    if(busy)return;
+    const from=Date.parse(start+':00Z'),to=Date.parse(end+':00Z');
+    if(!Number.isFinite(from)||!Number.isFinite(to)||to<=from){setStatus('Выберите корректный интервал: конец позже начала.');return;}
+    running.current?.abort();const controller=new AbortController();running.current=controller;
+    setBusy(true);setStatus('Расчёт отчёта…');setDocument(null);setId('');
+    try{
+      const job=object(await apiJSON('/api/v1/reports',{method:'POST',signal:controller.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({interval_start:new Date(from).toISOString(),interval_end:new Date(to).toISOString()})}));
+      if(typeof job.id!=='string')throw new Error('Backend вернул некорректный ID отчёта');
+      const jobId=job.id;
+      for(let attempt=0;attempt<100;attempt++){
+        const result=object(await apiJSON('/api/v1/reports/'+encodeURIComponent(jobId),{signal:controller.signal}));
+        if(result.status==='failed')throw new Error('Генерация завершилась ошибкой Backend');
+        if(result.status==='completed'){
+          if(result.document==null)throw new Error('Backend не вернул документ');
+          setId(jobId);setDocument(result.document);
+          const generation=object(object(result.document).generation);
+          setStatus(typeof generation.fallback_reason==='string'?'Готов детерминированный отчёт: '+generation.fallback_reason:'Отчёт готов');return;
         }
-        setStatus("Генерация");
-        await new Promise(resolve => setTimeout(resolve, 1000));
+        setStatus('Генерация отчёта…');await delay(controller.signal);
       }
-      throw new Error("Превышено время ожидания");
-    } catch (error) { setStatus(String(error)); }
+      throw new Error('Превышено время ожидания. Повторите запрос позже.');
+    }catch(error){if(!controller.signal.aborted)setStatus(error instanceof Error?error.message:'Ошибка Backend');}
+    finally{if(!controller.signal.aborted)setBusy(false);}
   }
-  return <section>
-    <h2>Аналитический отчёт Backend</h2>
-    <label>Пароль оператора <input type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} /></label>
-    <button onClick={() => void login()}>Войти</button>
-    <button onClick={() => { void fetch("/api/v1/operator/session", {method:"DELETE",credentials:"same-origin"}).then(r => setStatus(r.ok ? "Выход выполнен" : "Ошибка выхода")); }}>Выйти</button>
-    <label>Начало UTC <input type="datetime-local" value={start} onChange={e => setStart(e.target.value)} /></label>
-    <label>Конец UTC <input type="datetime-local" value={end} onChange={e => setEnd(e.target.value)} /></label>
-    <button onClick={() => void generate()}>Сформировать</button>
-    <p role="status">{status}</p>
-    {id && ["json", "csv", "markdown", "html"].map(format =>
-      <a key={format} href={"/api/v1/reports/" + id + "/export/" + format} download>{format} </a>)}
-    {document !== null && <pre style={{whiteSpace: "pre-wrap"}}>{JSON.stringify(document, null, 2)}</pre>}
+  return <section className="reports-panel"><h2>Аналитический отчёт Backend</h2><OperatorSession/>
+    <div className="report-controls"><label>Начало UTC<input aria-label="Начало отчёта UTC" type="datetime-local" value={start} onChange={event=>setStart(event.target.value)} disabled={busy}/></label><label>Конец UTC<input aria-label="Конец отчёта UTC" type="datetime-local" value={end} onChange={event=>setEnd(event.target.value)} disabled={busy}/></label><button disabled={busy} onClick={()=>void generate()}>Сформировать отчёт</button></div>
+    <p className="report-status" role="status">{status}</p>
+    {id&&<div className="report-exports">{['json','csv','markdown','html'].map(format=><a key={format} href={apiUrl('/api/v1/reports/'+encodeURIComponent(id)+'/export/'+format)} download>{format.toUpperCase()}</a>)}</div>}
+    {document!==null&&<details className="report-document"><summary>Документ отчёта</summary><pre>{JSON.stringify(document,null,2)}</pre></details>}
   </section>;
 }

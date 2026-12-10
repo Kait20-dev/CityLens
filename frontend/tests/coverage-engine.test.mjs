@@ -64,3 +64,9 @@ test('fetches the engine index and referenced files end to end',async()=>{
  globalThis.fetch=async input=>new Response(readFileSync('public'+new URL(String(input),'http://localhost').pathname,'utf8'),{status:200});
  try {const data=await fetchCoverage('/coverage/engine/index.json');assert.equal(data.cameras.length,47);assert.equal(data.scenarios.length,5);}finally{globalThis.fetch=original;}
 });
+test('comparison highlights use the exact exported lost-coverage geometry',()=>{
+ const data=adapted(),state=snapshotFor(data,'s2-unique-offline');
+ const expected=payloads.find(p=>p.scenario.id==='s2-unique-offline').changes.features.find(f=>f.properties.layer==='lost_confirmed');
+ assert.deepEqual(state.changes.features.find(f=>f.properties.engine_layer==='lost_confirmed').geometry,expected.geometry);
+ assert.equal(snapshotFor(data,'baseline').changes,undefined);
+});

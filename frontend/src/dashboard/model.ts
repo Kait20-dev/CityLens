@@ -9,6 +9,8 @@ export interface Sample {
 export interface Zone {
   version?: number | null;
   method?: string;
+  dataQuality?: string;
+  uncertainty?: { relativeMin: number; relativeMax: number } | null;
   id: string;
   name: string;
   points: { x: number; y: number }[];
@@ -17,7 +19,20 @@ export interface Zone {
   area: number | null;
   confidence: number | null;
 }
+export interface CameraMedia {
+  preview: string | null;
+  live: string | null;
+  archive: string | null;
+  processed: boolean;
+}
 export interface DashboardCamera {
+  media?: CameraMedia;
+  specificFlow?: number | null;
+  observedSeconds?: number | null;
+  peopleContext?: 'current' | 'interval' | 'mean' | 'unavailable';
+  lines?: { id: string; name: string; points: { x: number; y: number }[] }[];
+  observation?: { coverage: number | null; status: string; issues: string[] | null; blindZones: { x: number; y: number }[][] };
+  performance?: { sourceFps: number | null; inferenceFps: number | null; mode: string | null; provider: string | null; latencyMs: number | null; droppedFrames: number | null };
   diagnostics?: {
     telemetry: Record<string, unknown>;
     visibility: Record<string, unknown>;
@@ -87,6 +102,6 @@ export const emptyDashboard: Dashboard = {
 };
 export function display(value: number | null | undefined, digits = 0) {
   return value == null
-    ? "—"
+    ? "Нет данных"
     : value.toLocaleString("ru-RU", { maximumFractionDigits: digits });
 }

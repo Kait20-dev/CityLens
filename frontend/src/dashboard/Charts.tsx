@@ -15,7 +15,8 @@ export function LineChart({
     .filter((p) => p.v !== null);
   if (!valid.length)
     return <div className="no-data">Нет данных за выбранный период</div>;
-  const max = Math.max(1, ...valid.map((p) => p.v!)) * 1.15;
+  const observedMax = Math.max(field === "density" ? 0.01 : 1, ...valid.map((p) => p.v!));
+  const max = field === "density" ? observedMax * 1.15 : field === "congestion" ? 10 : Math.max(4, Math.ceil(observedMax * 1.15 / 4) * 4);
   const x = (i: number) => 45 + (i / Math.max(1, samples.length - 1)) * 695,
     y = (v: number) => 185 - (v / max) * 160;
   let path = "",
@@ -148,7 +149,7 @@ export function FlowDonut({
   exits: number | null;
 }) {
   if (entries === null || exits === null)
-    return <div className="no-data">Нет данных о пересечениях</div>;
+    return <div className="no-data">Нет данных о направлениях пересечений</div>;
   const total = entries + exits,
     p = total ? entries / total : 0;
   return (

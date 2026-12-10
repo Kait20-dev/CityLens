@@ -5,6 +5,7 @@ export default defineConfig(({ mode }) => {
   return {
     server: { proxy: {
       "/api": target, "/health": target, "/mock": target,
+      "/media": target,
       "/coverage-engine": {
         target: env.CITYLENS_COVERAGE_PROXY || "http://127.0.0.1:8765",
         rewrite: path => path.replace(/^\/coverage-engine/, ""),

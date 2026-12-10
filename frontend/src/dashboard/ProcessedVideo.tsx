@@ -1,21 +1,29 @@
-import { useEffect, useRef } from "react";
-import Hls from "hls.js";
+import { useEffect, useRef } from 'react';
+import Hls from 'hls.js';
+import { isHls } from './media';
 
-export function ProcessedVideo({src, onError}: {src: string; onError: () => void}) {
-  const ref = useRef<HTMLVideoElement>(null);
-  const errorHandler = useRef(onError);
-  errorHandler.current = onError;
+// Same component boundary as feat/integration. All HLS code is bundled locally.
+export function ProcessedVideo({ src, onError, onReady }: { src: string; onError: (message?: string) => void; onReady?: (width: number, height: number) => void }) {
+  const ref = useRef<HTMLVideoElement>(null), handler = useRef(onError), ready = useRef(onReady);
+  handler.current = onError; ready.current = onReady;
   useEffect(() => {
     const video = ref.current;
     if (!video) return;
-    if (src.endsWith(".m3u8") && !video.canPlayType("application/vnd.apple.mpegurl") && Hls.isSupported()) {
-      const hls = new Hls({xhrSetup: xhr => { xhr.withCredentials = true; }});
-      hls.loadSource(src);
-      hls.attachMedia(video);
-      hls.on(Hls.Events.ERROR, (_, data) => { if (data.fatal) errorHandler.current(); });
-      return () => hls.destroy();
-    }
-    video.src = src;
+    let hls: Hls | undefined, disposed = false;
+    const fail = (message?: string) => { if (!disposed) handler.current(message); };
+    if (isHls(src) && !video.canPlayType('application/vnd.apple.mpegurl')) {
+      if (!Hls.isSupported()) fail('HLS недоступен в этом браузере. Выберите MP4, если он предоставлен.');
+      else {
+        hls = new Hls({ xhrSetup: xhr => { xhr.withCredentials = true; }, enableWorker: true });
+        hls.on(Hls.Events.ERROR, (_, data) => {
+          if (data.fatal) fail(data.response?.code === 401 || data.response?.code === 403 ? 'Для медиа требуется действующая сессия оператора.' : 'Ошибка загрузки HLS. Проверьте сессию, плейлист и сегменты.');
+        });
+        hls.attachMedia(video); hls.loadSource(src);
+      }
+    } else video.src = src;
+    return () => {
+      disposed = true; hls?.destroy(); video.pause(); video.removeAttribute('src'); video.load();
+    };
   }, [src]);
-  return <video ref={ref} controls onError={onError} />;
+  return <video ref={ref} controls playsInline preload="metadata" crossOrigin="use-credentials" onLoadedMetadata={event => ready.current?.(event.currentTarget.videoWidth, event.currentTarget.videoHeight)} onError={() => handler.current('Медиа не воспроизводится. Проверьте авторизацию, наличие файла и поддержку кодека.')} aria-label="Видеозапись камеры" />;
 }
