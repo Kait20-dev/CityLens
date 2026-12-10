@@ -8,6 +8,7 @@ COPY contracts/examples/synthetic-telemetry.json contracts/examples/
 RUN cargo build --manifest-path backend/Cargo.toml --locked --release
 
 FROM debian:bookworm-slim
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/*
 RUN install -d -o 65534 -g 65534 /var/lib/citylens
 COPY --from=build /workspace/backend/target/release/citylens-backend /usr/local/bin/
 USER 65534:65534

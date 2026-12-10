@@ -19,7 +19,7 @@ export async function loadBackend(
 ): Promise<{ data: Dashboard; warning: string | null }> {
   const warnings = new Set<string>();
   const day = Date.parse(q.date + "T00:00:00Z");
-  const until = Math.min(day + 86400000, Date.now());
+  const until = Math.min(day + 86400000, Math.floor(Date.now() / 5000) * 5000);
   const since = Math.max(day, until - q.minutes * 60000);
   const batchResponse = await fetch(base + "/api/v1/dashboard?interval_start=" +
     encodeURIComponent(new Date(since).toISOString()) + "&interval_end=" +
@@ -178,7 +178,8 @@ export async function loadBackend(
               ? "offline"
               : "unknown",
         previewUrl: typeof obj(resources[path + "/media"]).preview === "string" ? obj(resources[path + "/media"]).preview as string : null,
-        streamUrl: typeof obj(resources[path + "/media"]).archive === "string" ? obj(resources[path + "/media"]).archive as string : null,
+        streamUrl: typeof obj(resources[path + "/media"]).live === "string" ? obj(resources[path + "/media"]).live as string :
+          typeof obj(resources[path + "/media"]).archive === "string" ? obj(resources[path + "/media"]).archive as string : null,
         fps: num(telemetry.inference_fps),
         people: usable ? num(a.people_count) : null,
         density: usable ? num(a.density_per_m2) : null,
@@ -220,9 +221,7 @@ export async function loadBackend(
     warnings.add(
       "Географические секторы отсутствуют: geometry.geo_polygon не заполнен; экранные полигоны не проецируются на карту.",
     );
-  const densities = cameras
-    .map((c) => c.density)
-    .filter((v): v is number => v !== null);
+  if (Number(obj(batch.cache).age_ms) > 0) warnings.add("Срез из кеша, возраст " + String(obj(batch.cache).age_ms) + " мс");
   const services: Dashboard["services"] = [
     {
       name: "Backend",
@@ -248,9 +247,7 @@ export async function loadBackend(
       sectors,
       summary: {
         peopleToday: null,
-        averageDensity: densities.length
-          ? densities.reduce((a, b) => a + b, 0) / densities.length
-          : null,
+        averageDensity: num(obj(batch.metrics).mean_density_per_m2),
       },
       services,
       synthetic: obj(info).synthetic === true,

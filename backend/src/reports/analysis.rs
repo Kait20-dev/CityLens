@@ -15,7 +15,7 @@ type Tx<'a> = Transaction<'a, Sqlite>;
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub(super) struct Selection {
+pub(crate) struct Selection {
     pub interval_start: String,
     pub interval_end: String,
     pub district_id: Option<String>,
@@ -901,7 +901,7 @@ fn hourly(app: &App, cameras: &[RawCamera], buckets: &[Window]) -> (Vec<Value>, 
     (result, peaks)
 }
 
-pub(super) async fn summarize(app: &App, selection: &Selection) -> ApiResult<Value> {
+pub(crate) async fn summarize(app: &App, selection: &Selection) -> ApiResult<Value> {
     let window = Window {
         start: parse_time(&selection.interval_start)?,
         end: parse_time(&selection.interval_end)?,

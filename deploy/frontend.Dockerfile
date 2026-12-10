@@ -5,6 +5,8 @@ RUN npm ci
 COPY frontend/ ./
 ARG VITE_DATA_MODE=api
 ENV VITE_DATA_MODE=$VITE_DATA_MODE
+ARG VITE_OFFLINE_MAP=true
+ENV VITE_OFFLINE_MAP=$VITE_OFFLINE_MAP
 RUN npm run build
 
 FROM nginx:stable-alpine

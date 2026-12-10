@@ -3,23 +3,35 @@ import assert from 'node:assert/strict';
 import {buildSync} from 'esbuild';
 const result=buildSync({entryPoints:['src/dashboard/backend.ts'],bundle:true,format:'esm',platform:'node',write:false,define:{'import.meta.env':'{}'}});
 const {loadBackend}=await import('data:text/javascript;base64,'+Buffer.from(result.outputFiles[0].text).toString('base64'));
-const originalFetch=globalThis.fetch;
 const q={date:new Date().toISOString().slice(0,10),minutes:15};
-function fixture({polygon=true,missing=false}={}){return async input=>{const url=new URL(input,'http://localhost');const p=url.pathname;let body;
- if(p==='/api/v1/cameras')body=[{id:'camera-1',name:'Камера 1',status:'online',location:{latitude:55.75,longitude:37.62}}];
- else if(p==='/health')body={status:'ok'};
- else if(p==='/api/v1/info')body={synthetic:true};
- else if(p==='/api/v1/workers')body=[{worker_id:'worker-1',execution_provider:'CPU',status:'online'}];
- else if(p.endsWith('/telemetry'))body={inference_fps:12,active_objects:{person:99}};
- else if(p.endsWith('/visibility'))body={status:'healthy',coverage:.98};
- else if(p.endsWith('/zones'))body=[{id:'zone-1',name:'Зона',enabled:true,type:'polygon',points:[{x:0,y:0},{x:1,y:0},{x:1,y:1}]}];
- else if(p.endsWith('/geometry'))body={polygon:[{x:0,y:0},{x:1,y:0},{x:1,y:1}],geo_polygon:polygon?[{latitude:55.75,longitude:37.62},{latitude:55.76,longitude:37.62},{latitude:55.76,longitude:37.63}]:undefined,length_m:20,width_m:3,area_m2:60,confidence:.88,data_quality:'valid'};
- else if(p.endsWith('/analytics'))body={people_count:missing?null:8,density_per_m2:missing?null:.1,mean_density_per_m2:.12,flow_per_min:2.5,crossings:41,occupancy_score:missing?null:9,data_quality:missing?'unavailable':'valid',interval_end:new Date().toISOString()};
- else if(p.endsWith('/stats'))body=[{counts:{person:41},observed_duration_sec:60}];
- else throw new Error('Unexpected route '+p);
- return new Response(JSON.stringify(body),{status:200,headers:{'Content-Type':'application/json'}});};}
-test('maps actual backend fields, closes geographic polygon, preserves server score',async()=>{globalThis.fetch=fixture();try{const {data}=await loadBackend(q,new AbortController().signal);assert.equal(data.cameras[0].people,8);assert.equal(data.cameras[0].fps,12);assert.equal(data.cameras[0].crossings,41);assert.equal(data.cameras[0].entries,null);assert.equal(data.cameras[0].zone.area,60);assert.equal(data.sectors[0].congestion,9);assert.deepEqual(data.sectors[0].coordinates[0][0],data.sectors[0].coordinates[0].at(-1));assert.equal(data.cameras[0].history.length,12);assert.equal(data.summary.peopleToday,null);assert.equal(data.synthetic,true);}finally{globalThis.fetch=originalFetch;}});
-test('does not fabricate geographic sectors from image polygons',async()=>{globalThis.fetch=fixture({polygon:false});try{const {data,warning}=await loadBackend(q,new AbortController().signal);assert.equal(data.sectors.length,0);assert.match(warning,/geo_polygon/);}finally{globalThis.fetch=originalFetch;}});
-test('missing occupancy remains null rather than telemetry count or zero',async()=>{globalThis.fetch=fixture({missing:true});try{const {data}=await loadBackend(q,new AbortController().signal);assert.equal(data.cameras[0].people,null);assert.equal(data.cameras[0].density,null);assert.equal(data.sectors[0].congestion,null);}finally{globalThis.fetch=originalFetch;}});
-test('required API failure rejects without demo fallback',async()=>{globalThis.fetch=async()=>new Response('{}',{status:503});try{await assert.rejects(loadBackend(q,new AbortController().signal),/HTTP 503/);}finally{globalThis.fetch=originalFetch;}});
-test('optional endpoint failure preserves cameras and exposes warning',async()=>{const f=fixture();globalThis.fetch=input=>String(input).endsWith('/geometry')?Promise.resolve(new Response('{}',{status:404})):f(input);try{const {data,warning}=await loadBackend(q,new AbortController().signal);assert.equal(data.cameras.length,1);assert.equal(data.cameras[0].zone.area,null);assert.match(warning,/geometry.*недоступен/);}finally{globalThis.fetch=originalFetch;}});
+const originalFetch=globalThis.fetch;
+function fixture(people=8) {
+ const p='/api/v1/cameras/camera-1';
+ const resources={
+  '/api/v1/cameras':[{id:'camera-1',name:'Camera',status:'online',location:null}],
+  '/health':{status:'ok'},'/api/v1/info':{synthetic:false},'/api/v1/workers':[],
+  [p+'/zones']:[{id:'roi',name:'ROI',type:'polygon',enabled:true,points:[]}],
+  [p+'/telemetry']:{inference_fps:12,active_objects:{person:99}},
+  [p+'/visibility']:{status:'healthy'},[p+'/media']:{archive:'/media/camera-1/processed.mp4'},
+  [p+'/zones/roi/geometry']:{area_m2:20,polygon:[],version:1},
+  [p+'/zones/roi/analytics']:{people_count:people,density_per_m2:people===null?null:0.4,
+   flow_per_min:2,occupancy_score:3,data_quality:people===null?'unavailable':'valid'},
+ };
+ return async input => {
+  if(String(input).includes('/dashboard?')) return new Response(JSON.stringify({resources,metrics:{mean_density_per_m2:.4},cache:{age_ms:0}}));
+  return new Response('{}');
+ };
+}
+test('consumes aggregate API and uses weighted server density',async()=>{globalThis.fetch=fixture();try{
+ const {data}=await loadBackend(q,new AbortController().signal);
+ assert.equal(data.cameras[0].people,8);assert.equal(data.summary.averageDensity,.4);
+ assert.equal(data.cameras[0].streamUrl,'/media/camera-1/processed.mp4');
+ assert.equal(data.sectors.length,0);assert.equal(data.synthetic,false);
+}finally{globalThis.fetch=originalFetch;}});
+test('unknown occupancy remains null',async()=>{globalThis.fetch=fixture(null);try{
+ const {data}=await loadBackend(q,new AbortController().signal);
+ assert.equal(data.cameras[0].people,null);assert.equal(data.cameras[0].density,null);
+}finally{globalThis.fetch=originalFetch;}});
+test('dashboard API failure rejects without demo fallback',async()=>{globalThis.fetch=async()=>new Response('{}',{status:503});try{
+ await assert.rejects(loadBackend(q,new AbortController().signal),/HTTP 503/);
+}finally{globalThis.fetch=originalFetch;}});

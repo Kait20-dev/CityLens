@@ -46,6 +46,7 @@ export function ReportsPanel() {
     <h2>Аналитический отчёт Backend</h2>
     <label>Пароль оператора <input type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} /></label>
     <button onClick={() => void login()}>Войти</button>
+    <button onClick={() => { void fetch("/api/v1/operator/session", {method:"DELETE",credentials:"same-origin"}).then(r => setStatus(r.ok ? "Выход выполнен" : "Ошибка выхода")); }}>Выйти</button>
     <label>Начало UTC <input type="datetime-local" value={start} onChange={e => setStart(e.target.value)} /></label>
     <label>Конец UTC <input type="datetime-local" value={end} onChange={e => setEnd(e.target.value)} /></label>
     <button onClick={() => void generate()}>Сформировать</button>

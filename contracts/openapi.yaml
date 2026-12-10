@@ -787,6 +787,152 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /api/v1/dashboard:
+    get:
+      summary: Пакетный Dashboard, кеш 5 секунд, максимум 64 камеры и 2 МБ
+      responses:
+        '200':
+          description: Успех
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - timestamp
+                - resources
+                - synthetic
+                - metrics
+                - cache
+                properties:
+                  timestamp:
+                    type: string
+                    format: date-time
+                  resources:
+                    type: object
+                  synthetic:
+                    type: boolean
+                  metrics:
+                    $ref: '#/components/schemas/ReportMetrics'
+                  cache:
+                    type: object
+                    properties:
+                      hit:
+                        type: boolean
+                      age_ms:
+                        type: integer
+                      ttl_ms:
+                        type: integer
+        '401':
+          description: Ошибка доступа или запроса
+        '403':
+          description: Ошибка доступа или запроса
+        '429':
+          description: Ошибка доступа или запроса
+      parameters:
+      - name: interval_start
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date-time
+      - name: interval_end
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date-time
+  /api/v1/cameras/{id}/media:
+    get:
+      summary: Ссылки на опубликованные обработанные материалы. Получение файлов требует
+        сессии.
+      responses:
+        '200':
+          description: Успех
+        '401':
+          description: Ошибка доступа или запроса
+        '403':
+          description: Ошибка доступа или запроса
+        '429':
+          description: Ошибка доступа или запроса
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+  /api/v1/operator/session:
+    post:
+      summary: Вход оператора, same-origin, 5 попыток/мин на процесс
+      responses:
+        '401':
+          description: Ошибка доступа или запроса
+        '403':
+          description: Ошибка доступа или запроса
+        '429':
+          description: Ошибка доступа или запроса
+        '204':
+          description: Сессия изменена; HttpOnly SameSite=Strict cookie, Secure при
+            HTTPS
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - password
+              properties:
+                password:
+                  type: string
+    delete:
+      summary: Logout отзывает текущую сессию, требует Origin
+      responses:
+        '401':
+          description: Ошибка доступа или запроса
+        '403':
+          description: Ошибка доступа или запроса
+        '429':
+          description: Ошибка доступа или запроса
+        '204':
+          description: Сессия изменена; HttpOnly SameSite=Strict cookie, Secure при
+            HTTPS
+  /api/v1/operator/media-access:
+    get:
+      summary: Проверка сессии для auth_request Nginx
+      responses:
+        '401':
+          description: Ошибка доступа или запроса
+        '403':
+          description: Ошибка доступа или запроса
+        '429':
+          description: Ошибка доступа или запроса
+        '204':
+          description: Разрешено
+  /media/{camera}/{file}:
+    get:
+      summary: 'Nginx: обработанное MP4, JPG, HLS и TS. Сессия обязательна, поддерживаются
+        Range.'
+      responses:
+        '200':
+          description: Успех
+        '401':
+          description: Ошибка доступа или запроса
+        '403':
+          description: Ошибка доступа или запроса
+        '429':
+          description: Ошибка доступа или запроса
+      parameters:
+      - name: camera
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9_-]+$
+      - name: file
+        in: path
+        required: true
+        schema:
+          type: string
 components:
   schemas:
     Camera:
@@ -1208,8 +1354,8 @@ components:
       - interval_start
       - interval_end
       additionalProperties: false
-      description: Период от минуты до семи суток. Для zone_id укажите ровно одну камеру.
-        Без camera_ids выбираются включённые камеры.
+      description: Период от минуты до семи суток. Для zone_id укажите ровно одну
+        камеру. Без camera_ids выбираются включённые камеры.
     ReportMetrics:
       type: object
       properties:

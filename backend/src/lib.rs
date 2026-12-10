@@ -60,7 +60,8 @@ pub(crate) struct App {
     mock: bool,
     token: Arc<str>,
     mock_clock: Option<i64>,
-    operator_session: Arc<str>,
+    dashboard: Arc<std::sync::Mutex<integration::DashboardCache>>,
+    operator: Arc<std::sync::Mutex<integration::Operator>>,
 }
 
 impl App {
@@ -183,7 +184,8 @@ pub async fn router_with_reports(
         mock,
         token: token.into(),
         mock_clock: mock.then(now),
-        operator_session: uuid::Uuid::new_v4().to_string().into(),
+        dashboard: Arc::new(std::sync::Mutex::new(integration::DashboardCache::default())),
+        operator: Arc::new(std::sync::Mutex::new(integration::Operator::default())),
     };
     if mock {
         mock::seed(&state)
@@ -246,7 +248,14 @@ pub async fn router_with_reports(
             get(ingest::latest_telemetry),
         )
         .route("/api/v1/workers", get(ingest::workers))
-        .route("/api/v1/operator/session", post(integration::login))
+        .route(
+            "/api/v1/operator/session",
+            post(integration::login).delete(integration::logout),
+        )
+        .route(
+            "/api/v1/operator/media-access",
+            get(integration::media_authorize),
+        )
         .route("/api/v1/dashboard", get(integration::dashboard))
         .route("/api/v1/cameras/{id}/media", get(integration::media))
         .merge(reports::routes(state.clone()))
@@ -256,6 +265,10 @@ pub async fn router_with_reports(
         app = app.route("/mock/telemetry", get(mock::legacy_telemetry));
     }
     Ok(app
+        .layer(middleware::from_fn_with_state(
+            state.clone(),
+            invalidate_dashboard,
+        ))
         .layer(DefaultBodyLimit::max(256 * 1024))
         .with_state(state))
 }
@@ -333,4 +346,19 @@ pub(crate) fn decode(payload: &str) -> ApiResult<Value> {
 
 pub(crate) fn worker_online(last_seen: i64, current: i64, settings: Settings) -> bool {
     current - last_seen < settings.offline_secs as i64 * 1000
+}
+
+async fn invalidate_dashboard(State(app): State<App>, request: Request, next: Next) -> Response {
+    let changes = !matches!(
+        *request.method(),
+        axum::http::Method::GET | axum::http::Method::HEAD
+    );
+    let response = next.run(request).await;
+    if changes && response.status().is_success() {
+        if let Ok(mut cache) = app.dashboard.lock() {
+            cache.generation = cache.generation.wrapping_add(1);
+            cache.entries.clear();
+        }
+    }
+    response
 }

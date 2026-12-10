@@ -1,3 +1,4 @@
+import { ProcessedVideo } from "./ProcessedVideo";
 import { ReportsPanel } from "./ReportsPanel";
 import { useTheme } from "./theme";
 import {
@@ -151,11 +152,7 @@ function Preview({
   return (
     <div className="camera-preview">
       {camera.streamUrl && !failed ? (
-        <video
-          src={camera.streamUrl}
-          controls
-          onError={() => setFailed(true)}
-        />
+        <ProcessedVideo src={camera.streamUrl} onError={() => setFailed(true)} />
       ) : camera.previewUrl && !failed ? (
         <img
           src={camera.previewUrl}

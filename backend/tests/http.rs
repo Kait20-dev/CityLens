@@ -911,3 +911,59 @@ async fn dashboard_batches_public_resources_and_media_does_not_expose_sources() 
     assert!(media["archive"].is_null());
     assert!(!result.to_string().contains("synthetic.mp4"));
 }
+
+#[tokio::test]
+async fn reports_do_not_apply_new_area_to_old_observations() {
+    let db = Database::new();
+    let app = router(&db.url(), false, TOKEN.into(), Settings::default())
+        .await
+        .unwrap();
+    write(
+        &app,
+        "/api/v1/workers",
+        worker("history-worker"),
+        StatusCode::NO_CONTENT,
+    )
+    .await;
+    setup_camera(&app, "history-camera", "history-worker").await;
+    let first = geometry("history-camera", "history-worker");
+    write(
+        &app,
+        "/api/v1/ingest/geometry",
+        first.clone(),
+        StatusCode::NO_CONTENT,
+    )
+    .await;
+    let mut second = first;
+    second["timestamp"] = json!("2026-01-01T10:01:00Z");
+    second["version"] = json!(2);
+    second["area_m2"] = json!(100);
+    write(
+        &app,
+        "/api/v1/ingest/geometry",
+        second,
+        StatusCode::NO_CONTENT,
+    )
+    .await;
+    write(
+        &app,
+        "/api/v1/ingest/occupancy",
+        occupancy("history-camera", "history-worker", 59, 59, 10),
+        StatusCode::NO_CONTENT,
+    )
+    .await;
+    let (status, result) = call(
+        &app,
+        Method::POST,
+        "/api/v1/analytics/summary",
+        report_request(),
+        false,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(result["metrics"]["mean_occupancy_people"], 10.0);
+    assert!(result["metrics"]["mean_density_per_m2"].is_null());
+    let path = format!("/api/v1/dashboard?interval_start={START}&interval_end={END}");
+    let dashboard = get(&app, &path).await;
+    assert_eq!(dashboard["metrics"], result["metrics"]);
+}
