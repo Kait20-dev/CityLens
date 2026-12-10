@@ -1,0 +1,20 @@
+scene,start_s,duration_s,view,sample_fps,person_candidate_tracklets,car_candidate_tracklets,singleton_ids,reappearance_gaps_same_id,foot_interpolation_residual_median_bbox_heights,model,scope
+2,60.0,60,full,3,14,6,4,10,0.010514137288769859,yolox_s,collection-only; IDs not verified unique objects; windows/views never pooled
+2,60.0,60,roi,3,6,2,2,0,0.01513425506462023,yolox_s,collection-only; IDs not verified unique objects; windows/views never pooled
+2,360.0,60,full,3,17,12,6,28,0.02012090872286631,yolox_s,collection-only; IDs not verified unique objects; windows/views never pooled
+2,600.0,60,full,3,18,17,3,25,0.02083939170049387,yolox_m,collection-only; IDs not verified unique objects; windows/views never pooled
+3,60.0,60,full,3,0,21,1,5,0.019324968646877834,yolox_m,collection-only; IDs not verified unique objects; windows/views never pooled
+4,60.0,60,full,3,11,42,1,9,0.028052417285385944,yolox_m,collection-only; IDs not verified unique objects; windows/views never pooled
+5,60.0,60,full,3,18,53,5,16,0.022421335182117894,yolox_s,collection-only; IDs not verified unique objects; windows/views never pooled
+5,360.0,60,full,3,14,44,2,20,0.022701755634513165,yolox_s,collection-only; IDs not verified unique objects; windows/views never pooled
+6,60.0,60,full,3,1,106,1,0,0.02114579239996725,yolox_s,collection-only; IDs not verified unique objects; windows/views never pooled
+6,60.0,60,roi,3,0,16,1,1,0.08782474030521815,yolox_s,collection-only; IDs not verified unique objects; windows/views never pooled
+6,360.0,60,full,3,2,125,0,4,0.04727680173877826,yolox_s,collection-only; IDs not verified unique objects; windows/views never pooled
+8,60.0,60,full,3,8,46,0,11,0.02399889223962371,yolox_s,collection-only; IDs not verified unique objects; windows/views never pooled
+8,60.0,60,roi,3,9,40,4,9,0.01964456668636588,yolox_s,collection-only; IDs not verified unique objects; windows/views never pooled
+8,360.0,60,full,3,7,58,3,7,0.02191999806209937,yolox_s,collection-only; IDs not verified unique objects; windows/views never pooled
+9,60.0,60,full,3,0,22,0,0,,yolox_s,collection-only; IDs not verified unique objects; windows/views never pooled
+9,360.0,60,full,3,2,29,0,2,0.04211643684769794,yolox_s,collection-only; IDs not verified unique objects; windows/views never pooled
+10,60.0,60,full,3,0,81,2,0,,yolox_s,collection-only; IDs not verified unique objects; windows/views never pooled
+10,60.0,60,roi,3,3,33,5,5,0.04374819600968424,yolox_s,collection-only; IDs not verified unique objects; windows/views never pooled
+10,360.0,60,full,3,4,84,2,1,0.025351785320317184,yolox_s,collection-only; IDs not verified unique objects; windows/views never pooled
