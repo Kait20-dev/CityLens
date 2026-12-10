@@ -54,12 +54,6 @@ export function LineChart({
           }
         }}
       >
-        <defs>
-          <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#168eff" stopOpacity=".6" />
-            <stop offset="1" stopColor="#168eff" stopOpacity="0" />
-          </linearGradient>
-        </defs>
         {[0, 1, 2, 3, 4].map((i) => (
           <g key={i}>
             <line
@@ -67,7 +61,7 @@ export function LineChart({
               x2="740"
               y1={25 + i * 40}
               y2={25 + i * 40}
-              stroke="#28364b"
+              stroke="#353535"
             />
             <text x="3" y={29 + i * 40}>
               {display((max * (4 - i)) / 4, field === "density" ? 2 : 0)}
@@ -92,23 +86,27 @@ export function LineChart({
             </text>
           ))}
         {!samples.some((s) => s[field] === null) && (
-          <path d={path + `L740,185 L45,185 Z`} fill={"url(#" + id + ")"} />
+          <path
+            d={path + `L740,185 L45,185 Z`}
+            fill="currentColor"
+            fillOpacity=".10"
+          />
         )}
-        <path d={path} fill="none" stroke="#21b5ff" strokeWidth="2.5" />
+        <path d={path} fill="none" stroke="currentColor" strokeWidth="2.5" />
         <line
           x1={x(point.i)}
           x2={x(point.i)}
           y1="20"
           y2="185"
-          stroke="#8394b1"
+          stroke="#929292"
           strokeDasharray="4 4"
         />
         <circle
           cx={x(point.i)}
           cy={y(point.v!)}
           r="5"
-          fill="#168cff"
-          stroke="#a9e3ff"
+          fill="currentColor"
+          stroke="#d9d9d9"
           strokeWidth="2"
         />
         {valid.map((p) => (
@@ -155,12 +153,28 @@ export function FlowDonut({
     p = total ? entries / total : 0;
   return (
     <div className="donut-row">
-      <div
-        className="donut"
-        style={{
-          background: `conic-gradient(#159eff 0 ${p * 100}%, #8d43e6 ${p * 100}% 100%)`,
-        }}
-      >
+      <div className="donut">
+        <svg className="donut-rings" viewBox="0 0 100 100" aria-hidden="true">
+          <circle
+            cx="50"
+            cy="50"
+            r="42"
+            fill="none"
+            stroke="var(--donut-exit)"
+            strokeWidth="14"
+          />
+          <circle
+            cx="50"
+            cy="50"
+            r="42"
+            fill="none"
+            stroke="var(--donut-entry)"
+            strokeWidth="14"
+            pathLength="100"
+            strokeDasharray={`${p * 100} 100`}
+            transform="rotate(-90 50 50)"
+          />
+        </svg>
         <div>
           <strong>{total}</strong>
           <small>пересечений</small>

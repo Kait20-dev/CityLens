@@ -194,8 +194,8 @@ function Preview({
               points={camera.zone.points
                 .map((p) => `${p.x * 100},${p.y * 100}`)
                 .join(" ")}
-              fill="#a357ea44"
-              stroke="#c58cf4"
+              fill="#72727244"
+              stroke="#a0a0a0"
               strokeWidth=".4"
             />
             {camera.zone.points.map((p, i) => (
@@ -204,7 +204,7 @@ function Preview({
                 cx={p.x * 100}
                 cy={p.y * 100}
                 r=".65"
-                fill="#ebcfff"
+                fill="#d8d8d8"
               />
             ))}
           </svg>
@@ -356,7 +356,7 @@ export default function DashboardApp() {
                 <path
                   d="M10 0H0V10"
                   fill="none"
-                  stroke="#243044"
+                  stroke="#2f2f2f"
                   strokeWidth=".5"
                 />
               </pattern>
@@ -366,8 +366,8 @@ export default function DashboardApp() {
               points={geometry.points
                 .map((p) => `${p.x * 190 + 20},${p.y * 85}`)
                 .join(" ")}
-              fill="#8749c43d"
-              stroke="#ba83e3"
+              fill="#5f5f5f3d"
+              stroke="#969696"
               strokeWidth="1.5"
             />
           </svg>
@@ -449,7 +449,11 @@ export default function DashboardApp() {
               onCamera={openCamera}
               mini
             />
-            <div className="spectrum" />
+            <div className="spectrum" aria-hidden="true">
+              {[0, 1, 2, 3, 4].map((level) => (
+                <i key={level} />
+              ))}
+            </div>
             <div className="legend-values">
               <span>Низкая</span>
               <span>Высокая</span>
