@@ -1,0 +1,371 @@
+{
+  "note": "SYNTHETIC scenes only",
+  "summary": {
+    "baseline": {
+      "runs": 3,
+      "measured": 3,
+      "statuses": [
+        "valid"
+      ],
+      "methods": [
+        "joint_people_lines"
+      ],
+      "median_abs_rel_error_length_m": 0.005461246606092707,
+      "max_abs_rel_error_length_m": 0.007748613472148058,
+      "truth_in_range_length_m": 1.0,
+      "median_abs_rel_error_width_m": 0.020368005060683703,
+      "max_abs_rel_error_width_m": 0.027088565086434202,
+      "truth_in_range_width_m": 1.0,
+      "median_abs_rel_error_area_m2": 0.025220125144942762,
+      "max_abs_rel_error_area_m2": 0.03240187435838482,
+      "truth_in_range_area_m2": 1.0
+    },
+    "height_3.5m": {
+      "runs": 3,
+      "measured": 3,
+      "statuses": [
+        "valid"
+      ],
+      "methods": [
+        "joint_people_lines"
+      ],
+      "median_abs_rel_error_length_m": 0.007635838260781624,
+      "max_abs_rel_error_length_m": 0.012838034428659606,
+      "truth_in_range_length_m": 1.0,
+      "median_abs_rel_error_width_m": 0.01294462749263292,
+      "max_abs_rel_error_width_m": 0.020424014251610334,
+      "truth_in_range_width_m": 1.0,
+      "median_abs_rel_error_area_m2": 0.018232742422870873,
+      "max_abs_rel_error_area_m2": 0.03299984448213644,
+      "truth_in_range_area_m2": 1.0
+    },
+    "height_10m": {
+      "runs": 3,
+      "measured": 3,
+      "statuses": [
+        "valid"
+      ],
+      "methods": [
+        "joint_people_lines"
+      ],
+      "median_abs_rel_error_length_m": 0.014385133977247055,
+      "max_abs_rel_error_length_m": 0.01966002090158203,
+      "truth_in_range_length_m": 1.0,
+      "median_abs_rel_error_width_m": 0.016479537592459237,
+      "max_abs_rel_error_width_m": 0.02238999969425226,
+      "truth_in_range_width_m": 1.0,
+      "median_abs_rel_error_area_m2": 0.030627611213555617,
+      "max_abs_rel_error_area_m2": 0.041609832733858876,
+      "truth_in_range_area_m2": 1.0
+    },
+    "height_15m": {
+      "runs": 3,
+      "measured": 3,
+      "statuses": [
+        "valid"
+      ],
+      "methods": [
+        "joint_people_lines"
+      ],
+      "median_abs_rel_error_length_m": 0.01970832918515386,
+      "max_abs_rel_error_length_m": 0.02795463334436976,
+      "truth_in_range_length_m": 1.0,
+      "median_abs_rel_error_width_m": 0.021133043682211583,
+      "max_abs_rel_error_width_m": 0.029307131600901926,
+      "truth_in_range_width_m": 1.0,
+      "median_abs_rel_error_area_m2": 0.04042487588579213,
+      "max_abs_rel_error_area_m2": 0.05644249482699337,
+      "truth_in_range_area_m2": 1.0
+    },
+    "tilt_8deg": {
+      "runs": 3,
+      "measured": 3,
+      "statuses": [
+        "valid"
+      ],
+      "methods": [
+        "joint_people_lines"
+      ],
+      "median_abs_rel_error_length_m": 0.007701393073276885,
+      "max_abs_rel_error_length_m": 0.014459132931164187,
+      "truth_in_range_length_m": 1.0,
+      "median_abs_rel_error_width_m": 0.005338147234064228,
+      "max_abs_rel_error_width_m": 0.012283863782038829,
+      "truth_in_range_width_m": 1.0,
+      "median_abs_rel_error_area_m2": 0.0129984291372085,
+      "max_abs_rel_error_area_m2": 0.02656538269387032,
+      "truth_in_range_area_m2": 1.0
+    },
+    "tilt_15deg": {
+      "runs": 3,
+      "measured": 3,
+      "statuses": [
+        "valid"
+      ],
+      "methods": [
+        "joint_people_lines"
+      ],
+      "median_abs_rel_error_length_m": 0.012783654249931664,
+      "max_abs_rel_error_length_m": 0.019483603801709437,
+      "truth_in_range_length_m": 1.0,
+      "median_abs_rel_error_width_m": 0.013282732776080164,
+      "max_abs_rel_error_width_m": 0.01985353828694758,
+      "truth_in_range_width_m": 1.0,
+      "median_abs_rel_error_area_m2": 0.025896585162708208,
+      "max_abs_rel_error_area_m2": 0.03895032361461204,
+      "truth_in_range_area_m2": 1.0
+    },
+    "tilt_45deg": {
+      "runs": 3,
+      "measured": 3,
+      "statuses": [
+        "valid"
+      ],
+      "methods": [
+        "joint_people_lines"
+      ],
+      "median_abs_rel_error_length_m": 0.01747798912774301,
+      "max_abs_rel_error_length_m": 0.02244648803161331,
+      "truth_in_range_length_m": 1.0,
+      "median_abs_rel_error_width_m": 0.033916897797422796,
+      "max_abs_rel_error_width_m": 0.03867759562476414,
+      "truth_in_range_width_m": 1.0,
+      "median_abs_rel_error_area_m2": 0.05547957815669036,
+      "max_abs_rel_error_area_m2": 0.05560207058855682,
+      "truth_in_range_area_m2": 1.0
+    },
+    "wide_lens": {
+      "runs": 3,
+      "measured": 3,
+      "statuses": [
+        "valid"
+      ],
+      "methods": [
+        "joint_people_lines"
+      ],
+      "median_abs_rel_error_length_m": 0.008220049922769035,
+      "max_abs_rel_error_length_m": 0.008882712450385188,
+      "truth_in_range_length_m": 1.0,
+      "median_abs_rel_error_width_m": 0.01810848586242597,
+      "max_abs_rel_error_width_m": 0.023168289561507294,
+      "truth_in_range_width_m": 1.0,
+      "median_abs_rel_error_area_m2": 0.02617968312738006,
+      "max_abs_rel_error_area_m2": 0.031845204757750434,
+      "truth_in_range_area_m2": 1.0
+    },
+    "tele_lens": {
+      "runs": 3,
+      "measured": 3,
+      "statuses": [
+        "valid"
+      ],
+      "methods": [
+        "joint_people_lines"
+      ],
+      "median_abs_rel_error_length_m": 0.007457028543969457,
+      "max_abs_rel_error_length_m": 0.01321057275214843,
+      "truth_in_range_length_m": 1.0,
+      "median_abs_rel_error_width_m": 0.007913206985385335,
+      "max_abs_rel_error_width_m": 0.014170827183342727,
+      "truth_in_range_width_m": 1.0,
+      "median_abs_rel_error_area_m2": 0.015311226518990417,
+      "max_abs_rel_error_area_m2": 0.027194195192027593,
+      "truth_in_range_area_m2": 1.0
+    },
+    "roll_4deg": {
+      "runs": 3,
+      "measured": 3,
+      "statuses": [
+        "valid"
+      ],
+      "methods": [
+        "joint_people_lines"
+      ],
+      "median_abs_rel_error_length_m": 0.011649400799175536,
+      "max_abs_rel_error_length_m": 0.013382266426182676,
+      "truth_in_range_length_m": 1.0,
+      "median_abs_rel_error_width_m": 0.024133181150772565,
+      "max_abs_rel_error_width_m": 0.030704944379804422,
+      "truth_in_range_width_m": 1.0,
+      "median_abs_rel_error_area_m2": 0.032379984910475335,
+      "max_abs_rel_error_area_m2": 0.04199665097538319,
+      "truth_in_range_area_m2": 1.0
+    },
+    "box_noise_5pct": {
+      "runs": 3,
+      "measured": 3,
+      "statuses": [
+        "degraded",
+        "valid"
+      ],
+      "methods": [
+        "joint_people_lines"
+      ],
+      "median_abs_rel_error_length_m": 0.03655570372414285,
+      "max_abs_rel_error_length_m": 0.11380660282682853,
+      "truth_in_range_length_m": 1.0,
+      "median_abs_rel_error_width_m": 0.02084060013745337,
+      "max_abs_rel_error_width_m": 0.022056522895050334,
+      "truth_in_range_width_m": 0.6666666666666666,
+      "median_abs_rel_error_area_m2": 0.013692889112956186,
+      "max_abs_rel_error_area_m2": 0.09315262706171046,
+      "truth_in_range_area_m2": 1.0
+    },
+    "short_population_1.62": {
+      "runs": 3,
+      "measured": 3,
+      "statuses": [
+        "valid"
+      ],
+      "methods": [
+        "joint_people_lines"
+      ],
+      "median_abs_rel_error_length_m": 0.0405273838706488,
+      "max_abs_rel_error_length_m": 0.045896820903271296,
+      "truth_in_range_length_m": 0.6666666666666666,
+      "median_abs_rel_error_width_m": 0.02413790509163327,
+      "max_abs_rel_error_width_m": 0.0269598403759026,
+      "truth_in_range_width_m": 1.0,
+      "median_abs_rel_error_area_m2": 0.06666300727278784,
+      "max_abs_rel_error_area_m2": 0.07114257910187538,
+      "truth_in_range_area_m2": 0.6666666666666666
+    },
+    "tall_population_1.78": {
+      "runs": 3,
+      "measured": 3,
+      "statuses": [
+        "valid"
+      ],
+      "methods": [
+        "joint_people_lines"
+      ],
+      "median_abs_rel_error_length_m": 0.046986492543828584,
+      "max_abs_rel_error_length_m": 0.05001010449547827,
+      "truth_in_range_length_m": 0.3333333333333333,
+      "median_abs_rel_error_width_m": 0.06132928744816801,
+      "max_abs_rel_error_width_m": 0.06714983728673174,
+      "truth_in_range_width_m": 0.0,
+      "median_abs_rel_error_area_m2": 0.1056642149166741,
+      "max_abs_rel_error_area_m2": 0.11098119450156807,
+      "truth_in_range_area_m2": 0.0
+    },
+    "few_people_12": {
+      "runs": 3,
+      "measured": 3,
+      "statuses": [
+        "valid"
+      ],
+      "methods": [
+        "joint_people_lines"
+      ],
+      "median_abs_rel_error_length_m": 0.011714441468884784,
+      "max_abs_rel_error_length_m": 0.025390759677628272,
+      "truth_in_range_length_m": 1.0,
+      "median_abs_rel_error_width_m": 0.02353365527887674,
+      "max_abs_rel_error_width_m": 0.02953481716215134,
+      "truth_in_range_width_m": 1.0,
+      "median_abs_rel_error_area_m2": 0.0349724131204483,
+      "max_abs_rel_error_area_m2": 0.05417566539509289,
+      "truth_in_range_area_m2": 1.0
+    },
+    "very_few_people_5": {
+      "runs": 3,
+      "measured": 1,
+      "statuses": [
+        "unavailable",
+        "valid"
+      ],
+      "methods": [
+        "None",
+        "lines_vehicles"
+      ],
+      "median_abs_rel_error_length_m": 0.018487870774593018,
+      "max_abs_rel_error_length_m": 0.018487870774593018,
+      "truth_in_range_length_m": 1.0,
+      "median_abs_rel_error_width_m": 0.022432384417279905,
+      "max_abs_rel_error_width_m": 0.022432384417279905,
+      "truth_in_range_width_m": 1.0,
+      "median_abs_rel_error_area_m2": 0.040505528167600335,
+      "max_abs_rel_error_area_m2": 0.040505528167600335,
+      "truth_in_range_area_m2": 1.0
+    },
+    "occlusion_30pct": {
+      "runs": 3,
+      "measured": 3,
+      "statuses": [
+        "valid"
+      ],
+      "methods": [
+        "joint_people_lines"
+      ],
+      "median_abs_rel_error_length_m": 0.05320795057315797,
+      "max_abs_rel_error_length_m": 0.07311649918813723,
+      "truth_in_range_length_m": 0.6666666666666666,
+      "median_abs_rel_error_width_m": 0.007019203293915255,
+      "max_abs_rel_error_width_m": 0.010767712445730715,
+      "truth_in_range_width_m": 1.0,
+      "median_abs_rel_error_area_m2": 0.045815269857316876,
+      "max_abs_rel_error_area_m2": 0.07047583848047334,
+      "truth_in_range_area_m2": 1.0
+    },
+    "wrong_lines_40": {
+      "runs": 3,
+      "measured": 3,
+      "statuses": [
+        "valid"
+      ],
+      "methods": [
+        "joint_people_lines"
+      ],
+      "median_abs_rel_error_length_m": 0.005775313342662236,
+      "max_abs_rel_error_length_m": 0.010767231589139392,
+      "truth_in_range_length_m": 1.0,
+      "median_abs_rel_error_width_m": 0.02019002304568218,
+      "max_abs_rel_error_width_m": 0.028025057036307977,
+      "truth_in_range_width_m": 1.0,
+      "median_abs_rel_error_area_m2": 0.02302950781200286,
+      "max_abs_rel_error_area_m2": 0.038490536346038606,
+      "truth_in_range_area_m2": 1.0
+    },
+    "no_structural_lines": {
+      "runs": 3,
+      "measured": 1,
+      "statuses": [
+        "degraded",
+        "unavailable"
+      ],
+      "methods": [
+        "None",
+        "people"
+      ],
+      "median_abs_rel_error_length_m": 0.0005897268040527814,
+      "max_abs_rel_error_length_m": 0.0005897268040527814,
+      "truth_in_range_length_m": 1.0,
+      "median_abs_rel_error_width_m": 0.06409057164785958,
+      "max_abs_rel_error_width_m": 0.06409057164785958,
+      "truth_in_range_width_m": 1.0,
+      "median_abs_rel_error_area_m2": 0.06464250252392456,
+      "max_abs_rel_error_area_m2": 0.06464250252392456,
+      "truth_in_range_area_m2": 1.0
+    },
+    "vehicles_only": {
+      "runs": 3,
+      "measured": 3,
+      "statuses": [
+        "valid"
+      ],
+      "methods": [
+        "lines_vehicles"
+      ],
+      "median_abs_rel_error_length_m": 0.018549527918210185,
+      "max_abs_rel_error_length_m": 0.02727190983040706,
+      "truth_in_range_length_m": 1.0,
+      "median_abs_rel_error_width_m": 0.018480171080518915,
+      "max_abs_rel_error_width_m": 0.027629601521734215,
+      "truth_in_range_width_m": 1.0,
+      "median_abs_rel_error_area_m2": 0.037372497448120434,
+      "max_abs_rel_error_area_m2": 0.05414799935079051,
+      "truth_in_range_area_m2": 1.0
+    }
+  }
+}
