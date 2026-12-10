@@ -1,0 +1,24 @@
+﻿[package]
+name = "citylens-coverage"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Geospatial coverage engine for static city cameras (synthetic demo district included)"
+license = "MIT OR Apache-2.0"
+
+[workspace]
+
+[dependencies]
+geo = "0.34"
+rstar = "0.14"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+
+# Геометрические зависимости без оптимизации слишком медленны для тестов
+# на демонстрационном районе; собственный код остаётся отлаживаемым.
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 2

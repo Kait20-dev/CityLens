@@ -1,0 +1,3 @@
+/target
+# Данные стенда генерируются командой `citylens-coverage export` (≈ 8 МБ).
+/demo/data/
