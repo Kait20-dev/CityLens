@@ -1,4 +1,4 @@
-"""Calibration cascade: candidate methods, cross-checks, selection and abstention.
+﻿"""Calibration cascade: candidate methods, cross-checks, selection and abstention.
 
 Candidates (all fully automatic, no reference dimensions are read):
 
@@ -15,16 +15,17 @@ joint solutions disagree beyond their ranges.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from itertools import combinations
 import math
 
 import numpy as np
 
 from .camera import Camera
-from .lines import find_families
+from .lines import find_families, segment_vp_error
 from .measure import Region, measure
 from .observations import Observations, filter_people, filter_vehicles, straight_trajectories
 from .priors import Priors
-from .solver import Problem, family_residuals, multistart
+from .solver import LINE_SIGMA_PX, Problem, family_residuals, multistart
 
 FAMILY_OUTLIER_SIGMA = 1.5  # median endpoint residual of a family, in units of LINE_SIGMA_PX
 from .uncertainty import (KEYS, alternative_minima, bootstrap_cameras, measured_distribution,
@@ -53,27 +54,62 @@ def _people_problem(size, people, families, priors, use_lines: bool) -> Problem:
 
 def consistent_families(size, people, families, priors, use_people: bool,
                         threshold: float = FAMILY_OUTLIER_SIGMA) -> tuple[list, list[dict]]:
-    """Drop line families that the rest of the evidence cannot explain.
+    """Select the subset of line families that the rest of the evidence supports.
 
     A family whose vanishing point is a RANSAC artefact (e.g. unrelated segments that
     happen to intersect) biases the horizon for every segment in it, which a per-segment
-    robust loss cannot fix. Families are removed one at a time, worst first.
+    robust loss cannot fix. Greedy worst-first removal can drop the *true* family when a
+    spurious one dominates the fit, so all subsets (at most 2^4 - 1) are solved and
+    scored by consensus, RANSAC-style: the number of segments of ALL families and of
+    pedestrian boxes that the subset's camera explains within 2 sigma. Only subsets whose
+    own families are internally consistent are eligible.
     """
-    dropped: list[dict] = []
-    current = list(families)
-    while current:
-        problem = Problem(size, people, current, priors, use_people=use_people)
-        solutions = multistart(problem)
-        if not solutions:
-            break
-        medians = family_residuals(problem, solutions[0])
-        worst = int(np.argmax(medians))
-        if medians[worst] <= threshold:
-            break
-        dropped.append({"role": current[worst].role, "segments": int(len(current[worst].segments)),
-                        "median_residual_sigma": medians[worst]})
-        current.pop(worst)
-    return current, dropped
+    if not families:
+        return [], []
+    all_families = list(families)
+    best_key, best_subset = None, []
+    for size_k in range(len(all_families), 0, -1):
+        for subset in combinations(range(len(all_families)), size_k):
+            chosen = [all_families[i] for i in subset]
+            problem = Problem(size, people, chosen, priors, use_people=use_people)
+            solutions = multistart(problem)
+            if not solutions:
+                continue
+            if max(family_residuals(problem, solutions[0])) > threshold:
+                continue
+            score = _consensus(problem, solutions[0], all_families)
+            # ties are common (the inlier band is generous): prefer keeping more independent
+            # evidence, and only then a lower cost (cost always drops with fewer residuals)
+            key = (score, len(subset), -solutions[0].cost)
+            if best_key is None or key > best_key:
+                best_key, best_subset = key, list(subset)
+    kept = [all_families[i] for i in best_subset]
+    dropped = [{"role": f.role, "segments": int(len(f.segments)), "support_px": round(f.support_px, 1)}
+               for i, f in enumerate(all_families) if i not in best_subset]
+    return kept, dropped
+
+
+def _consensus(problem: Problem, solution, all_families) -> int:
+    """Inlier count (|residual| < 2 sigma) of every family segment and pedestrian box."""
+    cam = solution.camera
+    inliers = 0
+    for family in all_families:
+        if family.role == "vertical":
+            vp = cam.vertical_vp()
+        else:
+            vp = cam.horizontal_vp(_best_yaw(cam, family))
+        inliers += int(np.sum(segment_vp_error(family.segments, vp) < 2 * LINE_SIGMA_PX))
+    if problem.n_tracks:
+        _, _, heights = problem.unpack(solution.x)
+        inliers += int(np.sum(np.abs(problem._people_residuals(cam, heights)) < 2.0))
+    return inliers
+
+
+def _best_yaw(cam: Camera, family) -> float:
+    """Yaw of a horizontal family under a given camera: scan, then pick the best median."""
+    yaws = np.linspace(-math.pi / 2, math.pi / 2, 361)
+    errors = [np.median(segment_vp_error(family.segments, cam.horizontal_vp(y))) for y in yaws]
+    return float(yaws[int(np.argmin(errors))])
 
 
 def _estimate(cam: Camera, regions, axis_px) -> dict:
@@ -226,6 +262,11 @@ def calibrate(obs: Observations, regions: list[Region], axis_px: np.ndarray | No
         unit = line_solutions[0].camera if line_solutions else None
     if unit is not None:
         cars_scale = vehicle_scale(unit, cars, priors.vehicle, seed=settings.seed)
+        low_h, high_h = priors.height_range_m
+        if cars_scale["status"] == "ok" and not low_h <= cars_scale["camera_height_m"] <= high_h:
+            # a car-implied mount height outside the plausible CCTV range signals a wrong
+            # orientation (spurious line families) rather than an unusual camera
+            cars_scale = {**cars_scale, "status": "unavailable", "reason": "implausible_vehicle_scale"}
         if cars_scale["status"] == "ok":
             candidates.append(_candidate("lines_vehicles", lines_problem, regions, axis_px, settings,
                                          priors, scale_override=cars_scale))

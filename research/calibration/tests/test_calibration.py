@@ -80,6 +80,16 @@ def test_robust_to_wrong_lines_and_occlusion():
     assert report["dimensions"]["area_m2"] == pytest.approx(scene.truth["area_m2"], rel=0.2)
 
 
+def test_spurious_line_family_does_not_give_confident_wrong_answer():
+    """Regression: 40 random segments formed a fake vanishing-point family; greedy family
+    removal dropped the true family and returned a 'valid' area off by -61 %."""
+    scene, report = _run(SceneConfig(wrong_lines=40, seed=1))
+    if report["status"] == "unavailable":
+        return  # abstaining is acceptable; a confident wrong answer is not
+    low, high = report["ranges"]["area_m2"]
+    assert low <= scene.truth["area_m2"] <= high
+
+
 @pytest.mark.parametrize("available", [True, False])
 def test_geometry_contract_validates(available):
     config = SceneConfig(seed=0) if available else SceneConfig(people=3, vehicles=0, structural_lines=False)

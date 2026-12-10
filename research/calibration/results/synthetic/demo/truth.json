@@ -1,0 +1,23 @@
+{
+  "length_m": 11.606714062499998,
+  "width_m": 3.82,
+  "gross_width_m": 4.0,
+  "area_m2": 44.33764771874999,
+  "synthetic": true,
+  "camera": {
+    "focal_px": 2112.0,
+    "tilt_deg": 18.0,
+    "roll_deg": 0.0,
+    "height_m": 7.0,
+    "principal_point_px": [
+      959.5,
+      539.5
+    ],
+    "image_size_px": [
+      1920,
+      1080
+    ],
+    "horizontal_fov_deg": 48.88790956083307
+  },
+  "note": "SYNTHETIC scene - not a measurement"
+}

@@ -1,0 +1,35 @@
+{
+  "camera_id": "synthetic-camera",
+  "zone_id": "synthetic-zone",
+  "timestamp": "2026-12-10T11:00:40Z",
+  "space_type": "sidewalk",
+  "polygon": [
+    {
+      "x": 0.19307881566699045,
+      "y": 0.9792513305444692
+    },
+    {
+      "x": 0.8376217635368856,
+      "y": 0.612430078966769
+    },
+    {
+      "x": 0.6776826754059794,
+      "y": 0.5081525352949654
+    },
+    {
+      "x": 0.09525013983448374,
+      "y": 0.7625061478278891
+    }
+  ],
+  "length_m": 11.329128014961181,
+  "width_m": 3.719527736847396,
+  "area_m2": 42.13900588594299,
+  "method": "metric_calibration/joint_people_lines",
+  "version": 1,
+  "data_quality": "valid",
+  "confidence": 0.824859442986951,
+  "uncertainty": {
+    "relative_min": 0.1050843342078294,
+    "relative_max": 0.08610192387726046
+  }
+}
