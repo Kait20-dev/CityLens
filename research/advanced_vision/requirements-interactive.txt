@@ -9,3 +9,4 @@ openvino>=2025.4
 # https://download.pytorch.org/whl/cpu index, then these packages from PyPI.
 transformers==4.57.3
 safetensors>=0.7
+imageio-ffmpeg>=0.6,<1  # bundled FFmpeg: incremental H.264/yuv420p and final validation
