@@ -1,0 +1,2 @@
+video_id,timecode,total_pedestrians,zone_pedestrians,ambiguous_or_occluded,annotated_frame_path,notes
+scene_01,00:00:15,0,0,false,local/frames/scene_01_0015.jpg,

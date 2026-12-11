@@ -1,0 +1,182 @@
+[
+  {
+    "video_id": 1,
+    "duration_sec": 914.2,
+    "area_m2": 60.0,
+    "ref_15min": 40,
+    "crossings_in": 40,
+    "crossings_out": 65,
+    "crossings_total": 105,
+    "unique_person_tracks": 411,
+    "max_concurrent_people": 19,
+    "avg_visibility_coverage": 1.0,
+    "visibility_statuses": {
+      "HEALTHY": 1275,
+      "DEGRADED": 7868
+    },
+    "wall_sec": 193.6,
+    "demo_mp4": "/workspace/drivehack/results/all_10/video1_demo.mp4"
+  },
+  {
+    "video_id": 2,
+    "duration_sec": 914.2,
+    "area_m2": 90.75,
+    "ref_15min": 45,
+    "crossings_in": 40,
+    "crossings_out": 65,
+    "crossings_total": 105,
+    "unique_person_tracks": 411,
+    "max_concurrent_people": 19,
+    "avg_visibility_coverage": 1.0,
+    "visibility_statuses": {
+      "HEALTHY": 1275,
+      "DEGRADED": 7868
+    },
+    "wall_sec": 192.1,
+    "demo_mp4": "/workspace/drivehack/results/all_10/video2_demo.mp4"
+  },
+  {
+    "video_id": 3,
+    "duration_sec": 911.0,
+    "area_m2": 45.0,
+    "ref_15min": 4,
+    "crossings_in": 2,
+    "crossings_out": 2,
+    "crossings_total": 4,
+    "unique_person_tracks": 50,
+    "max_concurrent_people": 3,
+    "avg_visibility_coverage": 1.0,
+    "visibility_statuses": {
+      "HEALTHY": 8885,
+      "DEGRADED": 226
+    },
+    "wall_sec": 199.2,
+    "demo_mp4": "/workspace/drivehack/results/all_10/video3_demo.mp4"
+  },
+  {
+    "video_id": 4,
+    "duration_sec": 900.0,
+    "area_m2": 82.5,
+    "ref_15min": 55,
+    "crossings_in": 15,
+    "crossings_out": 28,
+    "crossings_total": 43,
+    "unique_person_tracks": 391,
+    "max_concurrent_people": 15,
+    "avg_visibility_coverage": 1.0,
+    "visibility_statuses": {
+      "HEALTHY": 4106,
+      "DEGRADED": 13894
+    },
+    "wall_sec": 445.6,
+    "demo_mp4": "/workspace/drivehack/results/all_10/video4_demo.mp4"
+  },
+  {
+    "video_id": 5,
+    "duration_sec": 900.0,
+    "area_m2": 30.0,
+    "ref_15min": 172,
+    "crossings_in": 27,
+    "crossings_out": 27,
+    "crossings_total": 54,
+    "unique_person_tracks": 425,
+    "max_concurrent_people": 19,
+    "avg_visibility_coverage": 0.996,
+    "visibility_statuses": {
+      "HEALTHY": 1955,
+      "DEGRADED": 7045
+    },
+    "wall_sec": 243.9,
+    "demo_mp4": "/workspace/drivehack/results/all_10/video5_demo.mp4"
+  },
+  {
+    "video_id": 6,
+    "duration_sec": 900.0,
+    "area_m2": 140.0,
+    "ref_15min": 21,
+    "crossings_in": 1,
+    "crossings_out": 2,
+    "crossings_total": 3,
+    "unique_person_tracks": 110,
+    "max_concurrent_people": 7,
+    "avg_visibility_coverage": 0.999,
+    "visibility_statuses": {
+      "HEALTHY": 3809,
+      "DEGRADED": 5191
+    },
+    "wall_sec": 259.0,
+    "demo_mp4": "/workspace/drivehack/results/all_10/video6_demo.mp4"
+  },
+  {
+    "video_id": 7,
+    "duration_sec": 900.0,
+    "area_m2": 65.13,
+    "ref_15min": 29,
+    "crossings_in": 24,
+    "crossings_out": 8,
+    "crossings_total": 32,
+    "unique_person_tracks": 113,
+    "max_concurrent_people": 7,
+    "avg_visibility_coverage": 1.0,
+    "visibility_statuses": {
+      "HEALTHY": 1749,
+      "DEGRADED": 7251
+    },
+    "wall_sec": 252.6,
+    "demo_mp4": "/workspace/drivehack/results/all_10/video7_demo.mp4"
+  },
+  {
+    "video_id": 8,
+    "duration_sec": 900.0,
+    "area_m2": 67.2,
+    "ref_15min": 14,
+    "crossings_in": 21,
+    "crossings_out": 41,
+    "crossings_total": 62,
+    "unique_person_tracks": 254,
+    "max_concurrent_people": 14,
+    "avg_visibility_coverage": 1.0,
+    "visibility_statuses": {
+      "HEALTHY": 3965,
+      "DEGRADED": 5035
+    },
+    "wall_sec": 308.9,
+    "demo_mp4": "/workspace/drivehack/results/all_10/video8_demo.mp4"
+  },
+  {
+    "video_id": 9,
+    "duration_sec": 900.0,
+    "area_m2": 60.0,
+    "ref_15min": 31,
+    "crossings_in": 26,
+    "crossings_out": 31,
+    "crossings_total": 57,
+    "unique_person_tracks": 427,
+    "max_concurrent_people": 18,
+    "avg_visibility_coverage": 0.998,
+    "visibility_statuses": {
+      "HEALTHY": 2656,
+      "DEGRADED": 15344
+    },
+    "wall_sec": 620.0,
+    "demo_mp4": "/workspace/drivehack/results/all_10/video9_demo.mp4"
+  },
+  {
+    "video_id": 10,
+    "duration_sec": 900.0,
+    "area_m2": 75.0,
+    "ref_15min": 24,
+    "crossings_in": 6,
+    "crossings_out": 8,
+    "crossings_total": 14,
+    "unique_person_tracks": 280,
+    "max_concurrent_people": 7,
+    "avg_visibility_coverage": 1.0,
+    "visibility_statuses": {
+      "HEALTHY": 10691,
+      "DEGRADED": 7309
+    },
+    "wall_sec": 573.4,
+    "demo_mp4": "/workspace/drivehack/results/all_10/video10_demo.mp4"
+  }
+]

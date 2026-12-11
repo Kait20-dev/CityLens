@@ -1,0 +1,50 @@
+{
+  "koroleva": {
+    "duration_sec": 306.3,
+    "resolution": "1232x660",
+    "unique_people": 41,
+    "max_concurrent_people": 7,
+    "unique_vehicles": 32,
+    "crossings_in": 21,
+    "crossings_out": 14,
+    "crossings_total": 35,
+    "flow_15min": 120,
+    "est_length_m": 14.5,
+    "est_width_m": 3.9,
+    "est_area_m2": 56.5,
+    "max_density_ped_m2": 0.124,
+    "id_retention_pct": 99.92
+  },
+  "aviapark": {
+    "duration_sec": 214.1,
+    "resolution": "970x626",
+    "unique_people": 103,
+    "max_concurrent_people": 16,
+    "unique_vehicles": 8,
+    "crossings_in": 23,
+    "crossings_out": 68,
+    "crossings_total": 91,
+    "flow_15min": 433,
+    "est_length_m": 11.7,
+    "est_width_m": 3.8,
+    "est_area_m2": 44.5,
+    "max_density_ped_m2": 0.36,
+    "id_retention_pct": 99.78
+  },
+  "sretenka": {
+    "duration_sec": 155.7,
+    "resolution": "1232x628",
+    "unique_people": 53,
+    "max_concurrent_people": 13,
+    "unique_vehicles": 52,
+    "crossings_in": 13,
+    "crossings_out": 20,
+    "crossings_total": 33,
+    "flow_15min": 306,
+    "est_length_m": 16.6,
+    "est_width_m": 4.3,
+    "est_area_m2": 71.4,
+    "max_density_ped_m2": 0.182,
+    "id_retention_pct": 99.81
+  }
+}

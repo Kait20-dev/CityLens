@@ -1,0 +1,19 @@
+{
+  "video": "Screencast From 2026-12-11 10-50-03.mp4",
+  "duration_sec": 149.8,
+  "frames_processed": 2997,
+  "wall_sec": 224.6,
+  "unique_people_tracked": 28,
+  "max_concurrent_people": 7,
+  "unique_vehicles_tracked": 55,
+  "max_concurrent_vehicles": 8,
+  "crossings_in": 0,
+  "crossings_out": 0,
+  "crossings_total": 0,
+  "projected_15min_flow": 0,
+  "est_length_m": 9.2,
+  "est_width_m": 2.5,
+  "est_area_m2": 23.0,
+  "id_retention_pct": 99.55,
+  "out_mp4": "/workspace/drivehack/results/screencast/screencast_10_50_03_contours.mp4"
+}

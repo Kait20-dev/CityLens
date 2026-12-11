@@ -1,0 +1,102 @@
+[
+  {
+    "video": 1,
+    "crosswalk_found": true,
+    "crosswalk_conf": 1.0,
+    "unique_ids": 10,
+    "id_switches": 0,
+    "id_retention_pct": 100.0,
+    "crossings_in": 2,
+    "crossings_out": 1
+  },
+  {
+    "video": 2,
+    "crosswalk_found": true,
+    "crosswalk_conf": 1.0,
+    "unique_ids": 9,
+    "id_switches": 0,
+    "id_retention_pct": 100.0,
+    "crossings_in": 1,
+    "crossings_out": 0
+  },
+  {
+    "video": 3,
+    "crosswalk_found": true,
+    "crosswalk_conf": 1.0,
+    "unique_ids": 0,
+    "id_switches": 0,
+    "id_retention_pct": 0.0,
+    "crossings_in": 0,
+    "crossings_out": 0
+  },
+  {
+    "video": 4,
+    "crosswalk_found": true,
+    "crosswalk_conf": 1.0,
+    "unique_ids": 15,
+    "id_switches": 1,
+    "id_retention_pct": 99.9,
+    "crossings_in": 3,
+    "crossings_out": 3
+  },
+  {
+    "video": 5,
+    "crosswalk_found": true,
+    "crosswalk_conf": 1.0,
+    "unique_ids": 9,
+    "id_switches": 0,
+    "id_retention_pct": 100.0,
+    "crossings_in": 2,
+    "crossings_out": 3
+  },
+  {
+    "video": 6,
+    "crosswalk_found": true,
+    "crosswalk_conf": 1.0,
+    "unique_ids": 4,
+    "id_switches": 2,
+    "id_retention_pct": 98.5,
+    "crossings_in": 1,
+    "crossings_out": 1
+  },
+  {
+    "video": 7,
+    "crosswalk_found": true,
+    "crosswalk_conf": 1.0,
+    "unique_ids": 9,
+    "id_switches": 1,
+    "id_retention_pct": 99.8,
+    "crossings_in": 1,
+    "crossings_out": 0
+  },
+  {
+    "video": 8,
+    "crosswalk_found": true,
+    "crosswalk_conf": 1.0,
+    "unique_ids": 6,
+    "id_switches": 0,
+    "id_retention_pct": 100.0,
+    "crossings_in": 2,
+    "crossings_out": 2
+  },
+  {
+    "video": 9,
+    "crosswalk_found": true,
+    "crosswalk_conf": 1.0,
+    "unique_ids": 26,
+    "id_switches": 23,
+    "id_retention_pct": 98.9,
+    "crossings_in": 1,
+    "crossings_out": 1
+  },
+  {
+    "video": 10,
+    "crosswalk_found": true,
+    "crosswalk_conf": 1.0,
+    "unique_ids": 2,
+    "id_switches": 0,
+    "id_retention_pct": 100.0,
+    "crossings_in": 1,
+    "crossings_out": 0
+  }
+]
