@@ -61,6 +61,8 @@ def attach_trt_cache(detector, model_path: Path, cache_dir: Path, max_batch: int
     }
     so = ort.SessionOptions()
     so.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
+    so.enable_profiling = True
+    so.profile_file_prefix = str(cache_dir / 'trt-execution')
     new = ort.InferenceSession(str(model_path), sess_options=so,
                                providers=[("TensorrtExecutionProvider", trt), "CUDAExecutionProvider",
                                           "CPUExecutionProvider"])
@@ -69,3 +71,36 @@ def attach_trt_cache(detector, model_path: Path, cache_dir: Path, max_batch: int
     new._needs_cuda_proof = False
     detector.session = new
     log.info("TensorRT FP16 engine cache: %s (profile up to batch %d)", cache_dir, max_batch)
+
+
+def executed_provider(detector, requested: str) -> str:
+    """Report actual warmup node execution, never merely a registered provider."""
+    import json
+    from collections import Counter
+
+    session = getattr(detector, 'session', None)
+    if session is None:
+        raise RuntimeError('Detector has no ONNX Runtime session')
+    if requested in {'cuda', 'cuda_shape'}:
+        proof = getattr(session, 'cuda_proof', None)
+        if not proof or not proof.get('CUDAExecutionProvider'):
+            raise RuntimeError('CUDA warmup has no verified GPU node execution')
+        return 'CUDA'
+    if requested != 'tensorrt':
+        return 'CPU'
+    profile = Path(session.end_profiling())
+    events = json.loads(profile.read_text(encoding='utf-8'))
+    nodes = [event['args'] for event in events if event.get('cat') == 'Node'
+             and event.get('args', {}).get('provider')]
+    counts = Counter(node['provider'] for node in nodes)
+    cpu = [node for node in nodes if node['provider'] == 'CPUExecutionProvider']
+    metadata = {'Shape', 'Gather', 'Unsqueeze', 'Squeeze', 'Concat', 'Reshape',
+                'Cast', 'Slice', 'Add', 'Mul', 'Sub', 'Div', 'ConstantOfShape',
+                'Equal', 'Where', 'Expand', 'Range', 'Size'}
+    if not (counts['TensorrtExecutionProvider'] or counts['CUDAExecutionProvider']) or any(
+        node.get('op_name') not in metadata or int(node.get('output_size', 1000000)) > 4096
+        for node in cpu
+    ):
+        raise RuntimeError(f'TensorRT warmup did not prove GPU compute: {dict(counts)}')
+    log.info('GPU execution proof: %s', dict(counts))
+    return 'TensorRT' if counts['TensorrtExecutionProvider'] else 'CUDA'

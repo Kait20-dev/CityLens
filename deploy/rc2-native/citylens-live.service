@@ -1,0 +1,25 @@
+[Unit]
+Description=CityLens RC2 LIVE worker
+After=network-online.target citylens-backend.service
+Wants=network-online.target
+Requires=citylens-backend.service
+
+[Service]
+Type=simple
+User=citylens
+Group=citylens
+WorkingDirectory=/opt/citylens/current
+EnvironmentFile=/etc/citylens/live.env
+Environment=PYTHONPATH=/opt/citylens/current/research/advanced_vision
+ExecStart=/opt/citylens/current/venv/bin/python workers/live_stream/run_live.py --config /etc/citylens/live.json
+Restart=on-failure
+RestartSec=10
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/citylens/live /var/lib/citylens/media
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

@@ -19,9 +19,11 @@ ROOT = HERE.parents[2]
 sys.path.insert(0, str(HERE.parent))
 
 from citylens_live import hls, payloads, rutube  # noqa: E402
-from citylens_live.backend import utc_iso  # noqa: E402
+from citylens_live.backend import BackendClient, utc_iso  # noqa: E402
+from citylens_live.gpu import executed_provider  # noqa: E402
 from citylens_live.capture import CaptureConfig, build_command as capture_cmd  # noqa: E402
 from citylens_live.visibility import LiveVisibility, signal_lost  # noqa: E402
+from citylens_live.worker import observed_increment  # noqa: E402
 
 SCHEMAS = ROOT / "contracts" / "schemas"
 SCENE = json.loads((HERE.parent / "configs" / "scene_rutube_live_01.json").read_text(encoding="utf-8"))
@@ -47,6 +49,53 @@ def assert_valid(name: str, doc: dict) -> None:
 
 VIS = {"status": "degraded", "coverage": 0.8, "issues": ["low_light"],
        "blind_zones": [[{"x": 0.1, "y": 0.1}, {"x": 0.2, "y": 0.1}, {"x": 0.2, "y": 0.2}]]}
+
+
+def test_events_survive_regular_queue_overflow_and_restart(tmp_path):
+    spool = tmp_path / 'events.sqlite3'
+    client = BackendClient('http://127.0.0.1:1', 'test', max_queue=1, event_spool=spool)
+    client.post('/ingest/telemetry', {'sequence': 1})
+    client.post('/ingest/events', {'event_id': 'event-1'})
+    client.post('/ingest/telemetry', {'sequence': 2})
+    assert client.stats.dropped == 1
+    assert client.pending() == 2
+    client.stop(flush_s=0)
+    restarted = BackendClient('http://127.0.0.1:1', 'test', max_queue=1, event_spool=spool)
+    assert restarted.pending() == 1
+    assert restarted._events.execute('SELECT id FROM events').fetchone()[0] == 'event-1'
+    restarted.stop(flush_s=0)
+
+
+def test_gpu_provider_requires_execution_proof():
+    class Session:
+        cuda_proof = None
+        def get_providers(self): return ['CUDAExecutionProvider', 'CPUExecutionProvider']
+    class Detector:
+        session = Session()
+    with pytest.raises(RuntimeError, match='verified GPU'):
+        executed_provider(Detector(), 'cuda')
+    Detector.session.cuda_proof = {'CUDAExecutionProvider': 2}
+    assert executed_provider(Detector(), 'cuda') == 'CUDA'
+
+
+def test_tensorrt_provider_rejects_cpu_compute(tmp_path):
+    profile = tmp_path / 'profile.json'
+    class Session:
+        def end_profiling(self): return str(profile)
+    class Detector:
+        session = Session()
+    profile.write_text(json.dumps([
+        {'cat': 'Node', 'args': {'provider': 'CUDAExecutionProvider', 'op_name': 'Conv', 'output_size': 4096}},
+        {'cat': 'Node', 'args': {'provider': 'CPUExecutionProvider', 'op_name': 'MatMul', 'output_size': 8192}},
+    ]))
+    with pytest.raises(RuntimeError, match='GPU compute'):
+        executed_provider(Detector(), 'tensorrt')
+
+
+def test_observation_duration_does_not_count_signal_gap():
+    assert observed_increment(None, 10.0, 10) == pytest.approx(0.1)
+    assert observed_increment(10.0, 10.1, 10) == pytest.approx(0.1)
+    assert observed_increment(10.1, 20.1, 10) == pytest.approx(0.1)
 
 
 # ---- Rutube ------------------------------------------------------------------------------

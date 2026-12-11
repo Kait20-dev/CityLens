@@ -1,0 +1,23 @@
+[Unit]
+Description=CityLens RC2 Backend
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=citylens
+Group=citylens
+WorkingDirectory=/opt/citylens/current
+EnvironmentFile=/etc/citylens/backend.env
+ExecStart=/opt/citylens/current/bin/citylens-backend
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/citylens/state /var/lib/citylens/media
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

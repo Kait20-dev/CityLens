@@ -3,7 +3,7 @@ numpy>=1.26
 opencv-python-headless>=4.9
 scipy>=1.11                      # Hungarian assignment in ByteTrackDt
 onnxruntime-gpu[cuda,cudnn]>=1.20  # CUDA 13 runtime and cuDNN from pip; the CPU-only onnxruntime must not be installed
-tensorrt-cu13>=10,<11            # TensorRT EP for live_trt.json (ONNX Runtime 1.32 loads nvinfer_10)
+# TensorRT is optional; install requirements-trt.txt only for live_trt.json.
 requests>=2.31                   # Rutube player API, CityLens REST
 psutil>=5.9                      # CPU / RAM telemetry
 nvidia-ml-py>=12                 # GPU utilisation / VRAM telemetry

@@ -76,6 +76,13 @@ def new_session(camera_id: str) -> str:
     return f"{camera_id}-{datetime.now(timezone.utc):%Y%m%dT%H%M%SZ}-{secrets.token_hex(3)}"
 
 
+def observed_increment(previous_arrival: float | None, arrival: float, target_fps: float) -> float:
+    """Count only captured time; never bridge a long outage with observed seconds."""
+    period = 1.0 / max(target_fps, 0.1)
+    gap = arrival - previous_arrival if previous_arrival is not None else period
+    return min(max(gap, 0.0), period)
+
+
 class LiveWorker:
     def __init__(self, cfg: dict, *, no_backend: bool = False, duration_s: float | None = None,
                  drop_at_s: list[float] | None = None, metrics_path: Path | None = None):
@@ -120,7 +127,7 @@ class LiveWorker:
         self.line_ids = [l["id"] for l in self.scene_raw["lines"]]
         self.zone_ids = [z["id"] for z in self.scene_raw["zones"]]
         self.zone_kinds = [z.get("kind", "zone") for z in self.scene_raw["zones"]]
-        self.provider = self._provider_name()
+        self.provider = gpu.executed_provider(self.proc.detector, det_spec.get('device', 'cpu'))
         self.vis = LiveVisibility([np.asarray(z["polygon"]) for z in self.scene_raw["zones"]])
         self.renderer = Renderer(trail_len=int(cfg.get("trail_frames", 20)))
 
@@ -138,7 +145,7 @@ class LiveWorker:
         url = None if no_backend else be.get("url")
         if url and not token:
             raise SystemExit(f"backend enabled but ${be.get('token_env', 'CITYLENS_SERVICE_TOKEN')} is not set")
-        self.backend = BackendClient(url, token)
+        self.backend = BackendClient(url, token, event_spool=work_dir / 'event-outbox.sqlite3')
         self.resources = ResourceSampler()
         self.rates = Rates()
         self.metrics_path = metrics_path
@@ -150,6 +157,8 @@ class LiveWorker:
         self.connection = 0
         self.t0_media = None
         self.zone_samples: list[list[int]] = [[] for _ in self.zone_ids]
+        self.observed_s = 0.0
+        self.last_observation_arrival: float | None = None
         self.totals = {lid: {"forward": 0, "backward": 0} for lid in self.line_ids}
         self.last_vis = {"status": "unknown", "coverage": None, "issues": [], "blind_zones": []}
         self.last_res: dict = {}
@@ -163,11 +172,6 @@ class LiveWorker:
             url, self._first_url = self._first_url, None
             return url
         return rutube.resolve(self.cfg["source"]["address"], self.max_height, self.http).media_url
-
-    def _provider_name(self) -> str:
-        sess = getattr(self.proc.detector, "session", None)
-        p = sess.get_providers()[0] if sess is not None else "CPUExecutionProvider"
-        return {"CUDAExecutionProvider": "CUDA", "TensorrtExecutionProvider": "TensorRT"}.get(p, "CPU")
 
     def _reset_session(self) -> None:
         """New connection: never join tracks across a gap. Counters of the HUD survive."""
@@ -185,6 +189,8 @@ class LiveWorker:
         self.session = new_session(self.camera_id)
         self.t0_media = None
         self.zone_samples = [[] for _ in self.zone_ids]
+        self.observed_s = 0.0
+        self.last_observation_arrival = None
         log.info("new session %s", self.session)
 
     # ---- main loop --------------------------------------------------------------------
@@ -237,7 +243,12 @@ class LiveWorker:
                 if frame is None:
                     if time.monotonic() - last_frame_t > 3.0:  # no signal: keep HLS alive with a notice
                         self.last_vis = signal_lost()
+                        self._clear_line_history()
                         self.hls.submit(self._no_signal_frame())
+                        if now_m >= next_occ:
+                            next_occ = now_m + self.intervals['occupancy_s']
+                            self._flush_occupancy(now, occ_since)
+                            occ_since = now
                     if now_m >= next_hb:
                         next_hb = now_m + self.intervals["heartbeat_s"]
                         self._heartbeat(None)
@@ -255,15 +266,30 @@ class LiveWorker:
                 if self.t0_media is None:
                     self.t0_media = frame.media_t
                 media_rel = frame.media_t - self.t0_media
-                dets, tracks, events = self.proc.step(frame.image, frame.media_t)
+                current_vis = self.vis.assess(frame.image, frame.media_t)
+                reliable = current_vis['status'] in {'healthy', 'degraded'}
+                self.last_vis = current_vis
+                if not reliable:
+                    self._clear_line_history()
+                original_lines = self.proc.lines
+                if not reliable:
+                    self.proc.lines = []
+                try:
+                    dets, tracks, events = self.proc.step(frame.image, frame.media_t)
+                finally:
+                    self.proc.lines = original_lines
                 self.processed += 1
-                for zi, zc in enumerate(self.proc.zone_counters):
-                    self.zone_samples[zi].append(zc.inside_now(tracks, PERSON))
+                if reliable:
+                    self.observed_s += observed_increment(self.last_observation_arrival, frame.arrival, target)
+                    self.last_observation_arrival = frame.arrival
+                    for zi, zc in enumerate(self.proc.zone_counters):
+                        self.zone_samples[zi].append(zc.inside_now(tracks, PERSON))
+                else:
+                    self.last_observation_arrival = None
                 for (line_name, tid, cls, direction, _t) in events:
                     self._event(line_name, tid, cls, direction, tracks, frame.arrival, media_rel)
                 if now_m >= next_vis:
                     next_vis = now_m + self.intervals["visibility_s"]
-                    self.last_vis = self.vis.assess(frame.image, frame.media_t)
                     self.backend.post("/ingest/visibility", payloads.visibility(
                         camera_id=self.camera_id, worker_id=self.worker_id, session_id=self.session,
                         epoch_s=frame.arrival, source_time_ms=media_rel * 1000, vis=self.last_vis))
@@ -285,6 +311,7 @@ class LiveWorker:
         except KeyboardInterrupt:
             log.info("interrupted")
         finally:
+            self._flush_occupancy(time.time(), occ_since)
             self.stop_flag.set()
             det_thread.join(timeout=5)
             self.capture.stop()
@@ -326,6 +353,10 @@ class LiveWorker:
                     del d[tid]
         self.proc.timer.samples.clear()
 
+    def _clear_line_history(self) -> None:
+        for line in self.lines:
+            line._side.clear()
+
     # ---- outputs -----------------------------------------------------------------------
     def _event(self, line_name, tid, cls, direction, tracks, arrival, media_rel) -> None:
         idx = next(i for i, l in enumerate(self.lines) if l.name == line_name)
@@ -342,12 +373,10 @@ class LiveWorker:
         self._metric({"kind": "event", **ev})
 
     def _flush_occupancy(self, epoch_s: float, since: float, media_rel: float | None = None) -> None:
-        observed = epoch_s - since
-        if observed <= 0.001:
-            return
+        observed = min(self.observed_s, max(epoch_s - since, 0.0))
         for zi, zid in enumerate(self.zone_ids):
             samples = self.zone_samples[zi]
-            count = int(round(float(np.mean(samples)))) if samples else None
+            count = int(round(float(np.mean(samples)))) if samples and observed >= 0.001 else None
             occ = payloads.occupancy(
                 camera_id=self.camera_id, worker_id=self.worker_id, zone_id=zid, session_id=self.session,
                 epoch_s=epoch_s, source_time_ms=(media_rel or 0.0) * 1000, observed_s=observed,
@@ -355,6 +384,8 @@ class LiveWorker:
             self.backend.post("/ingest/occupancy", occ)
             self._metric({"kind": "occupancy", **occ})
         self.zone_samples = [[] for _ in self.zone_ids]
+        self.observed_s = 0.0
+        self.last_observation_arrival = None
 
     def _heartbeat(self, fps: float | None) -> None:
         self.backend.post(f"/workers/{self.worker_id}/heartbeat", payloads.worker(self.worker_id, self.provider, fps))

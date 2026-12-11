@@ -61,7 +61,7 @@ test('missing calibration confidence and dimensions remain null',async()=>{
 });
 
 test('pins a frozen MOCK dashboard interval to the provided telemetry clock',async()=>{
- const original=globalThis.fetch,normal=fixture(),stamp=new Date(Date.now()-120000).toISOString();let dashboardEnd;
+ const original=globalThis.fetch,normal=fixture(),stamp='2024-01-02T12:00:00.000Z';let dashboardEnd;
  globalThis.fetch=async input=>{const url=new URL(String(input),'http://localhost');if(url.pathname==='/api/v1/info')return Response.json({synthetic:true});if(url.pathname==='/api/v1/cameras')return Response.json([{id:'camera-1'}]);if(url.pathname===p+'/telemetry')return Response.json({timestamp:stamp});if(url.pathname==='/api/v1/dashboard')dashboardEnd=url.searchParams.get('interval_end');return normal(input);};
- try{const {warning}=await loadBackend(q,new AbortController().signal);assert.equal(dashboardEnd,stamp);assert.match(warning,/MOCK/);}finally{globalThis.fetch=original;}
+ try{const {warning}=await loadBackend({...q,date:stamp.slice(0,10)},new AbortController().signal);assert.equal(dashboardEnd,stamp);assert.match(warning,/MOCK/);}finally{globalThis.fetch=original;}
 });
