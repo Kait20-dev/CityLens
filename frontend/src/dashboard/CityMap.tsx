@@ -237,7 +237,7 @@ export function CityMap({
       {!mini && (
         <>
           <label className="codd-layer-toggle"><span><input type="checkbox" checked={coddVisible} onChange={event => setCoddVisible(event.target.checked)} /> ЦОДД · 3 879 камер ФВФ</span><small>Публичные точки · без аналитики CityLens</small></label>
-          {import.meta.env.VITE_OFFLINE_MAP !== "false" && <div className="map-offline-label">Локальная подложка · без внешних тайлов</div>}
+          {import.meta.env.VITE_OFFLINE_MAP === "true" && <div className="map-offline-label">Локальная подложка · без внешних тайлов</div>}
           <div className="map-legend">
             <b>
               {metric === "density"
