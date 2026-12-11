@@ -38,9 +38,9 @@ export function VideoUpload() {
       const file = event.currentTarget.files?.[0]; event.currentTarget.value = '';
       if (file) void upload(file);
     }} />
-    <button type="button" disabled={!configured || busy} aria-describedby="video-upload-status" title={configured ? 'Отправить видео в Backend' : 'Backend API загрузки ещё не настроен'} onClick={() => input.current?.click()}>
-      <Upload size={17} aria-hidden="true" /> {busy ? 'Загрузка…' : 'Загрузить видео'}
+    <button type="button" className="video-upload-button" disabled={!configured || busy} aria-label={busy ? "Загрузка видео" : "Загрузить видео"} aria-busy={busy} title={configured ? 'Отправить видео в Backend' : 'Backend API загрузки ещё не настроен'} onClick={() => input.current?.click()}>
+      <Upload size={19} aria-hidden="true" />
     </button>
-    <p id="video-upload-status" className="player-note" role="status">{configured ? message || 'Видео отправляется в Backend для обработки.' : 'API загрузки ещё не подключён.'}</p>
+    {message && <p className="player-note" role="status">{message}</p>}
   </div>;
 }

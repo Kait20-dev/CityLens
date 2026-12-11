@@ -754,7 +754,6 @@ export default function DashboardApp() {
           {page === "system" && (
             <Card title="Система и подключение">
               <OperatorSession />
-              <VideoUpload />
               <dl className="system-details">
                 <div>
                   <dt>Источник</dt>
@@ -777,9 +776,10 @@ export default function DashboardApp() {
                   </div>
                 ))}
               </dl>
-              <button onClick={() => setRefresh((v) => v + 1)}>
-                Обновить данные
-              </button>
+              <div className="system-actions">
+                <button onClick={() => setRefresh((v) => v + 1)}>Обновить данные</button>
+                <VideoUpload />
+              </div>
             </Card>
           )}
 
