@@ -1,5 +1,8 @@
+import { clockTime } from "../moscowTime";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  LngLatBounds,
+  Marker,
   NavigationControl,
   ScaleControl,
   type GeoJSONSource,
@@ -10,24 +13,44 @@ import type { Metric, Sector, DashboardCamera } from "./model";
 import { display } from "./model";
 import { addCoddCameras, CODD_LAYERS } from "./coddCameras";
 import { animateSectorLoads } from "./animateSectorLoads";
+import { loadLevel } from "../timeline/model";
 import { detailLevel, detailSectors } from "./sectorDetail";
+function paintLoad(element: HTMLElement, name: string, score: number | null | undefined) {
+  if (score === undefined) {
+    delete element.dataset.load;
+    element.title = name;
+    return;
+  }
+  element.dataset.load = String(loadLevel(score) ?? "none");
+  element.title = name + " · загрузка " + (score === null ? "нет измерения" : display(score, 1) + " / 10");
+}
 export function CityMap({
+  cameras = [],
+  onCamera,
   sectors,
   metric,
   mini = false,
   transitionMs = 180,
   onOpenCamera,
+  cameraLoad,
+  illustrative = false,
 }: {
+  cameras?: DashboardCamera[];
+  onCamera?: (id: string) => void;
   sectors: Sector[];
   metric: Metric;
   mini?: boolean;
   transitionMs?: number;
   onOpenCamera?: (camera: DashboardCamera) => void;
+  cameraLoad?: Record<string, number | null>;
+  illustrative?: boolean;
 }) {
+  const callback = useRef(onCamera); callback.current = onCamera;
   const openCameraRef = useRef(onOpenCamera); openCameraRef.current = onOpenCamera;
   const host = useRef<HTMLDivElement>(null),
     map = useRef<LibreMap | null>(null);
   const [coddVisible, setCoddVisible] = useState(true);
+  const [offline, setOffline] = useState(import.meta.env.VITE_OFFLINE_MAP === "true");
   const [ready, setReady] = useState(0),
     [error, setError] = useState(false),
     [hover, setHover] = useState<Sector | null>(null),
@@ -43,11 +66,15 @@ export function CityMap({
   const drawnLoads = useRef(new Map<string,number|null>());
   const payload = useRef({ sectors });
   payload.current = { sectors };
+  const markers = useRef(new Map<string, { element: HTMLElement; name: string }>()),
+    load = useRef(cameraLoad);
+  load.current = cameraLoad;
+  const framed = useRef(false);
   useEffect(() => {
     if (!host.current) return;
     let m: LibreMap;
     try {
-      m = createMap(host.current);
+      m = createMap(host.current, { onFallback: () => setOffline(true) });
     } catch {
       setError(true);
       return;
@@ -61,7 +88,11 @@ export function CityMap({
       m.addControl(new NavigationControl({ showCompass: false }), "top-left");
       m.addControl(new ScaleControl({ unit: "metric" }), "bottom-left");
     }
-    m.on("error", () => setError(true));
+    // A failed tile or sprite does not break the map; only a missing style does.
+    m.on("error", event => {
+      if (!m.getStyle()?.layers.length) setError(true);
+      else if ("sourceId" in event) console.warn("Ошибка ресурса карты", event.error.message);
+    });
     m.on("style.load", () => {
       geometry.current = []; drawnLoads.current.clear();
       m.addSource("sectors", {
@@ -135,7 +166,9 @@ export function CityMap({
       setReady((value) => value + 1);
       setError(false);
     });
-    const observer = new ResizeObserver(() => m.resize());
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry.contentRect.width > 0 && entry.contentRect.height > 0) m.resize();
+    });
     observer.observe(host.current);
     return () => {
       observer.disconnect();
@@ -170,6 +203,47 @@ export function CityMap({
   }, [detailedSectors, ready]);
   useEffect(() => {
     if (!ready || !map.current || mini) return;
+    const added = cameras
+      .filter((c) => c.location)
+      .map((c) => {
+        const el = document.createElement("button");
+        el.className = "map-camera " + c.status;
+        el.type = "button";
+        el.setAttribute("aria-label", c.name);
+        el.innerHTML =
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/><circle cx="9" cy="12" r="2"/></svg>';
+        el.onclick = () => callback.current?.(c.id);
+        markers.current.set(c.id, { element: el, name: c.name });
+        paintLoad(el, c.name, load.current === undefined ? undefined : (load.current[c.id] ?? null));
+        return new Marker({ element: el })
+          .setLngLat([c.location!.longitude, c.location!.latitude])
+          .addTo(map.current!);
+      });
+    const elements = markers.current;
+    // Show located CityLens cameras once, e.g. a LIVE camera outside Moscow.
+    const located = cameras.filter((c) => c.location);
+    if (!illustrative && !framed.current && located.length) {
+      framed.current = true;
+      const bounds = new LngLatBounds();
+      for (const c of located) bounds.extend([c.location!.longitude, c.location!.latitude]);
+      const view = map.current.getBounds();
+      if (!located.some((c) => view.contains([c.location!.longitude, c.location!.latitude])))
+        map.current.fitBounds(bounds, { padding: 80, maxZoom: 14, duration: 0 });
+    }
+    return () => {
+      added.forEach((m) => m.remove());
+      elements.clear();
+    };
+  }, [cameras, ready, mini, illustrative]);
+  useEffect(() => {
+    if (ready && illustrative && !mini) map.current?.jumpTo({ center: [37.6, 55.75], zoom: 9.25 });
+  }, [ready, illustrative, mini]);
+  useEffect(() => {
+    for (const [id, { element, name }] of markers.current)
+      paintLoad(element, name, cameraLoad === undefined ? undefined : (cameraLoad[id] ?? null));
+  }, [cameraLoad]);
+  useEffect(() => {
+    if (!ready || !map.current || mini) return;
     return addCoddCameras(map.current, camera => openCameraRef.current?.(camera));
   }, [ready, mini]);
   useEffect(() => {
@@ -187,8 +261,18 @@ export function CityMap({
       {!mini && (
         <>
           {sectors.some(sector=>sector.predicted) && <div className="map-forecast-label" role="status">Прогноз · не измерения</div>}
-          <label className="codd-layer-toggle"><span><input type="checkbox" checked={coddVisible} onChange={event => setCoddVisible(event.target.checked)} /> ЦОДД · 3 879 камер ФВФ</span><small>Публичные точки · без аналитики CityLens</small></label>
-          {import.meta.env.VITE_OFFLINE_MAP === "true" && <div className="map-offline-label">Локальная подложка · без внешних тайлов</div>}
+          <div className="codd-layer-toggle">
+            {illustrative && <div className="map-places">
+              <button onClick={() => map.current?.jumpTo({center:[37.6,55.75],zoom:9.25})}>Секторы Москвы · Демо</button>
+              {cameras.some(c => c.location) && <button onClick={() => {
+                const bounds = new LngLatBounds();
+                for (const c of cameras) if (c.location) bounds.extend([c.location.longitude,c.location.latitude]);
+                map.current?.fitBounds(bounds,{padding:48,maxZoom:14,duration:0});
+              }}>К камерам</button>}
+            </div>}
+            <label><span><input type="checkbox" checked={coddVisible} onChange={event => setCoddVisible(event.target.checked)} /> ЦОДД · 3 879 камер ФВФ</span><small>Публичные точки · без аналитики CityLens</small></label>
+          </div>
+          {offline && <div className="map-offline-label">Локальная подложка · без внешних тайлов</div>}
           <div className="map-legend">
             <b>
               {metric === "density"
@@ -213,6 +297,7 @@ export function CityMap({
               {hover.interpolated && <small>Промежуточный цвет · визуальный переход</small>}
               {hover.predicted && <small>Прогноз · оценка Frontend</small>}
               {detail > 0 && <small>Детализация сетки · измерение исходного сектора</small>}
+              {illustrative ? <small>Демонстрационная сетка Москвы</small> : detail > 0 && <small>Детализация сетки · измерение исходного сектора</small>}
               <span>
                 {display(hover[metric], 2)}{" "}
                 {metric === "density"
@@ -222,9 +307,9 @@ export function CityMap({
                     : "/ 10"}
               </span>
               <small>
-                {hover[metric] === null
+                {illustrative ? "Демо" : hover[metric] === null
                   ? "Нет измерения"
-                  : new Date(hover.timestamp).toLocaleTimeString("ru-RU")}
+                  : clockTime(hover.timestamp) + " МСК"}
               </small>
             </div>
           )}

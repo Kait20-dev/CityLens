@@ -1,3 +1,4 @@
+import { clockTime, moscowDayStart } from "../moscowTime";
 import type { Metric, Sector } from "../dashboard/model";
 
 // One measured (or missing) load reading. null always means "no measurement", never zero.
@@ -106,5 +107,5 @@ export function loadLevel(score: number | null): number | null {
 }
 
 export function timeLabel(iso: string): string {
-  return new Date(iso).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Moscow" });
+  return clockTime(iso);
 }

@@ -2,6 +2,7 @@ mod analytics;
 mod cameras;
 mod ingest;
 mod integration;
+mod live_media;
 mod mock;
 mod reports;
 pub use reports::ReportOptions;
@@ -260,9 +261,11 @@ pub async fn router_with_reports(
             get(integration::media_authorize),
         )
         .route("/api/v1/dashboard", get(integration::dashboard))
+        .route("/api/v1/timeline", get(integration::timeline))
         .route("/api/v1/cameras/{id}/media", get(integration::media))
         .merge(reports::routes(state.clone()))
         .merge(videos::routes(&state))
+        .merge(live_media::routes(state.clone()))
         .merge(writes)
         .merge(engine);
     if mock {

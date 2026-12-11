@@ -1,5 +1,6 @@
 export type Metric = "density" | "flow" | "congestion";
 export interface Sample {
+  crossings?: number | null;
   timestamp: string;
   people: number | null;
   density: number | null;
@@ -26,6 +27,7 @@ export interface CameraMedia {
   processed: boolean;
 }
 export interface DashboardCamera {
+  zones?: {id: string; name: string}[];
   media?: CameraMedia;
   specificFlow?: number | null;
   observedSeconds?: number | null;
@@ -85,13 +87,14 @@ export interface Dashboard {
   sectors: Sector[];
   events: CityEvent[];
   history: Sample[];
-  summary: { peopleToday: number | null; averageDensity: number | null };
+  summary: { peopleToday: number | null; peakPeople?: number | null; peak?: { timestamp: string; camera: string; zone: string }; averageDensity: number | null };
   services: { name: string; status: "online" | "offline" | "unknown" }[];
 }
 export interface Query {
   date: string;
   minutes: number;
   cameraId?: string;
+  zoneId?: string;
 }
 export const emptyDashboard: Dashboard = {
   timestamp: "",

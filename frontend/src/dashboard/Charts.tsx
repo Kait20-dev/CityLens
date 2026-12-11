@@ -1,3 +1,4 @@
+import { MOSCOW } from "../moscowTime";
 import { useId, useState } from "react";
 import type { Sample } from "./model";
 import { display } from "./model";
@@ -6,13 +7,13 @@ export function LineChart({
   field,
 }: {
   samples: Sample[];
-  field: "people" | "flow" | "density" | "congestion";
+  field: "people" | "flow" | "density" | "congestion" | "crossings";
 }) {
   const id = useId().replace(/:/g, ""),
     [selected, setSelected] = useState<number | null>(null);
   const valid = samples
     .map((s, i) => ({ s, i, v: s[field] }))
-    .filter((p) => p.v !== null);
+    .filter((p) => p.v != null);
   if (!valid.length)
     return <div className="no-data">Нет данных за выбранный период</div>;
   const observedMax = Math.max(field === "density" ? 0.01 : 1, ...valid.map((p) => p.v!));
@@ -80,13 +81,13 @@ export function LineChart({
               y="209"
               textAnchor="middle"
             >
-              {new Date(s.timestamp).toLocaleTimeString("ru-RU", {
+              {new Date(s.timestamp).toLocaleTimeString("ru-RU", { timeZone: MOSCOW,
                 hour: "2-digit",
                 minute: "2-digit",
               })}
             </text>
           ))}
-        {!samples.some((s) => s[field] === null) && (
+        {!samples.some((s) => s[field] == null) && (
           <path
             d={path + `L740,185 L45,185 Z`}
             fill="currentColor"
@@ -123,13 +124,13 @@ export function LineChart({
         ))}
       </svg>
       <output id={id + "-value"} className="chart-tooltip" aria-live="polite">
-        {new Date(point.s.timestamp).toLocaleTimeString("ru-RU", {
+        {new Date(point.s.timestamp).toLocaleTimeString("ru-RU", { timeZone: MOSCOW,
           hour: "2-digit",
           minute: "2-digit",
         })}
         <strong>
           {display(point.v, field === "density" ? 2 : 0)}{" "}
-          {field === "flow"
+          {field === "crossings" ? "пересеч." : field === "flow"
             ? "чел./мин"
             : field === "density"
               ? "чел./м²"
@@ -184,16 +185,16 @@ export function FlowDonut({
       <div className="donut-legend">
         <p>
           <i />
-          Вход в зону{" "}
+          Прямое направление{" "}
           <b>
             {entries} ({display(p * 100)}%)
           </b>
         </p>
         <p>
           <i />
-          Выход из зоны{" "}
+          Обратное направление{" "}
           <b>
-            {exits} ({display((1 - p) * 100)}%)
+            {exits} ({display(total ? exits / total * 100 : 0)}%)
           </b>
         </p>
       </div>

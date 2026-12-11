@@ -1,3 +1,4 @@
+import { moscowDayStart, moscowToday } from "../moscowTime";
 import {
   emptyDashboard,
   type Dashboard,
@@ -18,7 +19,7 @@ export async function loadBackend(
   signal: AbortSignal,
 ): Promise<{ data: Dashboard; warning: string | null }> {
   const warnings = new Set<string>();
-  const day = Date.parse(q.date + "T00:00:00Z");
+  const day = moscowDayStart(q.date);
   let until = Math.min(day + 86400000, Math.floor(Date.now() / 5000) * 5000);
   // MOCK freezes its clock at startup; its historical Dashboard rejects later intervals.
   let sourceInfo: unknown = null;
@@ -48,6 +49,7 @@ export async function loadBackend(
     try {
       const key = decodeURIComponent(path.split("?")[0]);
       if (!direct && Object.prototype.hasOwnProperty.call(resources, key)) return resources[key];
+      if (batch && !direct && /\/(geometry|visibility|telemetry)$/.test(key)) return null;
       return await apiJSON(path, { signal });
     } catch (e) {
       if (signal.aborted || required) throw e;
@@ -75,6 +77,21 @@ export async function loadBackend(
       "&interval_end=" +
       encodeURIComponent(end);
   const sectors: Sector[] = [];
+  const series = list(batch?.history).map(obj);
+  const history: Sample[] = series.map(s => ({
+    timestamp: String(s.timestamp), people: num(s.people), density: num(s.density),
+    flow: num(s.flow), congestion: num(s.congestion), crossings: num(s.crossings),
+  }));
+  const events: Dashboard["events"] = list(batch?.events).map((value, index) => {
+    const event = obj(value);
+    const zones = list(resources["/api/v1/cameras/" + event.camera_id + "/zones"]).map(obj);
+    const line = zones.find(zone => zone.id === event.zone_id);
+    const direction = event.direction === "forward" ? "Прямое направление" :
+      event.direction === "backward" ? "Обратное направление" : "Направление не определено";
+    return { id: [event.camera_id, event.timestamp, index].join(":"), cameraId: String(event.camera_id),
+      timestamp: String(event.timestamp), type: "Пересечение линии", severity: "info",
+      message: String(line?.name ?? event.zone_id) + " · " + direction };
+  });
   const cameras = await Promise.all(
     raw.map(async (value) => {
       const c = obj(value);
@@ -100,13 +117,14 @@ export async function loadBackend(
       const zones = list(z)
         .map(obj)
         .filter((z) => z.type === "polygon" && z.enabled === true);
+      const selectedZone = (detail && zones.find(zone => zone.id === q.zoneId)) || zones[0];
       const readings = await Promise.all(
         zones.map(async (zone) => {
           const zp = path + "/zones/" + encodeURIComponent(String(zone.id));
           const [a, g, current] = await Promise.all([
-            get(zp + "/analytics" + interval, false, detail),
+            get(zp + "/analytics" + interval, false, detail && zone === selectedZone),
             get(zp + "/geometry"),
-            detail && q.date === new Date().toISOString().slice(0, 10) ? get(zp + "/analytics", false, true) : Promise.resolve(null),
+            detail && zone === selectedZone && q.date === moscowToday() ? get(zp + "/analytics", false, true) : Promise.resolve(null),
           ]);
           const geometry = { ...obj(g) };
           const analytics = obj(a);
@@ -144,7 +162,7 @@ export async function loadBackend(
               : end,
         });
       }
-      const r = readings[0];
+      const r = readings.find(reading => reading.zone === selectedZone);
       const a = r?.analytics ?? {},
         g = r?.geometry ?? {},
         zone = r?.zone;
@@ -163,10 +181,12 @@ export async function loadBackend(
                 encodeURIComponent(new Date(w.from).toISOString()) +
                 "&interval_end=" +
                 encodeURIComponent(new Date(w.to).toISOString());
-              const value = obj(await get(r.path + "/analytics" + query));
+              const value = obj(await get(r.path + "/analytics" + query, false, true));
+              const bucket = series.find(s => s.timestamp === new Date(w.to).toISOString());
               return {
                 timestamp: new Date(w.to).toISOString(),
                 people: num(value.people_count),
+                crossings: num(obj(bucket?.camera_crossings)[String(c.id)]),
                 density: num(value.mean_density_per_m2),
                 flow: num(value.flow_per_min),
                 congestion: num(value.occupancy_score),
@@ -181,7 +201,7 @@ export async function loadBackend(
         longitude = num(loc.longitude);
       const usable = a.data_quality !== "unavailable";
       const current = r?.current ?? {};
-      const currentDay = q.date === new Date().toISOString().slice(0, 10);
+      const currentDay = q.date === moscowToday();
       const currentPeople = detail && currentDay ? num(current.people_count) : usable ? num(a.people_count) : null;
       const currentDensity = detail && currentDay ? num(current.density_per_m2) : usable ? num(a.density_per_m2) : null;
       const m = obj(media);
@@ -216,8 +236,9 @@ export async function loadBackend(
         people: currentPeople,
         density: currentDensity,
         flow: usable ? num(a.flow_per_min) : null,
-        entries: null,
-        exits: null,
+        entries: num(obj(resources[path + "/directions"]).forward),
+        exits: num(obj(resources[path + "/directions"]).backward),
+        zones: zones.map(zone => ({ id: String(zone.id), name: String(zone.name) })),
         crossings: num(a.crossings),
         quality: null,
         dataQuality:
@@ -245,7 +266,7 @@ export async function loadBackend(
     }),
   );
   warnings.add(
-    "API не предоставляет исходное видео, метрическую сетку, сдвиг камеры, уникальных людей за день и раздельные направления в zone analytics. Пересечения не означают уникальных людей.",
+    "Исходное видео и метрическая сетка недоступны. Пересечения считаются по событиям на линиях.",
   );
   if (!sectors.length)
     warnings.add(
@@ -271,14 +292,22 @@ export async function loadBackend(
       };
     }),
   ];
+  const peak = obj(batch?.peak);
+  const place = cameras.find(c => c.id === peak.camera_id);
+  const zone = place?.zones?.find(z => z.id === peak.zone_id);
   return {
     data: {
       ...emptyDashboard,
       timestamp: typeof batch?.timestamp === "string" ? batch.timestamp : end,
       cameras,
       sectors,
+      events,
+      history,
       summary: {
         peopleToday: null,
+        peak: typeof peak.timestamp === "string" && typeof peak.camera_id === "string" && typeof peak.zone_id === "string"
+          ? { timestamp: peak.timestamp, camera: place?.name ?? peak.camera_id, zone: zone?.name ?? peak.zone_id } : undefined,
+        peakPeople: num(obj(batch?.metrics).peak_occupancy_people),
         averageDensity: batch ? num(obj(batch.metrics).mean_density_per_m2) : densities.length
           ? densities.reduce((a, b) => a + b, 0) / densities.length
           : null,

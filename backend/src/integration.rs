@@ -35,7 +35,32 @@ pub(crate) async fn media(
             }
         }
     }
+    if let Some(playlist) = crate::live_media::playlist(&id).await {
+        result["live"] = json!(playlist);
+    }
     Ok(Json(result))
+}
+
+#[derive(Deserialize)]
+pub(crate) struct TimelineQuery {
+    interval_start: String,
+    interval_end: String,
+    step_sec: i64,
+}
+
+pub(crate) async fn timeline(
+    State(app): State<App>,
+    Query(query): Query<TimelineQuery>,
+) -> ApiResult<Json<Value>> {
+    let start = crate::parse_time(&query.interval_start)?;
+    let end = crate::parse_time(&query.interval_end)?;
+    let step = query
+        .step_sec
+        .checked_mul(1000)
+        .ok_or_else(|| crate::ApiError::bad("Invalid step_sec"))?;
+    Ok(Json(
+        crate::reports::analysis::timeline(&app, start, end, step).await?,
+    ))
 }
 
 #[derive(Default)]
@@ -121,14 +146,14 @@ pub(crate) async fn dashboard(
             }
         }
     }
-    let selection: crate::reports::analysis::Selection = serde_json::from_value(json!({
-        "interval_start":query.interval_start,"interval_end":query.interval_end
-    }))
-    .map_err(|_| crate::ApiError::internal())?;
-    let summary = crate::reports::analysis::summarize(&app, &selection).await?;
+    let summary = crate::reports::analysis::dashboard_summary(&app, start, end).await?;
     // Dashboard and Reports use the same time-weighted aggregates.
     for camera in summary["cameras"].as_array().into_iter().flatten() {
         let id = crate::field(camera, "camera_id");
+        resources.insert(
+            format!("/api/v1/cameras/{id}/directions"),
+            camera["directions"].clone(),
+        );
         for zone in camera["zones"].as_array().into_iter().flatten() {
             let zid = crate::field(zone, "zone_id");
             let m = &zone["metrics"];
@@ -141,7 +166,8 @@ pub(crate) async fn dashboard(
         }
     }
     let result = json!({"timestamp":crate::timestamp(app.clock()),"resources":resources,
-        "synthetic":app.mock,"metrics":summary["metrics"],"cache":{"hit":false,"age_ms":0,"ttl_ms":5000}});
+        "synthetic":app.mock,"metrics":summary["metrics"],"peak":summary["peak"],"history":summary["history"],
+        "events":summary["events"],"cache":{"hit":false,"age_ms":0,"ttl_ms":5000}});
 
     if result.to_string().len() > 2_000_000 {
         return Err(crate::ApiError::bad("Dashboard response limit exceeded"));

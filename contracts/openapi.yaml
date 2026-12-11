@@ -813,6 +813,42 @@ paths:
                     type: boolean
                   metrics:
                     $ref: '#/components/schemas/ReportMetrics'
+                  peak:
+                    type: [object, 'null']
+                    description: Начало первого наблюдаемого интервала максимальной численности в одной зоне.
+                    required: [people, timestamp, camera_id, zone_id]
+                    properties:
+                      people: { type: number, minimum: 0 }
+                      timestamp: { type: string, format: date-time }
+                      camera_id: { type: string }
+                      zone_id: { type: string }
+                  history:
+                    type: array
+                    description: Двенадцать интервалов. Пропуски наблюдения имеют значение null.
+                    items:
+                      type: object
+                      properties:
+                        timestamp: { type: string, format: date-time }
+                        people: { type: [number, 'null'] }
+                        density: { type: [number, 'null'] }
+                        flow: { type: [number, 'null'] }
+                        congestion: { type: [number, 'null'] }
+                        crossings: { type: [integer, 'null'] }
+                        camera_crossings:
+                          type: object
+                          additionalProperties: { type: [integer, 'null'] }
+                  events:
+                    type: array
+                    maxItems: 50
+                    description: Последние зарегистрированные пересечения линий людьми за выбранный период.
+                    items:
+                      type: object
+                      required: [timestamp, camera_id, zone_id, direction]
+                      properties:
+                        timestamp: { type: string, format: date-time }
+                        camera_id: { type: string }
+                        zone_id: { type: string }
+                        direction: { type: string, enum: [forward, backward] }
                   cache:
                     type: object
                     properties:
@@ -841,6 +877,64 @@ paths:
         schema:
           type: string
           format: date-time
+  /api/v1/timeline:
+    get:
+      summary: Загрузка зон по кадрам для таймлайна Dashboard, до 2 суток и 288 кадров
+      description: Агрегаты совпадают с отчётами. Зона без наблюдений в кадре имеет data_quality unavailable и null вместо значений.
+      responses:
+        '200':
+          description: Успех
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [synthetic, interval_start, interval_end, step_sec, frames]
+                properties:
+                  synthetic: {type: boolean}
+                  interval_start: {type: string, format: date-time}
+                  interval_end: {type: string, format: date-time}
+                  step_sec: {type: integer}
+                  frames:
+                    type: array
+                    items:
+                      type: object
+                      required: [interval_start, interval_end, zones]
+                      properties:
+                        interval_start: {type: string, format: date-time}
+                        interval_end: {type: string, format: date-time}
+                        zones:
+                          type: array
+                          items:
+                            type: object
+                            required: [camera_id, zone_id, data_quality]
+                            properties:
+                              camera_id: {type: string}
+                              zone_id: {type: string}
+                              people_count: {type: [number, 'null']}
+                              density_per_m2: {type: [number, 'null']}
+                              flow_per_min: {type: [number, 'null']}
+                              occupancy_score: {type: [integer, 'null'], minimum: 1, maximum: 10}
+                              observation_fraction: {type: number}
+                              data_quality: {type: string, enum: [valid, degraded, unavailable]}
+        '422':
+          description: Некорректный интервал или шаг
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: interval_start
+        in: query
+        required: true
+        schema: {type: string, format: date-time}
+      - name: interval_end
+        in: query
+        required: true
+        schema: {type: string, format: date-time}
+      - name: step_sec
+        in: query
+        required: true
+        schema: {type: integer, minimum: 60, maximum: 86400}
   /api/v1/cameras/{id}/media:
     get:
       summary: Ссылки на опубликованные обработанные материалы. Получение файлов требует

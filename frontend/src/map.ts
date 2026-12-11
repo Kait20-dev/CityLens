@@ -23,26 +23,38 @@ function loadStyle(url: string) {
   }
   return pending;
 }
-export function createMap(container: HTMLDivElement, options: { offline?: boolean } = {}) {
+export function createMap(container: HTMLDivElement, options: { offline?: boolean; onFallback?: () => void } = {}) {
   const offline = options.offline ?? import.meta.env.VITE_OFFLINE_MAP === "true";
   const localStyle = () => offlineStyle(document.documentElement.dataset.theme === "light");
+  let local = offline;
   const map = new maplibregl.Map({
     container,
     center: [37.56, 55.76],
     zoom: 10.3,
-    style: offline ? localStyle() : styleUrl(),
+    style: offline ? localStyle() : undefined,
     attributionControl: { compact: true },
   });
   let removed = false,
     version = 0;
+  if (!offline) {
+    void loadStyle(styleUrl()).then(style => {
+      if (!removed) map.setStyle(style);
+    }).catch(error => {
+      if (removed) return;
+      console.warn("Не удалось загрузить подложку карты", error);
+      local = true;
+      options.onFallback?.();
+      map.setStyle(localStyle());
+    });
+  }
   let pendingUrl: string | null = null;
   async function updateStyle() {
     const request = ++version,
       url = styleUrl();
     try {
-      const target = offline ? localStyle() : await loadStyle(url);
+      const target = local ? localStyle() : await loadStyle(url);
       if (removed || request !== version) return;
-      if (!map.isStyleLoaded()) {
+      if (!map.getStyle() || !map.isStyleLoaded()) {
         pendingUrl = url;
         return;
       }
@@ -51,7 +63,7 @@ export function createMap(container: HTMLDivElement, options: { offline?: boolea
         for (const change of changedPaint(current, target))
           map.setPaintProperty(change.id, change.property, change.value);
       } else {
-        map.setStyle(target);
+        map.setStyle(target, { diff: false });
       }
     } catch (error) {
       if (!removed) console.warn("Не удалось сменить стиль карты", error);

@@ -1,3 +1,4 @@
+import { moscowDayStart } from "../moscowTime";
 import { hexCell } from "./hexGrid";
 import type { Dashboard, Sample, Query } from "./model";
 function history(date: string, minutes: number, seed: number): Sample[] {
@@ -6,7 +7,7 @@ function history(date: string, minutes: number, seed: number): Sample[] {
     const wave = Math.max(0, Math.sin(((hour - 6) / 18) * Math.PI));
     return {
       timestamp: new Date(
-        Date.parse(date + "T00:00:00Z") + i * 1800000,
+        moscowDayStart(date) + i * 1800000,
       ).toISOString(),
       people: Math.round(7 + 3 * Math.sin(i * 1.6 + seed) + wave * 2),
       flow: Math.round(
@@ -55,6 +56,26 @@ export function demoDashboard(q: Query): Dashboard {
     },
     history: history(q.date, q.minutes, i),
   }));
+  return {
+    timestamp, cameras, sectors: demoSectors(timestamp), history: history(q.date, q.minutes, 1),
+    summary: { peopleToday: 23517, averageDensity: 0.84 },
+    services: ["Backend", "Geometry", "Vision Engine", "База данных"].map(
+      (name) => ({ name, status: "online" })),
+    events: [
+      ["Рост плотности", "warning", "1,82 чел./м² (+0,47)"],
+      ["Высокая загруженность", "critical", "Уровень: 9 / 10"],
+      ["Аномальный поток", "warning", "172 чел. / 15 мин"],
+      ["Пик потока", "info", "1 628 чел./мин"],
+      ["Камера онлайн", "info", "Восстановлена связь"],
+    ].map(([type, severity, message], i) => ({
+      id: "demo-event-" + i, cameraId: cameras[i].id,
+      timestamp: new Date(Date.parse(timestamp) - i * 420000).toISOString(),
+      type, severity: severity as "info" | "warning" | "critical", message,
+    })),
+  };
+}
+
+export function demoSectors(timestamp: string): Dashboard["sectors"] {
   const sectors = [];
   for (let x = -6; x <= 6; x++)
     for (let y = -12; y <= 12; y++) {
@@ -78,28 +99,5 @@ export function demoDashboard(q: Query): Dashboard {
         timestamp,
       });
     }
-  return {
-    timestamp,
-    cameras,
-    sectors,
-    history: history(q.date, q.minutes, 1),
-    summary: { peopleToday: 23517, averageDensity: 0.84 },
-    services: ["Backend", "Geometry", "Vision Engine", "База данных"].map(
-      (name) => ({ name, status: "online" }),
-    ),
-    events: [
-      ["Рост плотности", "warning", "1,82 чел./м² (+0,47)"],
-      ["Высокая загруженность", "critical", "Уровень: 9 / 10"],
-      ["Аномальный поток", "warning", "172 чел. / 15 мин"],
-      ["Пик потока", "info", "1 628 чел./мин"],
-      ["Камера онлайн", "info", "Восстановлена связь"],
-    ].map(([type, severity, message], i) => ({
-      id: "demo-event-" + i,
-      cameraId: cameras[i].id,
-      timestamp: new Date(Date.parse(timestamp) - i * 420000).toISOString(),
-      type,
-      severity: severity as "info" | "warning" | "critical",
-      message,
-    })),
-  };
+  return sectors;
 }

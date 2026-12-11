@@ -1,6 +1,6 @@
 {
   "worker_id": "live-worker-01",
-  "camera": {"id": "rutube-live-01", "name": "Публичный LIVE-источник", "location": null},
+  "camera": {"id": "rutube-live-01", "name": "Публичный LIVE-источник", "location": {"latitude": 59.9331, "longitude": 30.3434}},
   "source": {"kind": "rutube", "address": "https://rutube.ru/play/embed/a996e6508b2ff81cd523dae2d14f7bf6", "max_height": 1080, "stall_timeout_s": 12},
   "profile": "workers/live_stream/configs/live_cuda.json",
   "scene": "workers/live_stream/configs/scene_rutube_live_01.json",

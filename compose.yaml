@@ -7,6 +7,7 @@ services:
       CITYLENS_OPERATOR_PASSWORD: "${CITYLENS_OPERATOR_PASSWORD:-}"
       CITYLENS_OPERATOR_HTTPS: "${CITYLENS_OPERATOR_HTTPS:-false}"
       CITYLENS_MEDIA_ROOT: /var/lib/citylens-media
+      CITYLENS_PUBLIC_LIVE_CAMERA: "${CITYLENS_PUBLIC_LIVE_CAMERA:-}"
       CITYLENS_BIND: "0.0.0.0:8080"
       CITYLENS_MODE: "${CITYLENS_MODE:-LOCAL}"
       CITYLENS_DATABASE_URL: "sqlite:///var/lib/citylens/citylens.db"
@@ -25,7 +26,7 @@ services:
       CITYLENS_REPORT_CONCURRENCY: "${CITYLENS_REPORT_CONCURRENCY:-2}"
     volumes:
       - citylens-data:/var/lib/citylens
-      - ./media.local:/var/lib/citylens-media:ro
+      - ./media.local:/var/lib/citylens-media
     ports:
       - "127.0.0.1:${BACKEND_PORT:-8080}:8080"
   frontend:

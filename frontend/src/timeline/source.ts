@@ -48,7 +48,7 @@ async function mapLimit<T, R>(items: T[], fn: (item: T) => Promise<R>): Promise<
   return results;
 }
 
-// Proposed contract (not yet in contracts/openapi.yaml): one response with every frame.
+// One response contains every frame for the selected interval.
 // GET /api/v1/timeline?interval_start&interval_end&step_sec →
 // { synthetic, frames: [{ interval_start, interval_end, zones: [{ camera_id, zone_id, ...zone analytics }] }] }
 export function parseTimelineResponse(value: unknown, cameraIds: string[]): { frames: TimelineFrame[]; synthetic: boolean } {

@@ -101,6 +101,7 @@ struct Totals {
     valid: f64,
     person_seconds: f64,
     peak: Option<f64>,
+    peak_start: Option<i64>,
     area_seconds: f64,
     density_person_seconds: f64,
     peak_density: Option<f64>,
@@ -600,7 +601,10 @@ impl Camera {
                     t.valid += seconds;
                 }
                 t.person_seconds += sample.people * seconds;
-                t.peak = max(t.peak, Some(sample.people));
+                if t.peak.is_none_or(|peak| sample.people > peak) {
+                    t.peak = Some(sample.people);
+                    t.peak_start = Some(piece.start);
+                }
                 if let Some(area) = zone.area {
                     t.area_seconds += area * seconds;
                     t.density_person_seconds += sample.people * seconds;
@@ -672,6 +676,139 @@ fn totals(app: &App, cameras: &[RawCamera], window: Window) -> Totals {
         );
     }
     out
+}
+
+pub(crate) const TIMELINE_MAX_FRAMES: i64 = 288;
+
+/// Zone load per frame for the dashboard timeline. Frames reuse the report aggregates,
+/// read only the requested range and never fill gaps: an unobserved zone is "unavailable".
+pub(crate) async fn timeline(app: &App, start: i64, end: i64, step: i64) -> ApiResult<Value> {
+    if !(60_000..=DAY).contains(&step)
+        || end <= start
+        || end - start > 2 * DAY
+        || (end - start + step - 1) / step > TIMELINE_MAX_FRAMES
+        || start < 8 * DAY
+        || end > app.clock() + 60_000
+    {
+        return Err(ApiError::bad(
+            "Timeline must be historical, at most two days and 288 frames, step 60..86400 s",
+        ));
+    }
+    let cameras = read_interval(app, start, end).await?;
+    let app = app.clone();
+    tokio::task::spawn_blocking(move || {
+        let frames = (0..)
+            .map(|i| start + i * step)
+            .take_while(|at| *at < end)
+            .map(|at| {
+                let frame = Window { start: at, end: (at + step).min(end) };
+                let mut zones = Vec::new();
+                for raw in &cameras {
+                    let camera = raw.window(frame);
+                    for (zone_id, totals) in camera.totals(frame, app.settings.density_reference).1 {
+                        let m = totals.metrics(&app);
+                        zones.push(json!({
+                            "camera_id":camera.id,"zone_id":zone_id,
+                            "people_count":m.mean_occupancy_people,"density_per_m2":m.mean_density_per_m2,
+                            "flow_per_min":m.flow_per_min,"occupancy_score":m.occupancy_score,
+                            "observation_fraction":m.observation_fraction,"data_quality":m.data_quality
+                        }));
+                    }
+                }
+                json!({"interval_start":timestamp(frame.start),"interval_end":timestamp(frame.end),"zones":zones})
+            })
+            .collect::<Vec<_>>();
+        json!({
+            "synthetic":app.mock,"interval_start":timestamp(start),"interval_end":timestamp(end),
+            "step_sec":step / 1000,"frames":frames
+        })
+    })
+    .await
+    .map_err(|_| ApiError::internal())
+}
+
+async fn read_interval(app: &App, start: i64, end: i64) -> ApiResult<Vec<RawCamera>> {
+    let window = Window { start, end };
+    let windows = ReadWindows {
+        span: window,
+        periods: window,
+        report: window,
+        relevant: json!([[start, end]]).to_string(),
+    };
+    let selection = Selection {
+        interval_start: timestamp(start),
+        interval_end: timestamp(end),
+        district_id: None,
+        camera_ids: Vec::new(),
+        zone_id: None,
+    };
+    let mut tx = app.db.begin().await?;
+    let ids = selected(&mut tx, &selection).await?;
+    let mut cameras = Vec::new();
+    let mut count = 0;
+    for id in ids {
+        cameras.push(read_camera(&mut tx, id, None, &windows, &mut count).await?);
+    }
+    tx.commit().await?;
+    Ok(cameras)
+}
+
+pub(crate) async fn dashboard_summary(app: &App, start: i64, end: i64) -> ApiResult<Value> {
+    if start < 8 * DAY || end > app.clock() + 60_000 {
+        return Err(ApiError::bad("Dashboard interval must be historical"));
+    }
+    let cameras = read_interval(app, start, end).await?;
+    let app = app.clone();
+    tokio::task::spawn_blocking(move || {
+        let window = Window { start, end };
+        let mut city = Totals::default();
+        let mut rows = Vec::new();
+        let mut peak: Option<(f64, i64, String, String)> = None;
+        let mut events = Vec::new();
+        for raw in &cameras {
+            let camera = raw.window(window);
+            let (total, zones) = camera.totals(window, app.settings.density_reference);
+            let observed = total.observed > 0.0 || !raw.events.is_empty();
+            city.augment(total);
+            for (id, zone) in &zones {
+                if let (Some(people), Some(at)) = (zone.peak, zone.peak_start) {
+                    if peak.as_ref().is_none_or(|prior| people > prior.0 || (people == prior.0 && at < prior.1)) {
+                        peak = Some((people, at, raw.id.clone(), (*id).to_owned()));
+                    }
+                }
+            }
+            let forward = raw.events.iter().filter(|e| e.direction == "forward").count();
+            let backward = raw.events.iter().filter(|e| e.direction == "backward").count();
+            rows.push(json!({"camera_id":raw.id,"directions":{"forward":observed.then_some(forward),"backward":observed.then_some(backward)},
+                "zones":zones.into_iter().map(|(id,t)| json!({"zone_id":id,"metrics":t.metrics(&app)})).collect::<Vec<_>>() }));
+            for event in raw.events.iter().rev().take(50) {
+                events.push((event.time, &raw.id, &event.line, &event.direction));
+            }
+        }
+        events.sort_unstable_by(|a,b| b.cmp(a));
+        let latest: Vec<_> = events.into_iter().take(50).map(|(at,camera,line,direction)|
+            json!({"timestamp":timestamp(at),"camera_id":camera,"zone_id":line,"direction":direction})).collect();
+        let history: Vec<_> = (0..12).map(|i| {
+            let frame = Window { start:start+(end-start)*i/12, end:start+(end-start)*(i+1)/12 };
+            let m = totals(&app, &cameras, frame).metrics(&app);
+            let mut crossings = 0;
+            let mut counts = BTreeMap::new();
+            for camera in &cameras {
+                let count = camera.events.partition_point(|e| e.time < frame.end)
+                    - camera.events.partition_point(|e| e.time < frame.start);
+                crossings += count;
+                let observed = camera.zones.iter().any(|z| z.samples.iter().any(|s| s.window.intersect(frame).is_some()));
+                counts.insert(&camera.id, (count > 0 || observed).then_some(count));
+            }
+            json!({"timestamp":timestamp(frame.end),"people":m.mean_occupancy_people,
+                "camera_crossings":counts,"crossings":(crossings > 0 || m.observed_zone_seconds > 0.0).then_some(crossings),
+                "flow":m.flow_per_min,"density":m.mean_density_per_m2,"congestion":m.occupancy_score})
+        }).collect();
+        let peak = peak.map(|(people,at,camera,zone)| json!({"people":people,"timestamp":timestamp(at),"camera_id":camera,"zone_id":zone}));
+        json!({"metrics":city.metrics(&app),"peak":peak,"cameras":rows,"history":history,"events":latest})
+    })
+    .await
+    .map_err(|_| ApiError::internal())
 }
 
 fn comparison(now: &Metrics, previous: &Metrics, same_zones: bool) -> Value {
