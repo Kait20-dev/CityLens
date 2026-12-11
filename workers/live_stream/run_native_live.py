@@ -17,6 +17,29 @@ from citylens_live.hls import HlsConfig, HlsWriter
 from citylens_live.rutube import resolve, SourceRefused
 
 
+class LiveOutput:
+    """Keep the same HLS encoder and playlist across source reconnects."""
+
+    def __init__(self, path, fps):
+        self.path = path
+        self.fps = fps
+        self.writer = None
+
+    def submit(self, frame):
+        h, w = frame.shape[:2]
+        if self.writer is None:
+            self.writer = HlsWriter(HlsConfig(self.path, w, h, fps=self.fps, stale_after_s=6))
+            self.writer.start()
+        cfg = self.writer.cfg
+        if (w, h) != (cfg.width, cfg.height):
+            frame = cv2.resize(frame, (cfg.width, cfg.height))
+        self.writer.submit(frame)
+
+    def stop(self):
+        if self.writer is not None:
+            self.writer.stop()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--engine', type=Path, required=True)
@@ -47,12 +70,13 @@ def main():
                  for zone in zones]
     delay = 1
     title = 'CityLens LIVE | Native CUDA'
+    output = LiveOutput(args.out, cfg.get('output', {}).get('fps', 10))
     try:
         while True:
             try:
                 source = resolve(cfg['source']['address'], cfg['source'].get('max_height', 1080))
                 stamp = time.monotonic()
-                if publish(args, cfg, source, zones, title):
+                if publish(args, cfg, source, zones, title, output):
                     return
                 if time.monotonic() - stamp > 30:
                     delay = 1
@@ -65,11 +89,12 @@ def main():
     except KeyboardInterrupt:
         pass
     finally:
+        output.stop()
         if args.window:
             cv2.destroyAllWindows()
 
 
-def publish(args, cfg, source, zones, title):
+def publish(args, cfg, source, zones, title, output):
     fps = cfg.get('output', {}).get('fps', 10)
     with tempfile.TemporaryDirectory(prefix='citylens-native-') as name:
         directory = Path(name)
@@ -87,21 +112,23 @@ def publish(args, cfg, source, zones, title):
         }), encoding='utf-8')
         # FFmpeg diagnostics can contain signed source URLs.
         proc = subprocess.Popen([str(args.engine.resolve()), str(config)], stderr=subprocess.DEVNULL)
-        writer = None
         modified = None
         last_frame = time.monotonic()
         try:
-            while proc.poll() is None and time.monotonic() - last_frame < 18:
+            while proc.poll() is None:
+                if time.monotonic() - last_frame >= 18:
+                    try:
+                        proc.terminate()
+                        break
+                    except PermissionError:
+                        # The engine may reconnect internally. Keep reading its preview.
+                        last_frame = time.monotonic()
                 if preview.exists():
                     version = preview.stat().st_mtime_ns
                     if version != modified:
                         frame = cv2.imdecode(np.fromfile(preview, dtype=np.uint8), cv2.IMREAD_COLOR)
                         if frame is not None:
-                            if writer is None:
-                                h, w = frame.shape[:2]
-                                writer = HlsWriter(HlsConfig(args.out, w, h, fps=fps))
-                                writer.start()
-                            writer.submit(frame)
+                            output.submit(frame)
                             if args.window:
                                 cv2.imshow(title, frame)
                             modified, last_frame = version, time.monotonic()
@@ -110,14 +137,15 @@ def publish(args, cfg, source, zones, title):
                 time.sleep(.025)
         finally:
             if proc.poll() is None:
-                proc.terminate()
                 try:
-                    proc.wait(8)
-                except subprocess.TimeoutExpired:
-                    proc.kill()
+                    proc.terminate()
+                    try:
+                        proc.wait(8)
+                    except subprocess.TimeoutExpired:
+                        proc.kill()
+                finally:
+                    # Do not start a second GPU process while this one is alive.
                     proc.wait()
-            if writer:
-                writer.stop()
     return False
 
 

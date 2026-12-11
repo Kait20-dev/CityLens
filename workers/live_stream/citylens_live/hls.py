@@ -39,6 +39,7 @@ class HlsConfig:
     bitrate: str = "4M"
     preview_every_s: float = 2.0
     ffmpeg: str = "ffmpeg"
+    stale_after_s: float | None = None
 
 
 def has_encoder(ffmpeg: str, name: str) -> bool:
@@ -61,17 +62,18 @@ def encoder_args(encoder: str, fps: int, segment_s: int, bitrate: str) -> list[s
         return ["-c:v", "h264_nvenc", "-preset", "p4", "-tune", "ll", "-profile:v", "high",
                 "-rc", "cbr", "-forced-idr", "1", "-no-scenecut", "1", *common]
     return ["-c:v", "libx264", "-preset", "veryfast", "-tune", "zerolatency", "-profile:v", "high",
-            "-sc_threshold", "0", *common]
+            "-threads", "2", "-sc_threshold", "0", *common]
 
 
 def build_command(cfg: HlsConfig, encoder: str) -> list[str]:
     out = Path(cfg.out_dir)
     return [
-        cfg.ffmpeg, "-hide_banner", "-nostdin", "-loglevel", "error",
+        cfg.ffmpeg, "-hide_banner", "-nostdin", "-loglevel", "error", "-filter_threads", "1",
         "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{cfg.width}x{cfg.height}", "-framerate", str(cfg.fps),
         "-i", "pipe:0",
         *encoder_args(encoder, cfg.fps, cfg.segment_s, cfg.bitrate),
         "-f", "hls",
+        "-hls_start_number_source", "epoch",
         "-hls_time", str(cfg.segment_s),
         "-hls_list_size", str(cfg.list_size),
         "-hls_delete_threshold", "2",
@@ -110,6 +112,7 @@ class HlsWriter:
         self.cfg = cfg
         self._lock = threading.Lock()
         self._frame: np.ndarray | None = None
+        self._submitted = 0.0
         self._stop = threading.Event()
         self._proc: subprocess.Popen | None = None
         self.encoder = ""
@@ -131,6 +134,7 @@ class HlsWriter:
     def submit(self, frame: np.ndarray) -> None:
         with self._lock:
             self._frame = frame
+            self._submitted = time.monotonic()
 
     def stop(self) -> None:
         self._stop.set()
@@ -159,6 +163,9 @@ class HlsWriter:
         next_t = time.monotonic()
         last_preview = 0.0
         blank = np.zeros((self.cfg.height, self.cfg.width, 3), np.uint8)
+        if self.cfg.stale_after_s is not None:
+            cv2.putText(blank, "LIVE - reconnecting", (24, self.cfg.height // 2),
+                        cv2.FONT_HERSHEY_SIMPLEX, 1, (220, 220, 220), 2)
         while not self._stop.is_set():
             if self._proc is None or self._proc.poll() is not None:
                 if self._proc is not None:
@@ -171,6 +178,8 @@ class HlsWriter:
                 next_t = time.monotonic()
             with self._lock:
                 frame = self._frame if self._frame is not None else blank
+                if self.cfg.stale_after_s is not None and time.monotonic() - self._submitted > self.cfg.stale_after_s:
+                    frame = blank
             try:
                 self._proc.stdin.write(frame.tobytes())
                 self.frames_out += 1

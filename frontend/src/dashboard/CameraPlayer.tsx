@@ -51,8 +51,8 @@ export function CameraPlayer({ camera }: { camera: DashboardCamera }) {
         {lines && linesAvailable && camera.lines?.map(line=><polyline key={line.id} points={line.points.map(p=>`${p.x*100},${p.y*100}`).join(' ')} fill="none" stroke="#e8c35c" strokeWidth=".4" />)}
         {problems && problemsAvailable && camera.observation?.blindZones.map((points,i)=><polygon key={i} points={points.map(p=>`${p.x*100},${p.y*100}`).join(' ')} fill="#ed686833" stroke="#ed6868" strokeWidth=".4" />)}
       </svg>}
-      <div className="video-label"><b>{mode === 'demo' ? 'DEMO' : camera.media?.archive && kind === 'archive' ? 'АРХИВ' : src ? 'МЕДИА' : 'ПРЕВЬЮ'}</b></div>
-      <span className="preview-caption">{camera.media?.archive && kind === 'archive' ? 'Архивная аналитика' : mode === 'demo' ? 'Демонстрационное изображение' : src ? 'Обработанный медиапоток' : 'Изображение источника'}</span>
+      <div className="video-label"><b>{mode === 'demo' ? 'DEMO' : camera.media?.archive && kind === 'archive' ? 'АРХИВ' : publicLive ? 'LIVE' : src ? 'МЕДИА' : 'ПРЕВЬЮ'}</b></div>
+      <span className="preview-caption">{camera.media?.archive && kind === 'archive' ? 'Архивная аналитика' : mode === 'demo' ? 'Демонстрационное изображение' : publicLive ? 'Прямая трансляция' : src ? 'Обработанный медиапоток' : 'Изображение источника'}</span>
     </div>
     <div className="video-tools"><span>{camera.media?.archive && kind === 'archive' ? 'Архивная аналитика · MP4' : src ? 'Медиа источника' : 'Превью'}</span>
       {camera.media?.archive && camera.media?.live && <select aria-label="Формат медиа" value={kind} onChange={event=>setKind(event.target.value as 'archive'|'live')}><option value="archive">Архив MP4</option><option value="live">Поток HLS</option></select>}

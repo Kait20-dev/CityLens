@@ -174,6 +174,26 @@ def test_clean_output_dir_keeps_foreign_files(tmp_path):
     assert sorted(p.name for p in tmp_path.iterdir()) == ["notes.txt", "processed.mp4"]
 
 
+def test_native_output_reuses_encoder_after_source_reconnect(tmp_path, monkeypatch):
+    from unittest.mock import Mock
+    import run_native_live as native
+
+    writer = Mock()
+    def create(cfg):
+        writer.cfg = cfg
+        return writer
+
+    monkeypatch.setattr(native, "HlsWriter", create)
+    output = native.LiveOutput(tmp_path, 11)
+    output.submit(np.zeros((12, 16, 3), dtype=np.uint8))
+    output.submit(np.full((6, 8, 3), 255, dtype=np.uint8))
+    output.stop()
+    writer.start.assert_called_once()
+    writer.stop.assert_called_once()
+    latest = writer.submit.call_args.args[0]
+    assert latest.shape == (12, 16, 3) and np.all(latest == 255)
+
+
 def test_preview_written_atomically(tmp_path):
     hls.write_jpeg_atomic(tmp_path / "preview.jpg", np.zeros((10, 10, 3), np.uint8))
     assert (tmp_path / "preview.jpg").stat().st_size > 0
