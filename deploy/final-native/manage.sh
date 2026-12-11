@@ -65,8 +65,22 @@ PYTHON
     fi
     echo "$snapshot"
 }
+ports_free() {
+    python3 - "$backend" "$dashboard" <<'PYTHON'
+import socket
+import sys
+
+for port in map(int, sys.argv[1:]):
+    with socket.socket() as probe:
+        probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        try:
+            probe.bind(("127.0.0.1", port))
+        except OSError as error:
+            sys.exit(f"Порт {port} занят: {error}")
+PYTHON
+}
 stop() {
-    systemctl --user stop "$live_unit" "${services[@]}"
+    systemctl --user stop "$live_unit" "${services[@]}" && ports_free
 }
 start() {
     [[ -L $current ]] || return 1
@@ -75,7 +89,9 @@ start() {
     local attempt
     for attempt in {1..20}; do
         if health 2>/dev/null; then
-            if [[ $live != off ]]; then
+            if [[ $live == off ]]; then
+                systemctl --user stop "$live_unit" || return 1
+            else
                 systemctl --user start "$live_unit" || return 1
             fi
             echo "Dashboard: $site"
@@ -96,7 +112,6 @@ activate() {
     configuration "$target"
     if [[ -L $current ]]; then old=$(readlink "$current"); fi
     if [[ $old == "$target" ]] && health; then
-        if [[ $live == off ]]; then systemctl --user stop "$live_unit"; fi
         start || die 'Сервисы не запустились.'
         return
     fi
