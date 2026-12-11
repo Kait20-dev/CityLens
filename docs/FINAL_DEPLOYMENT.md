@@ -77,6 +77,10 @@ ONNX Runtime CUDA и `models/yolox_m_dyn.onnx`. Пути и стороны со�
 systemd unit. Перед переключением проверьте, что предыдущий worker завершился,
 а RAM, VRAM и CPU позволяют начать новый прогон.
 
+## Загрузка видео и архив
+
+`deploy` собирает Frontend с `VITE_VIDEO_UPLOAD_PATH=/api/v1/videos/upload`. `install` создаёт каталог `videos` и добавляет `CITYLENS_VIDEO_ROOT` в `backend.env`. Nginx принимает загрузку до 2049 MiB без буферизации. GPU-worker запускается отдельно на вычислительном узле по `deploy/final-native/citylens-video-worker.example.service`; без него задачи ждут в очереди со статусом «GPU-worker не подключён». Подробности: `docs/VIDEO_ARCHIVE.md`.
+
 ## Приёмка
 
 - `make check` прошёл, включая Rust, C++, контракты и frontend.

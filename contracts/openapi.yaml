@@ -933,6 +933,288 @@ paths:
         required: true
         schema:
           type: string
+  /api/v1/videos/upload:
+    post:
+      summary: 'Загрузка видео оператором: сессия оператора (same-origin) или service
+        token. Размер, ffprobe, длительность и свободное место проверяются; имя файла
+        не доверяется.'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+              - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+                title:
+                  type: string
+                  maxLength: 120
+      responses:
+        '202':
+          description: Задача поставлена в очередь; Location указывает на статус
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [job_id, status, status_url, video_url]
+                properties:
+                  job_id: {type: string, format: uuid}
+                  status: {type: string, enum: [queued]}
+                  status_url: {type: string}
+                  video_url: {type: string}
+                  title: {type: string}
+                  probe: {type: object}
+        '401':
+          description: Ошибка доступа или запроса
+        '403':
+          description: MOCK только для чтения
+        '413':
+          description: Превышен размер загрузки
+        '422':
+          description: Файл не является поддерживаемым видео или нарушен лимит длительности
+        '503':
+          description: ffprobe недоступен на сервере
+        '507':
+          description: Недостаточно свободного места
+  /api/v1/videos/jobs/{id}:
+    get:
+      summary: Статус задачи (queued, processing, completed, failed), прогресс, причина
+        ожидания в очереди и итоговые показатели
+      parameters:
+      - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: Успех
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/VideoJob'}
+        '401':
+          description: Ошибка доступа или запроса
+        '404':
+          description: Задача не найдена
+  /api/v1/videos:
+    get:
+      summary: Единый архив загруженных и импортированных видео, новые сверху
+      parameters:
+      - {name: status, in: query, schema: {type: string, enum: [queued, processing, completed, failed]}}
+      - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 200, default: 50}}
+      - {name: offset, in: query, schema: {type: integer, minimum: 0, default: 0}}
+      responses:
+        '200':
+          description: Успех
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, total, limit, offset]
+                properties:
+                  items: {type: array, items: {$ref: '#/components/schemas/VideoJob'}}
+                  total: {type: integer}
+                  limit: {type: integer}
+                  offset: {type: integer}
+        '401':
+          description: Ошибка доступа или запроса
+  /api/v1/videos/{id}:
+    get:
+      summary: 'Карточка видео: итоговая статистика (формула оценки Backend), разметка
+        зон и линий, временной ряд для синхронизации с воспроизведением'
+      parameters:
+      - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: 'VideoJob плюс summary (итоги по зонам; метрические поля null без
+            калибровки), layout, editable_layout, provenance и series (колонки t,
+            crossings_cumulative, zones.{id}.people|people_max|density_per_m2|flow_per_min_60s|occupancy_score_60s)'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/VideoJob'}
+        '401':
+          description: Ошибка доступа или запроса
+        '404':
+          description: Видео не найдено
+  /api/v1/videos/{id}/layout:
+    put:
+      summary: Ручное уточнение зон и контрольных линий; пересчёт по сохранённым трекам
+        без повторного инференса
+      parameters:
+      - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/VideoLayout'}
+      responses:
+        '202':
+          description: Пересчёт поставлен в очередь
+        '401':
+          description: Ошибка доступа или запроса
+        '409':
+          description: Состояние видео не позволяет пересчёт
+        '422':
+          description: Некорректная разметка
+  /api/v1/videos/imports:
+    post:
+      summary: 'Service token: импорт уже обработанного видео из media/<media_key>/processed.mp4
+        без инференса; идемпотентно по id (по умолчанию UUIDv5 от media_key)'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, media_key, provenance]
+              properties:
+                id: {type: string, format: uuid}
+                title: {type: string}
+                media_key: {type: string, pattern: '^[A-Za-z0-9_-]+$'}
+                duration_sec: {type: number}
+                recorded_at: {type: string, format: date-time}
+                analysis: {$ref: '#/components/schemas/VideoAnalysis'}
+                layout: {$ref: '#/components/schemas/VideoLayout'}
+                provenance: {type: object}
+      responses:
+        '201':
+          description: Запись создана или обновлена
+        '401':
+          description: Ошибка доступа или запроса
+        '422':
+          description: Некорректный запрос или нет processed.mp4
+  /api/v1/videos/worker/heartbeat:
+    post:
+      summary: 'Service token: GPU-worker сообщает доступность GPU; продлевает аренду
+        своей задачи'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [worker_id, gpu_available]
+              properties:
+                worker_id: {type: string}
+                gpu_available: {type: boolean}
+                gpu_name: {type: string}
+                engine: {type: string}
+                detail: {type: object}
+      responses:
+        '204':
+          description: Принято
+        '401':
+          description: Ошибка доступа или запроса
+  /api/v1/videos/worker/claim:
+    post:
+      summary: 'Service token: атомарно выдаёт старейшую задачу, только если нет активной
+        и GPU доступен'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [worker_id], properties: {worker_id: {type: string}}}
+      responses:
+        '200':
+          description: Задача выдана (job_id, reanalyze, layout, lease_ms, files.source,
+            files.trace)
+        '204':
+          description: Нет задачи или уже есть активная
+        '409':
+          description: Нет свежего heartbeat с доступным GPU
+  /api/v1/videos/worker/jobs/{id}/progress:
+    post:
+      summary: 'Service token: этап и прогресс 0..1, продлевает аренду'
+      parameters:
+      - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [worker_id, stage, progress]
+              properties:
+                worker_id: {type: string}
+                stage: {type: string}
+                progress: {type: number, minimum: 0, maximum: 1}
+      responses:
+        '204':
+          description: Принято
+        '409':
+          description: Задача не арендована этим worker
+  /api/v1/videos/worker/jobs/{id}/files/{name}:
+    parameters:
+    - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+    - {name: name, in: path, required: true, schema: {type: string, enum: [source, processed.mp4,
+          preview.jpg, trace.jsonl.gz, mask.png]}}
+    - {name: X-CityLens-Worker, in: header, required: true, schema: {type: string}}
+    get:
+      summary: 'Service token: скачать исходник или сохранённые треки'
+      responses:
+        '200':
+          description: Файл
+        '404':
+          description: Файл не найден
+        '409':
+          description: Задача не арендована этим worker
+    put:
+      summary: 'Service token: загрузить артефакт (MP4 и превью публикуются в media,
+        треки и маска остаются закрытыми)'
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema: {type: string, format: binary}
+      responses:
+        '204':
+          description: Сохранено
+        '409':
+          description: Задача не арендована этим worker
+        '413':
+          description: Превышен лимит артефакта
+  /api/v1/videos/worker/jobs/{id}/complete:
+    post:
+      summary: 'Service token: завершить задачу; Backend считает статистику из analysis'
+      parameters:
+      - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [worker_id, analysis, layout, provenance]
+              properties:
+                worker_id: {type: string}
+                analysis: {$ref: '#/components/schemas/VideoAnalysis'}
+                layout: {$ref: '#/components/schemas/VideoLayout'}
+                provenance: {type: object}
+      responses:
+        '200':
+          description: Задача завершена
+        '409':
+          description: Нет processed.mp4 или задача не арендована
+  /api/v1/videos/worker/jobs/{id}/fail:
+    post:
+      summary: 'Service token: ошибка обработки; retryable возвращает задачу в очередь
+        до лимита попыток'
+      parameters:
+      - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [worker_id, error]
+              properties:
+                worker_id: {type: string}
+                error: {type: string}
+                retryable: {type: boolean}
+      responses:
+        '200':
+          description: Состояние задачи после ошибки
 components:
   schemas:
     Camera:
@@ -951,6 +1233,145 @@ components:
       $ref: ./schemas/statistics.schema.json
     PublicCamera:
       $ref: ./schemas/camera.schema.json#/$defs/PublicCamera
+    VideoJob:
+      type: object
+      required: [id, job_id, origin, status, stage, progress, title]
+      properties:
+        id: {type: string, format: uuid}
+        job_id: {type: string, format: uuid}
+        origin: {type: string, enum: [upload, import]}
+        status: {type: string, enum: [queued, processing, completed, failed]}
+        stage: {type: string}
+        progress: {type: number, minimum: 0, maximum: 1}
+        title: {type: string}
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+        started_at: {type: [string, 'null'], format: date-time}
+        finished_at: {type: [string, 'null'], format: date-time}
+        lease_until: {type: [string, 'null'], format: date-time}
+        duration_sec: {type: [number, 'null']}
+        size_bytes: {type: [integer, 'null']}
+        probe: {type: [object, 'null']}
+        error: {type: [string, 'null']}
+        attempts: {type: integer}
+        reanalysis: {type: boolean}
+        layout_source: {type: [string, 'null'], enum: [auto, manual, import, null]}
+        media:
+          type: [object, 'null']
+          properties:
+            video: {type: [string, 'null']}
+            preview: {type: [string, 'null']}
+        headline:
+          type: [object, 'null']
+          description: Основная зона. Число людей не подменяется числом выданных ID;
+            метрические поля и оценка 1–10 равны null без калибровки.
+          properties:
+            zone_id: {type: string}
+            people_mean: {type: [number, 'null']}
+            people_max: {type: [integer, 'null']}
+            crossings: {type: [integer, 'null']}
+            density_mean_per_m2: {type: [number, 'null']}
+            density_max_per_m2: {type: [number, 'null']}
+            occupancy_score: {type: [integer, 'null'], minimum: 1, maximum: 10}
+        observed_duration_sec: {type: [number, 'null']}
+        queue:
+          type: [object, 'null']
+          properties:
+            position: {type: integer}
+            reason_code: {type: string, enum: [gpu_worker_offline, gpu_unavailable, gpu_busy,
+                queued_behind, waiting_claim]}
+            reason: {type: string}
+            workers_online: {type: integer}
+            gpu_workers_online: {type: integer}
+    VideoLayout:
+      type: object
+      required: [zones]
+      properties:
+        zones:
+          type: array
+          minItems: 1
+          maxItems: 16
+          items:
+            type: object
+            required: [id, points]
+            properties:
+              id: {type: string, pattern: '^[A-Za-z0-9_-]{1,64}$'}
+              name: {type: string}
+              points:
+                type: array
+                minItems: 3
+                maxItems: 64
+                items: {type: array, prefixItems: [{type: number, minimum: 0, maximum: 1},
+                    {type: number, minimum: 0, maximum: 1}], minItems: 2, maxItems: 2}
+              method: {type: string}
+        lines:
+          type: array
+          maxItems: 32
+          items:
+            type: object
+            required: [id, a, b]
+            properties:
+              id: {type: string, pattern: '^[A-Za-z0-9_-]{1,64}$'}
+              name: {type: string}
+              zone_id: {type: [string, 'null']}
+              a: {type: array, minItems: 2, maxItems: 2, items: {type: number, minimum: 0,
+                  maximum: 1}}
+              b: {type: array, minItems: 2, maxItems: 2, items: {type: number, minimum: 0,
+                  maximum: 1}}
+    VideoAnalysis:
+      type: object
+      description: Посекундные выборки GPU-worker; Backend считает по ним итоги и оценку.
+      required: [duration_sec, zones, samples]
+      properties:
+        duration_sec: {type: number, minimum: 0}
+        frame_width: {type: integer}
+        frame_height: {type: integer}
+        zones:
+          type: array
+          items:
+            type: object
+            required: [id]
+            properties:
+              id: {type: string}
+              name: {type: string}
+              area_m2: {type: [number, 'null']}
+              length_m: {type: [number, 'null']}
+              width_m: {type: [number, 'null']}
+              geometry_quality: {type: string, description: Метрика используется только
+                  при значении valid}
+        lines:
+          type: array
+          items: {type: object, required: [id], properties: {id: {type: string}, zone_id: {
+                type: [string, 'null']}}}
+        samples:
+          type: array
+          maxItems: 86400
+          items:
+            type: object
+            required: [t, dt, observed]
+            properties:
+              t: {type: number}
+              dt: {type: number}
+              observed: {type: boolean}
+              visibility: {type: string, enum: [healthy, degraded, offline]}
+              zones:
+                type: object
+                additionalProperties:
+                  type: object
+                  required: [mean, max]
+                  properties:
+                    mean: {type: number, minimum: 0}
+                    max: {type: integer, minimum: 0}
+        crossings:
+          type: array
+          items:
+            type: object
+            required: [t, line, direction]
+            properties:
+              t: {type: number}
+              line: {type: string}
+              direction: {type: string, enum: [forward, backward]}
+              class: {type: string, default: person}
     Error:
       type: object
       additionalProperties: false

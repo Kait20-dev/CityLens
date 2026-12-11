@@ -1,4 +1,5 @@
 import { VideoUpload } from './VideoUpload';
+import { VideoArchive } from './VideoArchive';
 import { DemoPeopleCount } from './DemoPeopleCount';
 import { publicCamera } from './cameraCatalog';
 import { useNetworkClock, moscowDate } from "../timeline/clock";
@@ -17,6 +18,7 @@ import {
   Users,
   ShieldCheck,
   Scan,
+  Archive,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { TimelineBar } from "../timeline/TimelineBar";
@@ -46,6 +48,7 @@ const navIcons = [
   ChartNoAxesCombined,
   FileText,
   Bell,
+  Archive,
   Settings,
 ];
 const nav = [
@@ -55,6 +58,7 @@ const nav = [
   ["analytics", "Аналитика", "▥"],
   ["reports", "Отчёты", "↗"],
   ["events", "События", "♧"],
+  ["archive", "Архив", "▤"],
   ["system", "Система", "⚙"],
 ];
 function Card({
@@ -152,6 +156,7 @@ export default function DashboardApp() {
   const [publicSelection,setPublicSelection] = useState<DashboardCamera | null>(() => publicCamera(8125, 37.52283811569214, 55.810355518058856));
   const [page, setPage] = useState(() => { const initial = new URLSearchParams(window.location.search).get("page"); return nav.some(([id]) => id === initial) ? initial! : "home"; }),
     [selected, setSelected] = useState<string | null>(null),
+    [archiveVideo, setArchiveVideo] = useState<string | null>(null),
     [chosenDate, setDate] = useState<string | null>(null),
     [minutes, setMinutes] = useState(15),
     [metric, setMetric] = useState<Metric>("density"),
@@ -734,6 +739,9 @@ export default function DashboardApp() {
             </>
           )}
           {page === "events" && <Card title="Журнал событий">{events}</Card>}
+          {page === "archive" && (mode === "demo"
+            ? <Card title="Архив видео"><p className="muted">Архив доступен только при подключении к Backend API.</p></Card>
+            : <VideoArchive selected={archiveVideo} onSelect={setArchiveVideo} />)}
           {page === "reports" && <Card title="Отчёты и авторизация"><ReportsPanel initialEnd={data.timestamp} /></Card>}
           {page === "reports" && (
             <Card title="Экспорт текущего среза">
@@ -778,7 +786,7 @@ export default function DashboardApp() {
               </dl>
               <div className="system-actions">
                 <button onClick={() => setRefresh((v) => v + 1)}>Обновить данные</button>
-                <VideoUpload />
+                <VideoUpload onCompleted={id => { setArchiveVideo(id); setPage("archive"); }} />
               </div>
             </Card>
           )}

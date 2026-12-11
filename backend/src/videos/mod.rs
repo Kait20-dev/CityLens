@@ -73,9 +73,14 @@ async fn operator_or_service(State(app): State<App>, request: Request, next: Nex
     if app.mock && !read {
         return ApiError(StatusCode::FORBIDDEN, "MOCK is read-only".into()).into_response();
     }
-    if crate::integration::operator_authenticated(&app, &request)
-        || crate::authenticated(&app, &request)
-    {
+    // Browsers send no Origin on same-origin GET, so reads accept the SameSite=Strict
+    // session cookie alone; every state change also needs the same-origin check.
+    let operator = if read {
+        crate::integration::session(&app, &request)
+    } else {
+        crate::integration::operator_authenticated(&app, &request)
+    };
+    if operator || crate::authenticated(&app, &request) {
         return next.run(request).await;
     }
     ApiError(StatusCode::UNAUTHORIZED, "Требуется вход оператора".into()).into_response()

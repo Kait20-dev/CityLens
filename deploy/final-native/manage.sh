@@ -180,7 +180,7 @@ install_instance() {
     done
     systemctl --user show-environment >/dev/null || die 'Недоступен systemd --user.'
     [[ $(df -Pk "$root" | awk 'END {print $4}') -ge 524288 ]] || die 'Нужно минимум 512 МиБ свободного места.'
-    mkdir -p "$conf" "$root"/{incoming,releases,backups,state,media,live,models,runtime,imports} "$unit_dir"
+    mkdir -p "$conf" "$root"/{incoming,releases,backups,state,media,live,models,runtime,imports,videos} "$unit_dir"
     if [[ ! -e $conf/backend.env ]]; then
         {
             printf 'CITYLENS_MODE=LOCAL\nCITYLENS_BIND=127.0.0.1:%s\nCITYLENS_DATABASE_URL=sqlite://%s\n' "$backend" "$db"
@@ -189,6 +189,9 @@ install_instance() {
         } > "$conf/.backend.env"
         mv -T "$conf/.backend.env" "$conf/backend.env"
     fi
+    # Video archive (added later): keep uploads next to the database, outside releases.
+    grep -q '^CITYLENS_VIDEO_ROOT=' "$conf/backend.env" ||
+        printf 'CITYLENS_VIDEO_ROOT=%s/videos\n' "$root" >> "$conf/backend.env"
     printf '%s %s\n' "$backend" "$dashboard" > "$conf/ports"
 }
 unpack() {

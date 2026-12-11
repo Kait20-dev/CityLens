@@ -1,0 +1,45 @@
+/* Video upload, result card and «Архив» page. Uses the dashboard theme variables. */
+.video-upload-status { display: grid; gap: 4px; min-width: 220px; }
+.video-upload-status progress, .video-result progress { width: 100%; height: 6px; accent-color: var(--ink, #f3f3f3); }
+
+.video-archive { display: grid; grid-template-columns: minmax(260px, 340px) 1fr; gap: 12px; align-items: start; }
+@media (max-width: 960px) { .video-archive { grid-template-columns: 1fr; } }
+.video-list h2, .video-result h2 { font-size: 15px; margin: 0 0 10px; }
+.video-list ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 72vh; overflow: auto; }
+.video-row { width: 100%; text-align: left; display: grid; gap: 3px; padding: 9px 11px; border-radius: 9px;
+  border: 1px solid var(--border, #363636); background: transparent; color: inherit; cursor: pointer; }
+.video-row:hover, .video-row:focus-visible { border-color: var(--secondary, #b3b3b3); }
+.video-row.active { border-left: 4px solid var(--ink, #f3f3f3); }
+.video-row-title { font-weight: 600; overflow-wrap: anywhere; }
+.video-row-meta { font-size: 11px; color: var(--secondary, #b3b3b3); }
+.video-status { font-size: 11px; font-weight: 600; }
+.video-status.failed, .video-error { color: #e0675c; }
+.video-status.queued, .video-status.processing { color: var(--secondary, #b3b3b3); }
+
+.video-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+@media (max-width: 720px) { .video-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.video-kpi { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--border, #363636);
+  border-left: 4px solid var(--ink, #f3f3f3); border-radius: 10px; }
+.video-kpi strong { font-size: 28px; line-height: 1.1; }
+.video-kpi span { font-size: 11px; color: var(--secondary, #b3b3b3); }
+.video-kpi small { font-size: 10px; color: var(--secondary, #b3b3b3); }
+
+.video-stage { position: relative; }
+.video-stage video { width: 100%; max-height: 62vh; background: #000; border-radius: 8px; display: block; }
+.layout-editor { display: grid; gap: 6px; }
+.layout-editor svg { width: 100%; max-height: 62vh; display: block; cursor: crosshair; border-radius: 8px;
+  background: #000 center / 100% 100% no-repeat; }
+.layout-editor .zone { fill: rgba(80, 210, 130, .22); stroke: #50d282; stroke-width: .4; }
+.layout-editor .cline { stroke: #ffaa28; stroke-width: .8; }
+.layout-editor .draft { fill: none; stroke: #fff; stroke-width: .4; stroke-dasharray: 1 1; }
+.layout-tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; }
+.layout-tools button[aria-pressed="true"] { outline: 2px solid var(--ink, #f3f3f3); }
+
+.video-series { display: grid; gap: 4px; margin: 10px 0; font-size: 12px; color: var(--secondary, #b3b3b3); }
+.video-series svg { width: 100%; height: 48px; }
+.video-series path { fill: none; stroke: var(--ink, #f3f3f3); stroke-width: .5; vector-effect: non-scaling-stroke; }
+.video-series line { stroke: #ffaa28; stroke-width: 1; vector-effect: non-scaling-stroke; }
+
+.video-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px 16px; margin: 8px 0 12px; }
+.video-facts dt { font-size: 11px; color: var(--secondary, #b3b3b3); }
+.video-facts dd { margin: 2px 0 0; }

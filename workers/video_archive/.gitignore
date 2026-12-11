@@ -1,0 +1,4 @@
+# ONNX Runtime CUDA-proof profiles and local work files
+dataset.local/
+work.local/
+__pycache__/

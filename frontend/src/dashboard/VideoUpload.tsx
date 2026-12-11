@@ -1,46 +1,69 @@
 import { useEffect, useRef, useState } from 'react';
 import { Upload } from 'lucide-react';
-import { apiUrl, ApiError } from './client';
+import { getJob, STAGES, uploadPath, uploadVideo, type VideoJob } from './videos';
 
-// Proposed upload boundary; enabled only when the backend supplies its route.
-export function VideoUpload() {
-  const endpoint = (import.meta.env.VITE_VIDEO_UPLOAD_PATH || '').trim();
-  const configured = /^\/api\//.test(endpoint) && !/[?#]/.test(endpoint);
+const POLL_MS = 2000;
+const VIDEO_EXT = /\.(mp4|mov|m4v|mkv|webm|avi)$/i;
+
+type Props = { onCompleted?: (videoId: string) => void };
+
+// Upload -> server queue -> GPU processing; opens the result when the Backend reports completion.
+export function VideoUpload({ onCompleted }: Props) {
+  const endpoint = uploadPath();
   const input = useRef<HTMLInputElement>(null);
-  const request = useRef<AbortController | null>(null);
+  const controller = useRef<AbortController | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
-  useEffect(() => () => request.current?.abort(), []);
-  async function upload(file: File) {
-    if (!configured || request.current) return;
-    if (!file.size || !file.type.startsWith('video/')) {
-      setMessage('Выберите непустой видеофайл.'); return;
-    }
-    const controller = new AbortController(); request.current = controller;
-    const timeout = setTimeout(() => controller.abort('timeout'), 120000);
-    setBusy(true); setMessage('Загрузка видео…');
-    const body = new FormData(); body.append('file', file, file.name);
-    try {
-      const response = await fetch(apiUrl(endpoint), { method: 'POST', body, credentials: 'same-origin', signal: controller.signal, headers: { Accept: 'application/json' } });
-      if (!response.ok) throw new ApiError(response.status, endpoint);
-      if (!controller.signal.aborted) setMessage('Видео принято сервером. Это не подтверждает завершение обработки.');
-    } catch (error) {
-      if (!controller.signal.aborted) setMessage(error instanceof Error ? error.message : 'Ошибка загрузки видео.');
-      else if (controller.signal.reason === 'timeout') setMessage('Сервер не ответил за 2 минуты. Проверьте результат перед повторной загрузкой.');
-    } finally {
-      clearTimeout(timeout);
-      if (!controller.signal.aborted || controller.signal.reason === 'timeout') setBusy(false);
-      request.current = null;
+  const [share, setShare] = useState<number | null>(null);
+  useEffect(() => () => controller.current?.abort(), []);
+
+  async function follow(jobId: string, signal: AbortSignal) {
+    for (;;) {
+      const job: VideoJob = await getJob(jobId, signal);
+      if (job.status === 'completed') { setMessage('Обработка завершена.'); setShare(1); onCompleted?.(job.id); return; }
+      if (job.status === 'failed') throw new Error(job.error || 'Обработка завершилась ошибкой');
+      const stage = STAGES[job.stage] ?? job.stage;
+      setShare(job.status === 'processing' ? job.progress : null);
+      setMessage(job.status === 'queued'
+        ? `В очереди${job.queue?.reason ? `: ${job.queue.reason}` : ''}`
+        : `${stage} · ${Math.round(job.progress * 100)}%`);
+      await new Promise(resolve => setTimeout(resolve, POLL_MS));
+      if (signal.aborted) return;
     }
   }
+
+  async function upload(file: File) {
+    if (!endpoint || controller.current) return;
+    if (!file.size || !(file.type.startsWith('video/') || VIDEO_EXT.test(file.name))) {
+      setMessage('Выберите непустой видеофайл (MP4, MOV, MKV, WebM, AVI).'); return;
+    }
+    const current = new AbortController(); controller.current = current;
+    setBusy(true); setShare(0); setMessage('Загрузка видео…');
+    try {
+      const jobId = await uploadVideo(endpoint, file, value => { setShare(value); setMessage(`Загрузка видео · ${Math.round(value * 100)}%`); }, current.signal);
+      setMessage('Видео принято, задача в очереди.'); setShare(null);
+      await follow(jobId, current.signal);
+    } catch (error) {
+      if (!current.signal.aborted) { setMessage(error instanceof Error ? error.message : 'Ошибка загрузки видео.'); setShare(null); }
+    } finally {
+      if (!current.signal.aborted) setBusy(false);
+      controller.current = null;
+    }
+  }
+
+  const label = busy ? 'Видео обрабатывается' : 'Загрузить видео';
   return <div className="system-video-upload">
-    <input ref={input} type="file" accept="video/*" hidden onChange={event => {
+    <input ref={input} type="file" accept="video/*,.mkv" hidden onChange={event => {
       const file = event.currentTarget.files?.[0]; event.currentTarget.value = '';
       if (file) void upload(file);
     }} />
-    <button type="button" className="video-upload-button" disabled={!configured || busy} aria-label={busy ? "Загрузка видео" : "Загрузить видео"} aria-busy={busy} title={configured ? 'Отправить видео в Backend' : 'Backend API загрузки ещё не настроен'} onClick={() => input.current?.click()}>
+    <button type="button" className="video-upload-button" disabled={!endpoint || busy} aria-label={label} aria-busy={busy}
+      title={endpoint ? 'Загрузить видео для обработки на GPU' : 'Backend API загрузки ещё не настроен'} onClick={() => input.current?.click()}>
       <Upload size={19} aria-hidden="true" />
     </button>
-    {message && <p className="player-note" role="status">{message}</p>}
+    {message && <div className="video-upload-status" role="status">
+      <p className="player-note">{message}</p>
+      {share !== null && <progress max={1} value={share} aria-label="Прогресс обработки" />}
+    </div>}
   </div>;
 }

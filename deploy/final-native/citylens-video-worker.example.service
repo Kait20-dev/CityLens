@@ -1,0 +1,21 @@
+# GPU-worker архива видео на вычислительном узле (systemd --user).
+# Скопируйте в ~/.config/systemd/user/citylens-video-worker.service и задайте пути.
+# Секреты хранятся только в EnvironmentFile (права 0600), не в Git:
+#   CITYLENS_SERVICE_TOKEN=<тот же токен, что в backend.env стенда>
+#   CITYLENS_BACKEND_URL=https://<адрес стенда>   (или http://127.0.0.1:<порт> через SSH-туннель)
+[Unit]
+Description=CityLens video archive GPU worker
+After=network-online.target
+
+[Service]
+WorkingDirectory=%h/citylens/workers/video_archive
+EnvironmentFile=%h/.config/citylens/video-worker.env
+# native: существующий C++ Engine (CUDA, ByteTrackDt); python: тот же ByteTrackDt на ONNX Runtime CUDA.
+ExecStart=%h/citylens-venv/bin/python -m citylens_video --engine native --min-free-mib 2500
+Restart=on-failure
+RestartSec=10
+Nice=5
+UMask=0077
+
+[Install]
+WantedBy=default.target

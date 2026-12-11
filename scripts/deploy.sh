@@ -78,6 +78,7 @@ case $action in
             VITE_DATA_MODE=api VITE_API_BASE_URL= VITE_DASHBOARD_URL= \
                 VITE_OFFLINE_MAP="${DEPLOY_OFFLINE_MAP:-true}" \
                 VITE_SHIBUYA_CAMERA_ID=shibuya VITE_AKIHABARA_CAMERA_ID=akihabara \
+                VITE_VIDEO_UPLOAD_PATH=/api/v1/videos/upload \
                 npm --prefix frontend run build
         fi
         cp -a "${DEPLOY_FRONTEND_DIST:-frontend/dist}" "$temp/tree/frontend/dist"
