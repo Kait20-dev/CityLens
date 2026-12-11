@@ -1,0 +1,18 @@
+category,name,width_m,length_m,area_m2,ref_15min,unique_people,max_concurrent_people,crossings_in,crossings_out,crossings_total,id_retention_pct,avg_visibility_coverage
+dataset_15m,Video 1,3.0,20.0,60.0,40,411,19,40,65,105,100.0,1.000
+dataset_15m,Video 2,5.5,16.5,90.75,45,411,19,40,65,105,100.0,1.000
+dataset_15m,Video 3,4.5,10.0,45.0,4,50,3,2,2,4,,1.000
+dataset_15m,Video 4,3.3,25.0,82.5,55,391,15,15,28,43,99.90,1.000
+dataset_15m,Video 5,2.0,15.0,30.0,172,425,19,27,27,54,99.66,0.996
+dataset_15m,Video 6,4.0,35.0,140.0,21,110,7,1,2,3,99.16,0.999
+dataset_15m,Video 7,3.9,16.7,65.13,29,113,7,24,8,32,99.57,1.000
+dataset_15m,Video 8,4.0,16.8,67.2,14,254,14,21,41,62,99.96,1.000
+dataset_15m,Video 9,2.5,24.0,60.0,31,427,18,26,31,57,99.97,0.998
+dataset_15m,Video 10,2.5,30.0,75.0,24,280,7,6,8,14,99.48,1.000
+new_clip,Akademika Koroleva,12.6,19.3,243.2,,14,7,2,4,6,99.95,
+new_clip,Aviapark Passage,12.3,15.3,188.2,,23,13,10,2,12,99.88,
+new_clip,Sretenka,19.7,17.9,352.6,,15,9,1,0,1,99.83,
+new_clip,Tokyo Shibuya,6.6,9.8,64.7,,291,77,169,183,352,99.90,
+live_cam,Volgogradsky cam 4 (Kuzminki),50.0,86.8,4340.0,,3,2,,,,99.51,
+live_cam,Volgogradsky cam 8 (Tagansky),12.8,18.8,240.6,,7,2,,,,99.55,
+live_cam,ATCS Batununggal (live),,,,,,,8,12,20,99.51,
