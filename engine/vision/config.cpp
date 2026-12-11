@@ -81,6 +81,13 @@ EngineConfig load_config(const std::filesystem::path& path) {
     config.detector.threads = integer(detector, "threads", 2, 1, 64);
     config.detector.confidence = static_cast<float>(bounded(detector, "confidence", 0.30, 0.01, 1));
     config.detector.nms_iou = static_cast<float>(bounded(detector, "nms_iou", 0.45, 0.01, 1));
+    config.detector.adapter = detector.value("adapter", std::string("legacy"));
+    if (config.detector.adapter != "legacy" && config.detector.adapter != "advanced") {
+        throw std::invalid_argument("detector.adapter must be legacy or advanced");
+    }
+    config.detector.tile_size = integer(detector, "tile_size", 640, 32, 1920);
+    config.detector.tile_overlap = static_cast<float>(bounded(detector, "tile_overlap", 0.35, 0, 0.8));
+    config.detector.full_frame_pass = detector.value("full_frame_pass", true);
     if (config.detector.model.empty() || config.detector.input_width % 32 || config.detector.input_height % 32) {
         throw std::invalid_argument("A model path and input dimensions divisible by 32 are required");
     }
@@ -124,6 +131,10 @@ EngineConfig load_config(const std::filesystem::path& path) {
         }
         camera.zones = load_zones(value.value("zones", Json::array()));
         camera.target_fps = bounded(value, "target_fps", 10, 0.2, 120);
+        camera.tracker = value.value("tracker", std::string("legacy"));
+        if (camera.tracker != "legacy" && camera.tracker != "bytetrack_dt") {
+            throw std::invalid_argument("camera.tracker must be legacy or bytetrack_dt");
+        }
         camera.inherit_adaptive = !value.contains("adaptive");
         if (value.contains("adaptive") && value.at("adaptive") != false) {
             const auto& adaptive = value.at("adaptive");

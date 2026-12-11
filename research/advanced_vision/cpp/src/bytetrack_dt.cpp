@@ -5,7 +5,7 @@
 #include <limits>
 #include <stdexcept>
 
-namespace citylens::vision {
+namespace citylens::advanced_vision {
 namespace {
 
 constexpr double kChi2_2dof_99 = 9.21;
@@ -330,4 +330,4 @@ std::vector<TrackOut> ByteTrackDt::update(const std::vector<Detection>& dets, do
     return out;
 }
 
-}  // namespace citylens::vision
+}  // namespace citylens::advanced_vision

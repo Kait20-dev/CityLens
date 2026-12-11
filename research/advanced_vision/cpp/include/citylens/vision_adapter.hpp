@@ -21,7 +21,7 @@
 #include <string>
 #include <vector>
 
-namespace citylens::vision {
+namespace citylens::advanced_vision {
 
 // Same order as citylens::ObjectClass (engine/vision/tracker.hpp).
 enum class ClassId : int { person = 0, car = 1, bus = 2, truck = 3, bicycle = 4, motorcycle = 5, other = 6 };
@@ -84,4 +84,4 @@ std::vector<Detection> merge_duplicates(std::vector<Detection> dets, float iou_t
 std::vector<Detection> run_plan(YoloxDetector& det, const ImageView& frame, const std::vector<Window>& windows,
                                 const TilePlan& plan, float conf, float nms_iou);
 
-}  // namespace citylens::vision
+}  // namespace citylens::advanced_vision

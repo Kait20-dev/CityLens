@@ -1,6 +1,7 @@
 #pragma once
 
 #include "vision/analysis.hpp"
+#include "citylens/vision_adapter.hpp"
 
 #include <onnxruntime_cxx_api.h>
 
@@ -18,6 +19,10 @@ struct DetectorConfig {
     int threads = 2;
     float confidence = 0.30F;
     float nms_iou = 0.45F;
+    std::string adapter = "legacy";
+    int tile_size = 640;
+    float tile_overlap = 0.35F;
+    bool full_frame_pass = true;
 };
 
 struct Inference {
@@ -43,6 +48,7 @@ private:
     std::string output_name_;
     std::string provider_;
     std::mutex run_mutex_;
+    std::unique_ptr<advanced_vision::YoloxDetector> advanced_;
 };
 
 }  // namespace citylens::vision

@@ -8,7 +8,7 @@
 #include <set>
 #include <stdexcept>
 
-namespace citylens::vision {
+namespace citylens::advanced_vision {
 namespace {
 
 // COCO-80 index -> CityLens class; -1 = dropped. Mirrors types.COCO_TO_CITYLENS.
@@ -324,4 +324,4 @@ std::vector<Detection> run_plan(YoloxDetector& det, const ImageView& frame, cons
     return all;
 }
 
-}  // namespace citylens::vision
+}  // namespace citylens::advanced_vision

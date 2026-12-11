@@ -29,6 +29,7 @@ struct CameraConfig {
     double lost_seconds = 0.8;
     double line_deadband = 0.015;
     double new_track_confidence = 0.4;
+    std::string tracker = "legacy";
     bool allow_unknown_visibility = false;
     bool realtime = false;
     std::size_t max_frames = 0;

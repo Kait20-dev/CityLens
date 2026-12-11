@@ -23,7 +23,7 @@ int main(int argc, char** argv) {
             std::cerr << "short read: expected " << rgb.size() << " bytes\n";
             return 1;
         }
-        using namespace citylens::vision;
+        using namespace citylens::advanced_vision;
         TilePlan plan;
         plan.mode = tile > 0 ? TilePlan::Mode::tiles : TilePlan::Mode::full;
         if (tile > 0) plan.bands = {TileBand{0.f, 1.f, tile, std::stof(argv[7])}};

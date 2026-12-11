@@ -38,6 +38,15 @@ if(CITYLENS_BUILD_VISION)
         IMPORTED_LOCATION "${ONNXRUNTIME_LIBRARY}"
         INTERFACE_INCLUDE_DIRECTORIES "${ONNXRUNTIME_INCLUDE_DIR}")
 
+    add_library(citylens_native_vision STATIC
+        ../research/advanced_vision/cpp/src/vision_adapter.cpp
+        ../research/advanced_vision/cpp/src/bytetrack_dt.cpp)
+    target_include_directories(citylens_native_vision PUBLIC
+        "${CMAKE_CURRENT_SOURCE_DIR}/../research/advanced_vision/cpp/include")
+    target_compile_features(citylens_native_vision PUBLIC cxx_std_20)
+    target_link_libraries(citylens_native_vision PUBLIC citylens_onnxruntime)
+    set_target_properties(citylens_native_vision PROPERTIES CXX_EXTENSIONS OFF)
+
     add_library(citylens_vision_runtime STATIC
         ingestion/video_source.cpp
         scheduler/adaptive_scheduler.cpp
@@ -47,7 +56,7 @@ if(CITYLENS_BUILD_VISION)
         vision/detector.cpp
         vision/runtime.cpp)
     target_link_libraries(citylens_vision_runtime
-        PUBLIC citylens_vision_analysis citylens_onnxruntime nlohmann_json::nlohmann_json
+        PUBLIC citylens_vision_analysis citylens_onnxruntime citylens_native_vision nlohmann_json::nlohmann_json
         PRIVATE ${OpenCV_LIBS} PkgConfig::CITYLENS_CURL Threads::Threads)
     set_target_properties(citylens_vision_runtime PROPERTIES CXX_EXTENSIONS OFF)
     add_executable(citylens_visibility visibility/diagnose.cpp)
