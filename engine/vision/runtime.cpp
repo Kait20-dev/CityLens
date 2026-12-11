@@ -4,6 +4,7 @@
 #include "citylens/bytetrack_dt.hpp"
 
 #include <opencv2/imgproc.hpp>
+#include <opencv2/imgcodecs.hpp>
 
 #include <algorithm>
 #include <array>
@@ -272,7 +273,7 @@ void send_observations(Session& session, SendQueue* sender, const CameraConfig& 
     session.last_report_elapsed = sample.elapsed;
 }
 
-void debug_frame(cv::VideoWriter& writer, FrameView frame, const std::vector<Zone>& zones,
+cv::Mat debug_frame(FrameView frame, const std::vector<Zone>& zones,
                  const std::vector<Track>& tracks, const Counters& counts, const SceneResult& scene,
                  std::string_view provider, const InferenceDecision& decision, const VisibilityAssessment& visibility) {
     cv::Mat source(static_cast<int>(frame.height), static_cast<int>(frame.width), CV_8UC3,
@@ -312,7 +313,7 @@ void debug_frame(cv::VideoWriter& writer, FrameView frame, const std::vector<Zon
         label += "  " + occupancy.zone_id + "=" + (occupancy.people ? std::to_string(*occupancy.people) : "?");
     }
     cv::putText(image, label, {8, 22}, cv::FONT_HERSHEY_SIMPLEX, 0.55, {255, 255, 255}, 2, cv::LINE_AA);
-    writer.write(image);
+    return image;
 }
 
 }  // namespace
@@ -475,6 +476,12 @@ Json run_camera(const CameraConfig& camera, std::string_view worker, YoloXDetect
             if (trace.is_open()) {
                 auto tracked = Json::array();
                 auto crossings = Json::array();
+                auto detected = Json::array();
+                for (const auto& det : inference.detections) {
+                    const auto& box = det.bbox;
+                    detected.push_back({{"class", class_name(det.object_class)}, {"score", det.confidence},
+                        {"bbox", {box.origin.x, box.origin.y, box.width, box.height}}});
+                }
                 for (const auto& track : tracks) {
                     const auto& box = track.object.bbox;
                     tracked.push_back({{"id", track.object.track_id}, {"class", class_name(track.object.object_class)},
@@ -485,6 +492,7 @@ Json run_camera(const CameraConfig& camera, std::string_view worker, YoloXDetect
                         {"class", class_name(event.object_class)}, {"forward", event.forward}, {"time_s", event.time_sec}});
                 }
                 trace << Json{{"session", session->id}, {"time_s", elapsed}, {"tracks", tracked},
+                              {"detections", detected},
                               {"crossings", crossings}, {"mode", mode_name(decision.mode)},
                               {"mode_reason", decision.reason}, {"target_inference_fps", decision.target_fps},
                               {"budget_limited", overloaded},
@@ -549,8 +557,16 @@ Json run_camera(const CameraConfig& camera, std::string_view worker, YoloXDetect
             if (size != debug_size) {
                 throw std::runtime_error("Video dimensions changed while writing debug output");
             }
-            debug_frame(writer, frame, zones, session->tracks, counters, session->last->scene,
-                        detector.provider(), decision, hooks.visibility ? session->last->visibility : visibility);
+            writer.write(debug_frame(frame, zones, session->tracks, counters, session->last->scene,
+                        detector.provider(), decision, hooks.visibility ? session->last->visibility : visibility));
+        }
+        if (!camera.preview_output.empty() && decision.run_inference && session->last) {
+            const auto temp = camera.preview_output + ".tmp.jpg";
+            if (!cv::imwrite(temp, debug_frame(frame, zones, session->tracks, counters,
+                            session->last->scene, detector.provider(), decision, session->last->visibility))) {
+                throw std::runtime_error("Cannot encode native preview");
+            }
+            std::filesystem::rename(temp, camera.preview_output);
         }
 
         if (camera.max_frames && counters.frames >= camera.max_frames) {
@@ -564,6 +580,7 @@ Json run_camera(const CameraConfig& camera, std::string_view worker, YoloXDetect
         throw std::runtime_error("No video frames processed");
     }
     return {{"camera_id", camera.id}, {"provider", detector.provider()}, {"frames_read", counters.frames},
+        {"decoder_dropped_frames", source.dropped_frames()},
         {"processed_frames", counters.processed}, {"skipped_frames", counters.frames - counters.processed},
         {"mode_seconds", counters.mode_seconds}, {"budget_skipped_frames", counters.budget_skipped},
         {"source_reconnect_attempts", counters.reconnects}, {"people_detections", counters.people_detections},

@@ -186,7 +186,8 @@ EngineConfig load_config(const std::filesystem::path& path) {
         }
         camera.debug_output = value.value("debug_output", std::string());
         camera.trace_output = value.value("trace_output", std::string());
-        for (const auto* configured_path : {&camera.debug_output, &camera.trace_output}) {
+        camera.preview_output = value.value("preview_output", std::string());
+        for (const auto* configured_path : {&camera.debug_output, &camera.trace_output, &camera.preview_output}) {
             if (configured_path->empty()) {
                 continue;
             }
