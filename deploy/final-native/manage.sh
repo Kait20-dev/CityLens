@@ -36,9 +36,11 @@ if [[ -f $conf/ports && $(cat "$conf/ports") != "$backend $dashboard" ]]; then
     die 'Для смены портов используйте отдельный DEPLOY_ROOT.'
 fi
 health() {
+    local response
     systemctl --user is-active --quiet "${services[0]}" &&
         systemctl --user is-active --quiet "${services[1]}" &&
-        curl -fsS --max-time 3 "$api/health" | python3 -c 'import json,sys; sys.exit(json.load(sys.stdin).get("status") != "ok")' &&
+        response=$(curl -fsS --max-time 3 "$api/health") &&
+        python3 -c 'import json,sys; sys.exit(json.load(sys.stdin).get("status") != "ok")' <<< "$response" &&
         curl -fsS --max-time 3 "$site/health" >/dev/null &&
         curl -fsS --max-time 3 "$site/" | grep '<div id="root"' >/dev/null
 }
@@ -72,7 +74,7 @@ start() {
     systemctl --user start "${services[@]}" || return 1
     local attempt
     for attempt in {1..20}; do
-        if health; then
+        if health 2>/dev/null; then
             if [[ $live != off ]]; then
                 systemctl --user start "$live_unit" || return 1
             fi
@@ -108,6 +110,7 @@ activate() {
     stop || die 'Сбой остановки после обновления. Проверьте права systemd в Incus.'
     if [[ -n $old ]]; then
         link_release "$old" "$current"
+        configuration "$old"
         start || die 'Предыдущий релиз тоже не запустился. Сохранены база и её копия.'
     else
         rm -f -- "$current"
@@ -145,7 +148,10 @@ CONFIG
             case $unit in
                 backend) printf 'ExecStart=%s/bin/citylens-backend\n' "$current" ;;
                 nginx) printf 'ExecStart=%s -c %s/nginx.conf -g "daemon off;"\n' "$(command -v nginx)" "$conf" ;;
-                live) printf 'ExecStart=/bin/bash %s/deploy/final-native/live.sh %s %s\n' "$current" "$root" "$live" ;;
+                live)
+                    printf 'ExecStart=/bin/bash %s/deploy/final-native/live.sh %s %s\n' "$current" "$root" "$live"
+                    if [[ $live == python ]]; then printf 'Nice=10\nCPUQuota=100%%\n'; fi
+                    ;;
             esac
             printf '[Install]\nWantedBy=default.target\n'
         } > "$unit_dir/$name-$unit.service"

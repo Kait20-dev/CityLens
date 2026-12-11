@@ -75,7 +75,10 @@ case $action in
         install -m 755 "${DEPLOY_BACKEND_BIN:-backend/target/release/citylens-backend}" "$temp/tree/bin/citylens-backend"
         if [[ -z ${DEPLOY_FRONTEND_DIST:-} ]]; then
             npm --prefix frontend ci --no-audit --no-fund
-            npm --prefix frontend run build
+            VITE_DATA_MODE=api VITE_API_BASE_URL= VITE_DASHBOARD_URL= \
+                VITE_OFFLINE_MAP="${DEPLOY_OFFLINE_MAP:-true}" \
+                VITE_SHIBUYA_CAMERA_ID=shibuya VITE_AKIHABARA_CAMERA_ID=akihabara \
+                npm --prefix frontend run build
         fi
         cp -a "${DEPLOY_FRONTEND_DIST:-frontend/dist}" "$temp/tree/frontend/dist"
         tar -cf "$temp/release.tar" -C "$temp/tree" .
