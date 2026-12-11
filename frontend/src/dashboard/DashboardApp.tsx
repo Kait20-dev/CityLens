@@ -13,6 +13,7 @@ import {
   Layers,
   ChartNoAxesCombined,
   FileText,
+  MapPinned,
   Bell,
   Settings,
   Users,
@@ -23,7 +24,7 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import { TimelineBar } from "../timeline/TimelineBar";
 import { useTimeline } from "../timeline/useTimeline";
-import { applyFrame } from "../timeline/model";
+import { applyFrame, cameraScores } from "../timeline/model";
 import type { ReactNode } from "react";
 import { loadDashboard, mode } from "./api";
 import {
@@ -33,6 +34,7 @@ import {
   type Metric,
 } from "./model";
 import { CityMap } from "./CityMap";
+import CoveragePage from "../coverage/CoveragePage";
 import { demoSectors } from "./demo";
 import { ExampleReading } from "./ExampleReading";
 import { LineChart, FlowDonut } from "./Charts";
@@ -40,7 +42,6 @@ import { CameraPlayer } from "./CameraPlayer";
 import { CameraEvidence } from "./CameraEvidence";
 import { ReportsPanel } from "./ReportsPanel";
 import { OperatorSession } from "./OperatorSession";
-import { apiJSON } from "./client";
 import "./dashboard.css";
 import "./polish.css";
 const navIcons = [
@@ -49,6 +50,7 @@ const navIcons = [
   Layers,
   ChartNoAxesCombined,
   FileText,
+  MapPinned,
   Bell,
   Archive,
   Settings,
@@ -59,6 +61,7 @@ const nav = [
   ["zones", "Зоны и геометрия", "▱"],
   ["analytics", "Аналитика", "▥"],
   ["reports", "Отчёты", "↗"],
+  ["coverage", "Карта покрытия", ""],
   ["events", "События", "♧"],
   ["archive", "Архив", "▤"],
   ["system", "Система", "⚙"],
@@ -548,6 +551,7 @@ export default function DashboardApp() {
               {publicSelection && page === "cameras" ? "ЦОДД · Публичная точка реестра. Измерения не подключены. Видео, если доступно, — демонстрационная запись." : <>DEMO · Камеры, территории и показатели синтетические{" "}{data.synthetic ? "· Получены из backend MOCK" : ""}</>}
             </div>
           )}
+          {page === "coverage" && <CoveragePage />}
           {(page === "home" || page === "analytics") && (
             <>
               <div className="overview-top">

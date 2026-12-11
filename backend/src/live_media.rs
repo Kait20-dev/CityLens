@@ -3,9 +3,9 @@ use std::{path::PathBuf, time::Duration};
 use axum::{
     body::to_bytes,
     extract::{Path, Request},
-    http::StatusCode,
+    http::{header, StatusCode},
     middleware,
-    response::Response,
+    response::{IntoResponse, Response},
     routing::{get, put},
     Router,
 };
@@ -14,7 +14,7 @@ use uuid::Uuid;
 
 use crate::{
     authorize_write,
-    video::{media_root, serve_file, store},
+    videos::files::{file_body, write_body},
     ApiError, ApiResult, App,
 };
 
@@ -38,7 +38,10 @@ fn directory(camera: &str) -> ApiResult<PathBuf> {
     {
         return Err(ApiError::missing("Public live stream unavailable"));
     }
-    Ok(media_root().join(".public-live").join(camera))
+    let root = std::env::var_os("CITYLENS_MEDIA_ROOT")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from("media.local"));
+    Ok(root.join(".public-live").join(camera))
 }
 
 fn segment(file: &str) -> bool {
@@ -70,7 +73,16 @@ async fn play(Path((camera, file)): Path<(String, String)>) -> ApiResult<Respons
         _ if segment(&file) => "video/mp2t",
         _ => return Err(ApiError::missing("Live media unavailable")),
     };
-    serve_file(directory.join(file), content_type).await
+    let (body, length) = file_body(&directory.join(file)).await?;
+    Ok((
+        [
+            (header::CONTENT_TYPE, content_type.to_owned()),
+            (header::CONTENT_LENGTH, length.to_string()),
+            (header::CACHE_CONTROL, "no-store".to_owned()),
+        ],
+        body,
+    )
+        .into_response())
 }
 
 fn segment_names(playlist: &str) -> ApiResult<Vec<&str>> {
@@ -114,7 +126,7 @@ async fn publish(
         .map_err(|_| ApiError::internal())?;
     let temp = directory.join(format!(".{}", Uuid::new_v4()));
     if segment(&file) {
-        store(request.into_body(), &temp, 8 * 1024 * 1024).await?;
+        write_body(request.into_body(), &temp, 8 * 1024 * 1024).await?;
     } else if file == "index.m3u8" {
         let data = to_bytes(request.into_body(), 16 * 1024)
             .await
@@ -129,7 +141,7 @@ async fn publish(
                 return Err(ApiError::conflict("Missing live segment"));
             }
         }
-        store(data.into(), &temp, 16 * 1024).await?;
+        write_body(data.into(), &temp, 16 * 1024).await?;
     } else {
         return Err(ApiError::missing("Live media unavailable"));
     }

@@ -1,4 +1,4 @@
-import { clockTime, moscowDayStart } from "../moscowTime";
+import { clockTime } from "../moscowTime";
 import type { Metric, Sector } from "../dashboard/model";
 
 // One measured (or missing) load reading. null always means "no measurement", never zero.
