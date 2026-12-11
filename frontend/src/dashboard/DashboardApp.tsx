@@ -14,6 +14,7 @@ import {
   ShieldCheck,
   Scan,
   MapPinned,
+  Archive,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import CoveragePage from "../coverage/CoveragePage";
@@ -35,6 +36,8 @@ import { CameraEvidence } from "./CameraEvidence";
 import { ArchiveMaterials } from "./ArchiveMaterials";
 import { ReportsPanel } from "./ReportsPanel";
 import { OperatorSession } from "./OperatorSession";
+import { VIDEO_API, VideoUpload, type VideoJob } from "./VideoUpload";
+import { apiJSON } from "./client";
 import "./dashboard.css";
 import "./polish.css";
 const navIcons = [
@@ -47,6 +50,7 @@ const navIcons = [
   MapPinned,
   Bell,
   Settings,
+  Archive,
 ];
 const nav = [
   ["home", "Обзор", "⌂"],
@@ -58,6 +62,7 @@ const nav = [
   ["coverage", "Карта покрытия", ""],
   ["events", "События", "♧"],
   ["system", "Система", "⚙"],
+  ["archive", "Архив", "▣"],
 ];
 function Card({
   title,
@@ -164,6 +169,31 @@ export default function DashboardApp() {
     [warning, setWarning] = useState<string | null>(null),
     [refresh, setRefresh] = useState(0),
     [search, setSearch] = useState("");
+  const [uploadId, setUploadId] = useState(() => sessionStorage.getItem("citylens-video-job"));
+  const [uploadJob, setUploadJob] = useState<VideoJob | null>(null);
+  useEffect(() => {
+    if (!uploadId || mode === "demo") return;
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout>;
+    async function check() {
+      try {
+        const job = await apiJSON(VIDEO_API + "/" + uploadId, { signal: controller.signal }) as VideoJob;
+        if (controller.signal.aborted) return;
+        setUploadJob(job);
+        if (job.status === "completed" || job.status === "failed") {
+          sessionStorage.removeItem("citylens-video-job");
+          setUploadId(null);
+          if (job.status === "completed") setPage("archive");
+          return;
+        }
+      } catch {
+        // A temporary network error or expired operator session can recover.
+      }
+      if (!controller.signal.aborted) timer = setTimeout(() => void check(), 5_000);
+    }
+    void check();
+    return () => { controller.abort(); clearTimeout(timer); };
+  }, [uploadId]);
   useEffect(() => {
     const controller = new AbortController();
     let pending = false;
@@ -706,7 +736,6 @@ export default function DashboardApp() {
                     {geometryCard}
                   </div>
                   <CameraEvidence camera={camera} />
-                  <ArchiveMaterials cameras={data.cameras} onCamera={openCamera} />
                   <div className="camera-bottom">
                     <Card title="⌁  Заполняемость зоны">
                       <Tabs
@@ -806,6 +835,17 @@ export default function DashboardApp() {
               <button onClick={() => setRefresh((v) => v + 1)}>
                 Обновить данные
               </button>
+              {mode !== "demo" && <VideoUpload job={uploadJob} onQueued={id => {
+                sessionStorage.setItem("citylens-video-job", id);
+                setUploadJob(null);
+                setUploadId(id);
+              }} />}
+            </Card>
+          )}
+          {page === "archive" && (
+            <Card title="Архив обработанных видео">
+              <ArchiveMaterials key={uploadJob?.status === "completed" ? uploadJob.id : undefined}
+                cameras={data.cameras} onCamera={openCamera} autoResult={uploadJob} />
             </Card>
           )}
           {page === "cameras" && (

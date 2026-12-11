@@ -35,6 +35,9 @@ pub(crate) async fn media(
             }
         }
     }
+    if let Some(playlist) = crate::live_media::playlist(&id).await {
+        result["live"] = json!(playlist);
+    }
     Ok(Json(result))
 }
 
@@ -216,7 +219,7 @@ fn cookie(request: &axum::extract::Request) -> Option<&str> {
         .find_map(|c| c.trim().strip_prefix("citylens_operator="))
 }
 
-fn session(app: &App, request: &axum::extract::Request) -> bool {
+pub(crate) fn session(app: &App, request: &axum::extract::Request) -> bool {
     cookie(request).is_some_and(|key| {
         let Ok(mut auth) = app.operator.lock() else {
             return false;

@@ -48,6 +48,8 @@
 .archive-materials article b {font-weight:500;overflow-wrap:anywhere}
 .archive-materials article span,.archive-materials>p {font-size:10px;color:var(--secondary);line-height:1.5}
 .archive-materials>p {margin-top:10px}
+.system-video-upload {display:flex;align-items:center;gap:12px;margin-top:12px}
+.system-video-upload .video-upload-button {display:grid;place-items:center;width:42px;height:42px;padding:0;border-radius:50%}
 .archive-materials button {align-self:flex-start;font-size:10px}
 .archive-materials button:disabled,.reports-panel button:disabled,.operator-session button:disabled {opacity:.5;cursor:not-allowed}
 .reports-panel {min-width:0}

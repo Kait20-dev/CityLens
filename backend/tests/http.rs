@@ -157,7 +157,7 @@ async fn migrated_storage_and_health() {
             .fetch_one(&pool)
             .await
             .unwrap(),
-        2
+        3
     );
     pool.close().await;
     let app = router(&db.url(), false, TOKEN.into(), Settings::default())
@@ -918,7 +918,13 @@ async fn timeline_returns_measured_frames_and_marks_gaps_unavailable() {
     let app = router(&db.url(), false, TOKEN.into(), Settings::default())
         .await
         .unwrap();
-    write(&app, "/api/v1/workers", worker("timeline-worker"), StatusCode::NO_CONTENT).await;
+    write(
+        &app,
+        "/api/v1/workers",
+        worker("timeline-worker"),
+        StatusCode::NO_CONTENT,
+    )
+    .await;
     setup_camera(&app, "timeline-camera", "timeline-worker").await;
     write(
         &app,

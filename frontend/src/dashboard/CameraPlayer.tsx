@@ -20,6 +20,7 @@ export function CameraPlayer({ camera }: { camera: DashboardCamera }) {
   const [error, setError] = useState<string | null>(null), [previewFailed, setPreviewFailed] = useState(false), [revision, setRevision] = useState(0), [loggedOut, setLoggedOut] = useState(false);
   const [zone, setZone] = useState(false), [lines, setLines] = useState(false), [problems, setProblems] = useState(false);
   const src = camera.media ? camera.media[kind] : camera.streamUrl;
+  const publicLive = kind === 'live' && !!src && new URL(src, location.origin).pathname.startsWith('/api/v1/live-media/');
   const preview = camera.media?.preview ?? camera.previewUrl;
   const processed = camera.media?.processed ?? true;
   const zoneAvailable = !processed && !!camera.zone && camera.zone.points.length >= 3;
@@ -40,7 +41,7 @@ export function CameraPlayer({ camera }: { camera: DashboardCamera }) {
   }
   return <div className="video-panel camera-player" ref={host}>
     <div className="camera-preview" ref={previewHost}>
-      {loggedOut ? <div className="signal-missing"><Video size={28}/><strong>Сессия завершена</strong><span>Войдите оператором, чтобы снова открыть медиа.</span></div>
+      {loggedOut && !publicLive ? <div className="signal-missing"><Video size={28}/><strong>Сессия завершена</strong><span>Войдите оператором, чтобы снова открыть медиа.</span></div>
       : src && !error ? <ProcessedVideo key={camera.id + kind + revision} src={src} onError={message => setError(message || 'Ошибка медиа')} onReady={(width,height)=>setDimensions({width,height})} />
       : preview && !previewFailed && !error ? <img src={preview} alt={'Превью ' + camera.name} onLoad={event=>setDimensions({width:event.currentTarget.naturalWidth,height:event.currentTarget.naturalHeight})} onError={() => setPreviewFailed(true)} />
       : <div className="signal-missing"><Video size={28}/><strong>{error ? 'Источник недоступен' : 'Медиа ещё не предоставлено'}</strong><span>{error || 'Backend не вернул MP4, HLS или превью для этой камеры.'}</span></div>}

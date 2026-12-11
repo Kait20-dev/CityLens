@@ -43,6 +43,7 @@ export function CityMap({
     callback = useRef(onCamera);
   callback.current = onCamera;
   const [coddVisible, setCoddVisible] = useState(true);
+  const [offline, setOffline] = useState(import.meta.env.VITE_OFFLINE_MAP === "true");
   const [ready, setReady] = useState(0),
     [error, setError] = useState(false),
     [hover, setHover] = useState<Sector | null>(null),
@@ -61,7 +62,7 @@ export function CityMap({
     if (!host.current) return;
     let m: LibreMap;
     try {
-      m = createMap(host.current);
+      m = createMap(host.current, { onFallback: () => setOffline(true) });
     } catch {
       setError(true);
       return;
@@ -76,8 +77,9 @@ export function CityMap({
       m.addControl(new ScaleControl({ unit: "metric" }), "bottom-left");
     }
     // A failed tile or sprite does not break the map; only a missing style does.
-    m.on("error", () => {
-      if (!m.isStyleLoaded()) setError(true);
+    m.on("error", event => {
+      if (!m.getStyle()?.layers.length) setError(true);
+      else if ("sourceId" in event) console.warn("Ошибка ресурса карты", event.error.message);
     });
     m.on("style.load", () => {
       m.addSource("sectors", {
@@ -150,7 +152,9 @@ export function CityMap({
       setReady((value) => value + 1);
       setError(false);
     });
-    const observer = new ResizeObserver(() => m.resize());
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry.contentRect.width > 0 && entry.contentRect.height > 0) m.resize();
+    });
     observer.observe(host.current);
     return () => {
       observer.disconnect();
@@ -252,7 +256,7 @@ export function CityMap({
       {!mini && (
         <>
           <label className="codd-layer-toggle"><span><input type="checkbox" checked={coddVisible} onChange={event => setCoddVisible(event.target.checked)} /> ЦОДД · 3 879 камер ФВФ</span><small>Публичные точки · без аналитики CityLens</small></label>
-          {import.meta.env.VITE_OFFLINE_MAP === "true" && <div className="map-offline-label">Локальная подложка · без внешних тайлов</div>}
+          {offline && <div className="map-offline-label">Локальная подложка · без внешних тайлов</div>}
           <div className="map-legend">
             <b>
               {metric === "density"

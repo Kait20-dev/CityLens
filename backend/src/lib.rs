@@ -2,10 +2,12 @@ mod analytics;
 mod cameras;
 mod ingest;
 mod integration;
+mod live_media;
 mod mock;
 mod reports;
 pub use reports::ReportOptions;
 mod schema;
+mod video;
 
 use std::{sync::Arc, time::Duration};
 
@@ -260,6 +262,8 @@ pub async fn router_with_reports(
         .route("/api/v1/timeline", get(integration::timeline))
         .route("/api/v1/cameras/{id}/media", get(integration::media))
         .merge(reports::routes(state.clone()))
+        .merge(video::routes(state.clone()))
+        .merge(live_media::routes(state.clone()))
         .merge(writes)
         .merge(engine);
     if mock {
