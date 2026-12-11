@@ -913,6 +913,51 @@ async fn dashboard_batches_public_resources_and_media_does_not_expose_sources() 
 }
 
 #[tokio::test]
+async fn timeline_returns_measured_frames_and_marks_gaps_unavailable() {
+    let db = Database::new();
+    let app = router(&db.url(), false, TOKEN.into(), Settings::default())
+        .await
+        .unwrap();
+    write(&app, "/api/v1/workers", worker("timeline-worker"), StatusCode::NO_CONTENT).await;
+    setup_camera(&app, "timeline-camera", "timeline-worker").await;
+    write(
+        &app,
+        "/api/v1/ingest/geometry",
+        geometry("timeline-camera", "timeline-worker"),
+        StatusCode::NO_CONTENT,
+    )
+    .await;
+    write(
+        &app,
+        "/api/v1/ingest/occupancy",
+        occupancy("timeline-camera", "timeline-worker", 59, 59, 10),
+        StatusCode::NO_CONTENT,
+    )
+    .await;
+    let path = format!("/api/v1/timeline?interval_start={START}&interval_end={END}&step_sec=60");
+    let result = get(&app, &path).await;
+    assert_eq!(result["synthetic"], false);
+    let frames = result["frames"].as_array().unwrap();
+    assert_eq!(frames.len(), 2, "{result}");
+    assert_eq!(frames[0]["interval_start"], "2026-01-01T10:00:00.000Z");
+    let zone = &frames[0]["zones"][0];
+    assert_eq!(zone["camera_id"], "timeline-camera");
+    assert_eq!(zone["zone_id"], "polygon");
+    approx(&zone["people_count"], 10.0);
+    approx(&zone["density_per_m2"], 0.5);
+    assert_eq!(frames[1]["zones"][0]["data_quality"], "unavailable");
+    assert!(frames[1]["zones"][0]["occupancy_score"].is_null());
+    for bad in [
+        format!("/api/v1/timeline?interval_start={START}&interval_end={END}&step_sec=10"),
+        format!("/api/v1/timeline?interval_start={END}&interval_end={START}&step_sec=60"),
+        "/api/v1/timeline?interval_start=2026-01-01T00:00:00Z&interval_end=2026-01-03T00:00:01Z&step_sec=3600".into(),
+    ] {
+        let (status, _) = call(&app, Method::GET, &bad, Value::Null, false).await;
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{bad}");
+    }
+}
+
+#[tokio::test]
 async fn reports_do_not_apply_new_area_to_old_observations() {
     let db = Database::new();
     let app = router(&db.url(), false, TOKEN.into(), Settings::default())

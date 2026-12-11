@@ -257,6 +257,7 @@ pub async fn router_with_reports(
             get(integration::media_authorize),
         )
         .route("/api/v1/dashboard", get(integration::dashboard))
+        .route("/api/v1/timeline", get(integration::timeline))
         .route("/api/v1/cameras/{id}/media", get(integration::media))
         .merge(reports::routes(state.clone()))
         .merge(writes)

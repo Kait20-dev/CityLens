@@ -3,7 +3,7 @@
   "camera": {
     "id": "rutube-live-01",
     "name": "Невский пр., Аничков дворец (Rutube LIVE)",
-    "location": null
+    "location": {"latitude": 59.9331, "longitude": 30.3434}
   },
   "source": {
     "kind": "rutube",

@@ -76,7 +76,7 @@ case $action in
         if [[ -z ${DEPLOY_FRONTEND_DIST:-} ]]; then
             npm --prefix frontend ci --no-audit --no-fund
             VITE_DATA_MODE=api VITE_API_BASE_URL= VITE_DASHBOARD_URL= \
-                VITE_OFFLINE_MAP="${DEPLOY_OFFLINE_MAP:-true}" \
+                VITE_OFFLINE_MAP="${DEPLOY_OFFLINE_MAP:-false}" \
                 VITE_SHIBUYA_CAMERA_ID=shibuya VITE_AKIHABARA_CAMERA_ID=akihabara \
                 npm --prefix frontend run build
         fi

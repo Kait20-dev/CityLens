@@ -674,6 +674,76 @@ fn totals(app: &App, cameras: &[RawCamera], window: Window) -> Totals {
     out
 }
 
+pub(crate) const TIMELINE_MAX_FRAMES: i64 = 288;
+
+/// Zone load per frame for the dashboard timeline. Frames reuse the report aggregates,
+/// read only the requested range and never fill gaps: an unobserved zone is "unavailable".
+pub(crate) async fn timeline(app: &App, start: i64, end: i64, step: i64) -> ApiResult<Value> {
+    if !(60_000..=DAY).contains(&step)
+        || end <= start
+        || end - start > 2 * DAY
+        || (end - start + step - 1) / step > TIMELINE_MAX_FRAMES
+        || start < 8 * DAY
+        || end > app.clock() + 60_000
+    {
+        return Err(ApiError::bad(
+            "Timeline must be historical, at most two days and 288 frames, step 60..86400 s",
+        ));
+    }
+    let window = Window { start, end };
+    let windows = ReadWindows {
+        span: window,
+        periods: window,
+        report: window,
+        relevant: json!([[start, end]]).to_string(),
+    };
+    let selection = Selection {
+        interval_start: timestamp(start),
+        interval_end: timestamp(end),
+        district_id: None,
+        camera_ids: Vec::new(),
+        zone_id: None,
+    };
+    let mut tx = app.db.begin().await?;
+    let ids = selected(&mut tx, &selection).await?;
+    let mut cameras = Vec::new();
+    let mut count = 0;
+    for id in ids {
+        cameras.push(read_camera(&mut tx, id, None, &windows, &mut count).await?);
+    }
+    tx.commit().await?;
+    let app = app.clone();
+    tokio::task::spawn_blocking(move || {
+        let frames = (0..)
+            .map(|i| start + i * step)
+            .take_while(|at| *at < end)
+            .map(|at| {
+                let frame = Window { start: at, end: (at + step).min(end) };
+                let mut zones = Vec::new();
+                for raw in &cameras {
+                    let camera = raw.window(frame);
+                    for (zone_id, totals) in camera.totals(frame, app.settings.density_reference).1 {
+                        let m = totals.metrics(&app);
+                        zones.push(json!({
+                            "camera_id":camera.id,"zone_id":zone_id,
+                            "people_count":m.mean_occupancy_people,"density_per_m2":m.mean_density_per_m2,
+                            "flow_per_min":m.flow_per_min,"occupancy_score":m.occupancy_score,
+                            "observation_fraction":m.observation_fraction,"data_quality":m.data_quality
+                        }));
+                    }
+                }
+                json!({"interval_start":timestamp(frame.start),"interval_end":timestamp(frame.end),"zones":zones})
+            })
+            .collect::<Vec<_>>();
+        json!({
+            "synthetic":app.mock,"interval_start":timestamp(start),"interval_end":timestamp(end),
+            "step_sec":step / 1000,"frames":frames
+        })
+    })
+    .await
+    .map_err(|_| ApiError::internal())
+}
+
 fn comparison(now: &Metrics, previous: &Metrics, same_zones: bool) -> Value {
     if !same_zones
         || now.observation_fraction < MIN_COVERAGE

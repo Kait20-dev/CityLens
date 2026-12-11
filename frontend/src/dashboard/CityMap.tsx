@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  LngLatBounds,
   Marker,
   NavigationControl,
   ScaleControl,
@@ -55,6 +56,7 @@ export function CityMap({
   const markers = useRef(new Map<string, { element: HTMLElement; name: string }>()),
     load = useRef(cameraLoad);
   load.current = cameraLoad;
+  const framed = useRef(false);
   useEffect(() => {
     if (!host.current) return;
     let m: LibreMap;
@@ -73,7 +75,10 @@ export function CityMap({
       m.addControl(new NavigationControl({ showCompass: false }), "top-left");
       m.addControl(new ScaleControl({ unit: "metric" }), "bottom-left");
     }
-    m.on("error", () => setError(true));
+    // A failed tile or sprite does not break the map; only a missing style does.
+    m.on("error", () => {
+      if (!m.isStyleLoaded()) setError(true);
+    });
     m.on("style.load", () => {
       m.addSource("sectors", {
         type: "geojson",
@@ -209,6 +214,16 @@ export function CityMap({
           .addTo(map.current!);
       });
     const elements = markers.current;
+    // Show located CityLens cameras once, e.g. a LIVE camera outside Moscow.
+    const located = cameras.filter((c) => c.location);
+    if (!framed.current && located.length) {
+      framed.current = true;
+      const bounds = new LngLatBounds();
+      for (const c of located) bounds.extend([c.location!.longitude, c.location!.latitude]);
+      const view = map.current.getBounds();
+      if (!located.some((c) => view.contains([c.location!.longitude, c.location!.latitude])))
+        map.current.fitBounds(bounds, { padding: 80, maxZoom: 14, duration: 0 });
+    }
     return () => {
       added.forEach((m) => m.remove());
       elements.clear();

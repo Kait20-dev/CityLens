@@ -38,6 +38,28 @@ pub(crate) async fn media(
     Ok(Json(result))
 }
 
+#[derive(Deserialize)]
+pub(crate) struct TimelineQuery {
+    interval_start: String,
+    interval_end: String,
+    step_sec: i64,
+}
+
+pub(crate) async fn timeline(
+    State(app): State<App>,
+    Query(query): Query<TimelineQuery>,
+) -> ApiResult<Json<Value>> {
+    let start = crate::parse_time(&query.interval_start)?;
+    let end = crate::parse_time(&query.interval_end)?;
+    let step = query
+        .step_sec
+        .checked_mul(1000)
+        .ok_or_else(|| crate::ApiError::bad("Invalid step_sec"))?;
+    Ok(Json(
+        crate::reports::analysis::timeline(&app, start, end, step).await?,
+    ))
+}
+
 #[derive(Default)]
 pub(crate) struct DashboardCache {
     pub generation: u64,
