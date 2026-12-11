@@ -1,3 +1,7 @@
+import { DemoPeopleCount } from './DemoPeopleCount';
+import { publicCamera } from './cameraCatalog';
+import { useNetworkClock, moscowDate } from "../timeline/clock";
+import { CameraIdSearch } from "./CameraIdSearch";
 import { useTheme } from "./theme";
 import {
   Sun,
@@ -7,19 +11,16 @@ import {
   Layers,
   ChartNoAxesCombined,
   FileText,
-  MapPin,
   Bell,
   Settings,
   Users,
   ShieldCheck,
   Scan,
-  MapPinned,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import CoveragePage from "../coverage/CoveragePage";
 import { TimelineBar } from "../timeline/TimelineBar";
 import { useTimeline } from "../timeline/useTimeline";
-import { applyFrame, cameraScores } from "../timeline/model";
+import { applyFrame } from "../timeline/model";
 import type { ReactNode } from "react";
 import { loadDashboard, mode } from "./api";
 import {
@@ -43,8 +44,6 @@ const navIcons = [
   Layers,
   ChartNoAxesCombined,
   FileText,
-  MapPin,
-  MapPinned,
   Bell,
   Settings,
 ];
@@ -54,8 +53,6 @@ const nav = [
   ["zones", "Зоны и геометрия", "▱"],
   ["analytics", "Аналитика", "▥"],
   ["reports", "Отчёты", "↗"],
-  ["map", "Карта", "♧"],
-  ["coverage", "Карта покрытия", ""],
   ["events", "События", "♧"],
   ["system", "Система", "⚙"],
 ];
@@ -83,7 +80,7 @@ function Stat({
   detail,
 }: {
   title: string;
-  value: string;
+  value: ReactNode;
   unit?: string;
   tone?: string;
   detail?: string;
@@ -150,9 +147,11 @@ function download(data: unknown, name: string) {
 }
 export default function DashboardApp() {
   const { theme, toggleTheme } = useTheme();
+  const clock = useNetworkClock();
+  const [publicSelection,setPublicSelection] = useState<DashboardCamera | null>(() => publicCamera(8125, 37.52283811569214, 55.810355518058856));
   const [page, setPage] = useState(() => { const initial = new URLSearchParams(window.location.search).get("page"); return nav.some(([id]) => id === initial) ? initial! : "home"; }),
     [selected, setSelected] = useState<string | null>(null),
-    [date, setDate] = useState(new Date().toISOString().slice(0, 10)),
+    [chosenDate, setDate] = useState<string | null>(null),
     [minutes, setMinutes] = useState(15),
     [metric, setMetric] = useState<Metric>("density"),
     [chart, setChart] = useState("flow"),
@@ -162,9 +161,10 @@ export default function DashboardApp() {
     [loading, setLoading] = useState(true),
     [error, setError] = useState<string | null>(null),
     [warning, setWarning] = useState<string | null>(null),
-    [refresh, setRefresh] = useState(0),
-    [search, setSearch] = useState("");
+    [refresh, setRefresh] = useState(0);
+  const date = chosenDate ?? (clock.nowMs === null ? "" : moscowDate(clock.nowMs));
   useEffect(() => {
+    if (!date) { setLoading(false); return; }
     const controller = new AbortController();
     let pending = false;
     const load = async () => {
@@ -196,7 +196,7 @@ export default function DashboardApp() {
       clearInterval(timer);
     };
   }, [date, minutes, refresh, selected]);
-  const camera = data.cameras.find((c) => c.id === selected) ?? data.cameras[0];
+  const camera = (publicSelection?.location ? publicCamera(Number(publicSelection.id.replace("CODD-", "")), publicSelection.location.longitude, publicSelection.location.latitude) : publicSelection) ?? data.cameras.find((c) => c.id === selected) ?? data.cameras[0];
   const online = data.cameras.filter((c) => c.status === "online").length;
   const cameraIds = useMemo(() => data.cameras.map((c) => c.id), [data.cameras]);
   const timeline = useTimeline({
@@ -204,6 +204,7 @@ export default function DashboardApp() {
     sectors: data.sectors,
     cameraIds,
     enabled: page === "home",
+    nowMs: clock.nowMs, clockStatus: clock.status, syncClock: clock.retry,
   });
   // The timeline lives on the overview only; other pages keep the live snapshot.
   const frame = page === "home" ? timeline.frame : null;
@@ -211,15 +212,12 @@ export default function DashboardApp() {
     () => (frame ? applyFrame(data.sectors, frame) : data.sectors),
     [data.sectors, frame],
   );
-  const cameraLoad = useMemo(
-    () => (frame ? cameraScores(frame, cameraIds, metric) : undefined),
-    [frame, cameraIds, metric],
-  );
   const navigate = (p: string) => {
     setPage(p);
-    if (p === "cameras" && !selected) setSelected(data.cameras[0]?.id ?? null);
+    if (p === "cameras") setPublicSelection(publicCamera(8125, 37.52283811569214, 55.810355518058856));
   };
   const openCamera = (id: string) => {
+    setPublicSelection(null);
     setSelected(id);
     setPage("cameras");
   };
@@ -265,11 +263,10 @@ export default function DashboardApp() {
   const map = (
     <div className="map-panel">
       <CityMap
-        cameras={data.cameras}
+        onOpenCamera={camera => {setPublicSelection(camera);setPage("cameras");}}
         sectors={mapSectors}
         metric={metric}
-        onCamera={openCamera}
-        cameraLoad={cameraLoad}
+        transitionMs={timeline.playing ? 1000 / timeline.speed : 180}
       />
       <div className="map-tabs">
         <Tabs
@@ -395,11 +392,10 @@ export default function DashboardApp() {
           <div className="mini-card">
             <strong>Загруженность города</strong>
             <CityMap
-              cameras={[]}
+        onOpenCamera={camera => {setPublicSelection(camera);setPage("cameras");}}
               sectors={data.sectors}
               metric="congestion"
-              onCamera={openCamera}
-              mini
+                    mini
             />
             <div className="spectrum" aria-hidden="true">
               {[0, 1, 2, 3, 4].map((level) => (
@@ -411,17 +407,7 @@ export default function DashboardApp() {
               <span>Высокая</span>
             </div>
           </div>
-        ) : (
-          <div className="skyline" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-            <i />
-            <i />
-            <i />
-            <i />
-          </div>
-        )}
+        ) : null}
         <div className="nav-status">
           <i className={error ? "bad" : ""} />
           {mode === "demo"
@@ -530,11 +516,9 @@ export default function DashboardApp() {
           )}
           {page !== "coverage" && (mode === "demo" || data.synthetic) && (
             <div className="demo-banner">
-              DEMO · Камеры, территории и показатели синтетические{" "}
-              {data.synthetic ? "· Получены из backend MOCK" : ""}
+              {publicSelection && page === "cameras" ? "ЦОДД · Публичная точка реестра. Измерения не подключены. Видео, если доступно, — демонстрационная запись." : <>DEMO · Камеры, территории и показатели синтетические{" "}{data.synthetic ? "· Получены из backend MOCK" : ""}</>}
             </div>
           )}
-          {page === "coverage" && <CoveragePage />}
           {(page === "home" || page === "analytics") && (
             <>
               <div className="overview-top">
@@ -548,10 +532,10 @@ export default function DashboardApp() {
                   />
                   <Stat
                     title="Люди сегодня"
-                    value={display(data.summary.peopleToday)}
+                    value={<DemoPeopleCount key={date + ":" + data.summary.peopleToday} base={data.summary.peopleToday} enabled={mode === "demo" || !!data.synthetic} />}
                     tone="green"
                     detail={
-                      mode === "demo"
+                      mode === "demo" || data.synthetic
                         ? "Демонстрационные данные"
                         : "По данным backend"
                     }
@@ -630,48 +614,36 @@ export default function DashboardApp() {
               </div>
             </>
           )}
-          {page === "map" && <div className="large-map">{map}</div>}
           {page === "cameras" && (
             <>
-              {data.cameras.length > 0 && (
                 <div className="camera-heading">
-                  <span className="camera-badge">▣</span>
+                  <span className="camera-badge"><Video size={24} aria-label="Камера" /></span>
                   <div>
-                    <select
-                      aria-label="Выбрать камеру"
-                      className="camera-select"
-                      value={camera.id}
-                      onChange={(e) => setSelected(e.target.value)}
-                    >
-                      {data.cameras.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.name}
-                        </option>
-                      ))}
-                    </select>
-                    <span className={"status-tag " + camera.status}>
-                      {camera.status === "online"
+                    <CameraIdSearch current={camera} cameras={data.cameras} onSelect={item=>{if(item.id.startsWith("CODD-")&&!data.cameras.some(c=>c.id===item.id))setPublicSelection(item);else{setPublicSelection(null);setSelected(item.id);}}} />
+                    <b className="camera-current-name">{camera?.name ?? "Выберите камеру по ID"}</b>
+                    <span className={"status-tag " + (camera?.status ?? "unknown")}>
+                      {camera?.status === "online"
                         ? "Онлайн"
-                        : camera.status === "offline"
+                        : camera?.status === "offline"
                           ? "Офлайн"
                           : "Нет статуса"}
                     </span>
                     <p>
-                      {camera.address} |{" "}
-                      {camera.location
+                      {camera?.address ?? "Введите ID в поиске"} |{" "}
+                      {camera?.location
                         ? `${Math.abs(camera.location.latitude).toFixed(4)}° ${camera.location.latitude < 0 ? "S" : "N"}, ${Math.abs(camera.location.longitude).toFixed(4)}° ${camera.location.longitude < 0 ? "W" : "E"}`
                         : "Координаты отсутствуют"}{" "}
-                      | {camera.zone?.name ?? "Зона не задана"}
+                      | {camera?.zone?.name ?? "Зона не задана"}
                     </p>
                   </div>
                   <button
                     className="export"
-                    onClick={() => download(camera, camera.id + "-report.json")}
+                    disabled={!camera}
+                    onClick={() => camera && download(camera, camera.id + "-report.json")}
                   >
                     ↓ Скачать отчёт
                   </button>
                 </div>
-              )}
               {camera ? (
                 <>
                   <div className="camera-top">
@@ -680,11 +652,11 @@ export default function DashboardApp() {
                       <Stat
                         title="Людей в зоне"
                         value={display(camera.people)}
-                        detail={camera.peopleContext === "current" ? "Текущее значение API" : camera.peopleContext === "mean" ? "Среднее за интервал" : camera.peopleContext === "unavailable" ? "Текущее значение не получено" : "Последнее в выбранном интервале"}
+                        detail={camera.dataQuality === "demo-manual" ? undefined : camera.peopleContext === "current" ? "Текущее значение API" : camera.peopleContext === "mean" ? "Среднее за интервал" : camera.peopleContext === "unavailable" ? "Текущее значение не получено" : "Последнее в выбранном интервале"}
                       />
                       <Stat
                         title="Пересечения линий"
-                        value={display(
+                        value={camera.dataQuality === "demo-manual" ? "N/A" : display(
                           camera.entries === null || camera.exits === null
                             ? (
                                 camera as DashboardCamera & {
@@ -701,7 +673,7 @@ export default function DashboardApp() {
                         unit="чел./м²"
                         tone="amber"
                       />
-                      <Stat title="Загруженность" value={display(camera.congestion, 0)} unit={camera.congestion == null ? "" : "/ 10"} tone="purple" detail="Оценка Backend, 1–10" />
+                      <Stat title="Загруженность" value={display(camera.congestion, 0)} unit={camera.congestion == null ? "" : "/ 10"} tone="purple" detail={camera.dataQuality === "demo-manual" ? "Демонстрационная оценка, 1–10" : "Оценка Backend, 1–10"} />
                     </div>
                     {geometryCard}
                   </div>
@@ -808,32 +780,7 @@ export default function DashboardApp() {
               </button>
             </Card>
           )}
-          {page === "cameras" && (
-            <div className="camera-list">
-              <input
-                placeholder="Найти камеру…"
-                aria-label="Поиск камер"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-              {data.cameras
-                .filter((c) =>
-                  (c.name + " " + c.address)
-                    .toLowerCase()
-                    .includes(search.toLowerCase()),
-                )
-                .map((c) => (
-                  <button
-                    key={c.id}
-                    onClick={() => openCamera(c.id)}
-                    className={c.id === camera?.id ? "active" : ""}
-                  >
-                    <i className={c.status} />
-                    {c.name}
-                  </button>
-                ))}
-            </div>
-          )}
+
         </main>
       </div>
     </div>

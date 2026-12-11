@@ -60,6 +60,8 @@ export interface DashboardCamera {
   history: Sample[];
 }
 export interface Sector {
+  predicted?: boolean;
+  interpolated?: boolean;
   id: string;
   name: string;
   coordinates: number[][][];

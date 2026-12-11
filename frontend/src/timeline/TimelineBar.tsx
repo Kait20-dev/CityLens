@@ -2,7 +2,7 @@ import { Clock3, Pause, Play, RefreshCw, Radio, SkipBack, SkipForward } from "lu
 import type { Metric } from "../dashboard/model";
 import { display } from "../dashboard/model";
 import type { TimelineState } from "./useTimeline";
-import { cityScore, loadLevel, SPEED_OPTIONS, STEP_OPTIONS, timeLabel } from "./model";
+import { cityScore, dayWindows, loadLevel, SPEED_OPTIONS, STEP_OPTIONS, timeLabel } from "./model";
 import "./timeline.css";
 
 const metricName: Record<Metric, string> = {
@@ -16,25 +16,17 @@ const SOURCE_NAME = {
   batch: "Dashboard API",
   zones: "Аналитика зон",
 } as const;
-const AXIS_LABELS = 7;
-
-function axisTicks(count: number): number[] {
-  if (count < 2) return count ? [0] : [];
-  const ticks = Array.from({ length: Math.min(AXIS_LABELS, count) }, (_, k) =>
-    Math.round((k * (count - 1)) / (Math.min(AXIS_LABELS, count) - 1)));
-  return [...new Set(ticks)];
-}
-
 export function TimelineBar({ timeline, metric }: { timeline: TimelineState; metric: Metric }) {
   const { data, frame, index, loading, error } = timeline;
   const frames = data?.frames ?? [];
   const last = frames.length - 1;
+  const slots = dayWindows(timeline.date, timeline.stepMinutes);
   const scores = frames.map((f) => (f.failed ? null : cityScore(f, metric)));
   const current = frame ? timeLabel(frame.start) + "–" + timeLabel(frame.end) : "Сейчас";
-  const shownScore = index === null ? null : scores[index];
+  const shownScore = frame === null ? null : cityScore(frame,metric);
   const step = (delta: number) => {
     if (!frames.length) return;
-    const from = index ?? (delta > 0 ? -1 : frames.length);
+    const from = index === null ? (delta > 0 ? Math.max(-1,timeline.observedCount-1) : timeline.observedCount) : Math.round(index);
     timeline.select(Math.max(0, Math.min(last, from + delta)));
   };
   return (
@@ -42,13 +34,13 @@ export function TimelineBar({ timeline, metric }: { timeline: TimelineState; met
       <div className="timeline-top">
         <div className="timeline-title">
           <h2><Clock3 size={15} /> Таймлайн загрузки</h2>
-          <p>{metricName[metric]} города по интервалам выбранных суток</p>
+          <p>{metricName[metric]} · МСК · 00:00–00:00 следующего дня</p>
         </div>
         <div className="timeline-now" aria-live="polite">
-          <strong>{current}</strong>
+          <strong>{frame?.forecast && <span className="forecast-badge">Прогноз</span>}{frame?.interpolated && <span className="forecast-badge">Переход</span>}{current}</strong>
           <span>
             {frame
-              ? shownScore === null ? "Нет измерения" : display(shownScore, 1) + " / 10"
+              ? shownScore === null ? "Нет данных для оценки" : display(shownScore, 1) + " / 10"
               : "Живой срез на карте"}
           </span>
         </div>
@@ -80,20 +72,24 @@ export function TimelineBar({ timeline, metric }: { timeline: TimelineState; met
           </button>
         </div>
       </div>
-      {frames.length > 0 && (
+      {slots.length > 0 && (
         <div className="timeline-track">
           <div className="timeline-bars" aria-hidden="true">
-            {frames.map((f, i) => {
-              const level = loadLevel(scores[i]);
+            {slots.map((window, i) => {
+              const f = frames[i];
+              const future = !f;
+              const predicted = f?.forecast === true;
+              const level = future ? null : loadLevel(scores[i]);
               return (
                 <button
                   type="button"
                   tabIndex={-1}
-                  key={f.start}
-                  className={"timeline-tick" + (i === index ? " selected" : "") + (f.failed ? " failed" : "")}
+                  key={window.start}
+                  disabled={future}
+                  className={"timeline-tick" + (index !== null && i === Math.round(index) ? " selected" : "") + (f?.failed ? " failed" : "") + (future ? " future" : "") + (predicted ? " forecast" : "")}
                   data-level={level ?? "none"}
-                  style={{ height: scores[i] === null ? "100%" : Math.max(6, scores[i]! * 10) + "%" }}
-                  title={timeLabel(f.start) + "–" + timeLabel(f.end) + " · " + (f.failed ? "ошибка загрузки" : scores[i] === null ? "нет измерения" : display(scores[i], 1) + " / 10")}
+                  style={{ height: future || scores[i] === null ? "100%" : Math.max(6, scores[i]! * 10) + "%" }}
+                  title={timeLabel(window.start) + "–" + timeLabel(window.end) + " МСК · " + (future ? "нет прогноза: недостаточно данных" : predicted ? "Прогноз · " + (scores[i] === null ? "нет оценки" : display(scores[i],1) + " / 10") : f.failed ? "ошибка загрузки" : scores[i] === null ? "нет измерения" : display(scores[i], 1) + " / 10")}
                   onClick={() => timeline.select(i)}
                 />
               );
@@ -102,26 +98,30 @@ export function TimelineBar({ timeline, metric }: { timeline: TimelineState; met
           <input
             type="range"
             className="timeline-range"
+            step={0.01}
             min={0}
-            max={last}
-            value={index ?? last}
+            max={slots.length - 1}
+            disabled={!frames.length}
+            value={index ?? Math.max(0,timeline.observedCount-1)}
             aria-label="Время кадра"
-            aria-valuetext={frame ? current : "Сейчас, последние данные"}
-            onChange={(e) => timeline.select(Number(e.target.value))}
+            aria-valuetext={frame ? (frame.forecast ? "Прогноз, " : "") + current : "Сейчас, последние данные"}
+            onChange={(e) => timeline.select(Math.min(last,Number(e.target.value)))}
           />
           <div className="timeline-axis" aria-hidden="true">
-            {axisTicks(frames.length).map((i) => (
-              <span key={i} style={{ left: ((i + 0.5) / frames.length) * 100 + "%" }}>{timeLabel(frames[i].start)}</span>
+            {[0,4,8,12,16,20,24].map(hour => (
+              <span key={hour} style={{left:(hour/24*100)+"%"}} title={hour===24?"00:00 следующего дня, МСК":undefined}>{String(hour%24).padStart(2,"0")}:00</span>
             ))}
           </div>
         </div>
       )}
+      <p className="timeline-clock" role="status">{timeline.clockStatus}{timeline.nowMs !== null && " · " + new Date(timeline.nowMs).toLocaleTimeString("ru-RU",{timeZone:"Europe/Moscow"})} <button type="button" onClick={timeline.syncClock}>Синхронизировать время</button></p>
       <div className="timeline-footer">
         <div className="timeline-legend" aria-hidden="true">
           <span>Низкая</span>
           {[0, 1, 2, 3, 4].map((level) => <i key={level} data-level={level} />)}
           <span>Высокая</span>
           <i data-level="none" /> <span>Нет данных</span>
+          <i className="forecast-key" /> <span>Прогноз · штриховка</span>
         </div>
         {data && <span className="timeline-source">Источник: {SOURCE_NAME[data.source]}</span>}
         {data?.synthetic && <span className="timeline-synthetic">Синтетические данные</span>}
@@ -136,9 +136,12 @@ export function TimelineBar({ timeline, metric }: { timeline: TimelineState; met
         <p className="timeline-note">Нет завершённых интервалов за выбранную дату.</p>
       )}
       {data?.warning && <p className="timeline-note">{data.warning}</p>}
+      {frames.some(item=>item.forecast) && <p className="timeline-note forecast-note">Прогноз — оценка Frontend по тренду последних 6 интервалов, не измерения Backend. Точность не оценивалась; дальний прогноз ориентировочный.</p>}
+      {data && !frames.some(item=>item.forecast) && slots.length>timeline.observedCount && <p className="timeline-note">Прогноз недоступен: нужны минимум 3 завершённых интервала и актуальное последнее измерение.</p>}
+      {frame?.interpolated && <p className="timeline-note">Промежуточный цвет — визуальная интерполяция между соседними кадрами, не отдельное измерение.</p>}
       {frame && (
         <p className="timeline-note">
-          Карта выше показывает выбранный интервал. Камеры без зон и точки ЦОДД остаются без оценки загрузки.
+          {frame.forecast ? "Карта выше показывает прогноз, а не измерения." : "Карта выше показывает выбранный интервал."} Точки ЦОДД остаются без оценки загрузки: историческая телеметрия не подключена.
         </p>
       )}
     </section>
