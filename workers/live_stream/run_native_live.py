@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 import subprocess
 import tempfile
 import time
@@ -10,6 +11,8 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+from citylens_live import payloads
+from citylens_live.backend import BackendClient
 from citylens_live.hls import HlsConfig, HlsWriter
 from citylens_live.rutube import resolve, SourceRefused
 
@@ -20,15 +23,28 @@ def main():
     parser.add_argument('--model', type=Path, required=True)
     parser.add_argument('--config', type=Path, required=True, help='Existing Rutube worker JSON')
     parser.add_argument('--out', type=Path, required=True)
+    parser.add_argument('--backend', action='store_true', help='Register camera and publish native observations')
     parser.add_argument('--window', action='store_true')
     args = parser.parse_args()
     cfg = json.loads(args.config.read_text(encoding='utf-8-sig'))
     scene = json.loads(Path(cfg['scene']).read_text(encoding='utf-8-sig'))
-    zones = [{'id': zone['id'], 'type': kind, 'points': [
-        {'x': x, 'y': y} for x, y in points]}
-        for kind, entries in [('polygon', scene['zones']), ('line', scene['lines'])]
-        for zone in entries
-        for points in [zone['polygon'] if kind == 'polygon' else [zone['a'], zone['b']]]]
+    zones = payloads.zones(cfg['camera']['id'], scene)
+    backend = cfg.get('backend', {}) if args.backend else {}
+    cfg['backend'] = backend
+    if backend.get('url'):
+        token = os.environ.get(backend.get('token_env', 'CITYLENS_SERVICE_TOKEN'))
+        if not token:
+            parser.error('backend enabled but service token is missing')
+        client = BackendClient(backend['url'], token)
+        target = cfg.get('target_inference_fps', 5)
+        camera = payloads.camera(cfg, cfg['worker_id'], target)
+        camera['adaptive_fps'] = cfg.get('adaptive_fps', True)
+        client.setup(payloads.worker(cfg['worker_id'], 'unknown', None), camera, zones)
+        # Native sender uses the same service token name regardless of the JSON alias.
+        os.environ['CITYLENS_SERVICE_TOKEN'] = token
+    else:
+        zones = [{key: value for key, value in zone.items() if key in ('id', 'type', 'points')}
+                 for zone in zones]
     delay = 1
     title = 'CityLens LIVE | Native CUDA'
     try:
@@ -60,7 +76,7 @@ def publish(args, cfg, source, zones, title):
         preview = directory / 'latest.jpg'
         config = directory / 'engine.json'
         config.write_text(json.dumps({
-            'worker': {'id': cfg['worker_id']},
+            'worker': {'id': cfg['worker_id'], 'backend_url': cfg.get('backend', {}).get('url', '')},
             'detector': {'model': str(args.model.resolve()), 'adapter': 'advanced',
                          'device': 'cuda', 'input_width': 640, 'input_height': 640,
                          'confidence': .12},
