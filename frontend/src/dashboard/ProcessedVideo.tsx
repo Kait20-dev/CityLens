@@ -3,7 +3,7 @@ import Hls from 'hls.js';
 import { isHls } from './media';
 
 // Same component boundary as feat/integration. All HLS code is bundled locally.
-export function ProcessedVideo({ src, onError, onReady }: { src: string; onError: (message?: string) => void; onReady?: (width: number, height: number) => void }) {
+export function ProcessedVideo({ src, autoPlay = false, onError, onReady }: { src: string; autoPlay?: boolean; onError: (message?: string) => void; onReady?: (width: number, height: number) => void }) {
   const ref = useRef<HTMLVideoElement>(null), handler = useRef(onError), ready = useRef(onReady);
   handler.current = onError; ready.current = onReady;
   useEffect(() => {
@@ -25,5 +25,5 @@ export function ProcessedVideo({ src, onError, onReady }: { src: string; onError
       disposed = true; hls?.destroy(); video.pause(); video.removeAttribute('src'); video.load();
     };
   }, [src]);
-  return <video ref={ref} controls playsInline preload="metadata" crossOrigin="use-credentials" onLoadedMetadata={event => ready.current?.(event.currentTarget.videoWidth, event.currentTarget.videoHeight)} onError={() => handler.current('Медиа не воспроизводится. Проверьте авторизацию, наличие файла и поддержку кодека.')} aria-label="Видеозапись камеры" />;
+  return <video ref={ref} controls autoPlay={autoPlay} muted={autoPlay} playsInline preload="metadata" crossOrigin="use-credentials" onLoadedMetadata={event => ready.current?.(event.currentTarget.videoWidth, event.currentTarget.videoHeight)} onError={() => handler.current('Медиа не воспроизводится. Проверьте авторизацию, наличие файла и поддержку кодека.')} aria-label="Видеозапись камеры" />;
 }

@@ -42,7 +42,7 @@ export function CameraPlayer({ camera }: { camera: DashboardCamera }) {
   return <div className="video-panel camera-player" ref={host}>
     <div className="camera-preview" ref={previewHost}>
       {loggedOut && !publicLive ? <div className="signal-missing"><Video size={28}/><strong>Сессия завершена</strong><span>Войдите оператором, чтобы снова открыть медиа.</span></div>
-      : src && !error ? <ProcessedVideo key={camera.id + kind + revision} src={src} onError={message => setError(message || 'Ошибка медиа')} onReady={(width,height)=>setDimensions({width,height})} />
+      : src && !error ? <ProcessedVideo key={camera.id + kind + revision} src={src} autoPlay onError={message => setError(message || 'Ошибка медиа')} onReady={(width,height)=>setDimensions({width,height})} />
       : preview && !previewFailed && !error ? <img src={preview} alt={'Превью ' + camera.name} onLoad={event=>setDimensions({width:event.currentTarget.naturalWidth,height:event.currentTarget.naturalHeight})} onError={() => setPreviewFailed(true)} />
       : <div className="signal-missing"><Video size={28}/><strong>{error ? 'Источник недоступен' : 'Медиа ещё не предоставлено'}</strong><span>{error || 'Backend не вернул MP4, HLS или превью для этой камеры.'}</span></div>}
       {(zone && zoneAvailable || lines && linesAvailable || problems && problemsAvailable) && <svg className="roi player-overlays" style={overlayStyle} viewBox="0 0 100 100" preserveAspectRatio="none" aria-label="Аналитические слои источника">
