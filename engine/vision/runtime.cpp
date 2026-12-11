@@ -1,8 +1,10 @@
 #include "vision/runtime.hpp"
 
 #include "ingestion/video_source.hpp"
+#include "citylens/bytetrack_dt.hpp"
 
 #include <opencv2/imgproc.hpp>
+#include <opencv2/imgcodecs.hpp>
 
 #include <algorithm>
 #include <array>
@@ -11,6 +13,7 @@
 #include <ctime>
 #include <fstream>
 #include <iostream>
+#include <set>
 #include <stdexcept>
 #include <syncstream>
 #ifdef __linux__
@@ -104,11 +107,22 @@ struct Session {
         : id(id), origin(origin), tracker(camera.new_track_confidence, camera.lost_seconds),
           analyzer(camera.line_deadband, camera.lost_seconds, camera.allow_unknown_visibility),
           scheduler(camera.adaptive.value_or(AdaptiveConfig{})),
-          visibility(camera.source_type != "file", camera.ground_projection) {}
+          visibility(camera.source_type != "file", camera.ground_projection) {
+        if (camera.tracker == "bytetrack_dt") {
+            advanced_vision::TrackerConfig settings;
+            settings.high_thr = camera.new_track_confidence;
+            settings.new_track_thr = camera.new_track_confidence;
+            settings.low_thr = std::min(0.08, settings.high_thr * 0.5);
+            settings.max_lost_s = camera.lost_seconds;
+            native_tracker.emplace(settings);
+        }
+    }
 
     std::string id;
     Time origin;
     MotionTracker tracker;
+    std::optional<advanced_vision::ByteTrackDt> native_tracker;
+    std::map<int, std::deque<TrackSample>> native_trails;
     SceneAnalyzer analyzer;
     AdaptiveScheduler scheduler;
     OpenCvVisibility visibility;
@@ -127,6 +141,51 @@ struct Session {
     std::uint64_t processed = 0;
     std::uint64_t skipped = 0;
 };
+
+std::vector<Track> update_native_tracker(Session& session, const std::vector<Detection>& detections,
+                                         FrameView frame, double elapsed) {
+    std::vector<advanced_vision::Detection> observations;
+    observations.reserve(detections.size());
+    for (const auto& det : detections) {
+        const auto& box = det.bbox;
+        observations.push_back({static_cast<float>(box.origin.x * frame.width),
+            static_cast<float>(box.origin.y * frame.height),
+            static_cast<float>((box.origin.x + box.width) * frame.width),
+            static_cast<float>((box.origin.y + box.height) * frame.height),
+            static_cast<float>(det.confidence), static_cast<advanced_vision::ClassId>(det.object_class)});
+    }
+    auto matched = session.native_tracker->update(observations, elapsed);
+    std::vector<Track> current;
+    current.reserve(matched.size());
+    std::set<int> seen;
+    for (const auto& tr : matched) {
+        seen.insert(tr.id);
+        const auto x0 = std::clamp(static_cast<double>(tr.x0) / frame.width, 0.0, 1.0);
+        const auto y0 = std::clamp(static_cast<double>(tr.y0) / frame.height, 0.0, 1.0);
+        const auto x1 = std::clamp(static_cast<double>(tr.x1) / frame.width, 0.0, 1.0);
+        const auto y1 = std::clamp(static_cast<double>(tr.y1) / frame.height, 0.0, 1.0);
+        if (x1 <= x0 || y1 <= y0) continue;
+        const BoundingBox box{{x0,y0}, x1-x0, y1-y0};
+        const auto ground = ground_point(box);
+        auto& history = session.native_trails[tr.id];
+        if (!history.empty() && elapsed - history.back().time_sec > 0.8) history.clear();
+        Point velocity{};
+        if (!history.empty()) {
+            const auto dt = std::max(elapsed-history.back().time_sec, 1e-6);
+            velocity = {(ground.x-history.back().ground.x)/dt,
+                        (ground.y-history.back().ground.y)/dt};
+        }
+        history.push_back({ground,elapsed});
+        while (history.size() > 32) history.pop_front();
+        current.push_back({{session.id + "-t" + std::to_string(tr.id),
+            static_cast<ObjectClass>(tr.cls), tr.score, box, std::nullopt}, history, velocity});
+    }
+    std::erase_if(session.native_trails, [&](const auto& entry) {
+        return !seen.contains(entry.first) && !entry.second.empty() &&
+               elapsed - entry.second.back().time_sec > 3.0;
+    });
+    return current;
+}
 
 void wait_until(Clock::time_point deadline, std::stop_token stop) {
     std::mutex mutex;
@@ -214,7 +273,7 @@ void send_observations(Session& session, SendQueue* sender, const CameraConfig& 
     session.last_report_elapsed = sample.elapsed;
 }
 
-void debug_frame(cv::VideoWriter& writer, FrameView frame, const std::vector<Zone>& zones,
+cv::Mat debug_frame(FrameView frame, const std::vector<Zone>& zones,
                  const std::vector<Track>& tracks, const Counters& counts, const SceneResult& scene,
                  std::string_view provider, const InferenceDecision& decision, const VisibilityAssessment& visibility) {
     cv::Mat source(static_cast<int>(frame.height), static_cast<int>(frame.width), CV_8UC3,
@@ -254,7 +313,7 @@ void debug_frame(cv::VideoWriter& writer, FrameView frame, const std::vector<Zon
         label += "  " + occupancy.zone_id + "=" + (occupancy.people ? std::to_string(*occupancy.people) : "?");
     }
     cv::putText(image, label, {8, 22}, cv::FONT_HERSHEY_SIMPLEX, 0.55, {255, 255, 255}, 2, cv::LINE_AA);
-    writer.write(image);
+    return image;
 }
 
 }  // namespace
@@ -396,7 +455,9 @@ Json run_camera(const CameraConfig& camera, std::string_view worker, YoloXDetect
             ++session->processed;
             counters.total_latency += inference.latency_ms;
             counters.people_detections += std::ranges::count(inference.detections, ObjectClass::person, &Detection::object_class);
-            session->tracks = session->tracker.update(inference.detections, elapsed);
+            session->tracks = session->native_tracker
+                ? update_native_tracker(*session, inference.detections, frame, elapsed)
+                : session->tracker.update(inference.detections, elapsed);
             const auto& tracks = session->tracks;
             if (camera.adaptive && !hooks.scheduler) {
                 session->scheduler.observe_tracks(tracks, zones);
@@ -415,6 +476,12 @@ Json run_camera(const CameraConfig& camera, std::string_view worker, YoloXDetect
             if (trace.is_open()) {
                 auto tracked = Json::array();
                 auto crossings = Json::array();
+                auto detected = Json::array();
+                for (const auto& det : inference.detections) {
+                    const auto& box = det.bbox;
+                    detected.push_back({{"class", class_name(det.object_class)}, {"score", det.confidence},
+                        {"bbox", {box.origin.x, box.origin.y, box.width, box.height}}});
+                }
                 for (const auto& track : tracks) {
                     const auto& box = track.object.bbox;
                     tracked.push_back({{"id", track.object.track_id}, {"class", class_name(track.object.object_class)},
@@ -425,6 +492,7 @@ Json run_camera(const CameraConfig& camera, std::string_view worker, YoloXDetect
                         {"class", class_name(event.object_class)}, {"forward", event.forward}, {"time_s", event.time_sec}});
                 }
                 trace << Json{{"session", session->id}, {"time_s", elapsed}, {"tracks", tracked},
+                              {"detections", detected},
                               {"crossings", crossings}, {"mode", mode_name(decision.mode)},
                               {"mode_reason", decision.reason}, {"target_inference_fps", decision.target_fps},
                               {"budget_limited", overloaded},
@@ -489,8 +557,16 @@ Json run_camera(const CameraConfig& camera, std::string_view worker, YoloXDetect
             if (size != debug_size) {
                 throw std::runtime_error("Video dimensions changed while writing debug output");
             }
-            debug_frame(writer, frame, zones, session->tracks, counters, session->last->scene,
-                        detector.provider(), decision, hooks.visibility ? session->last->visibility : visibility);
+            writer.write(debug_frame(frame, zones, session->tracks, counters, session->last->scene,
+                        detector.provider(), decision, hooks.visibility ? session->last->visibility : visibility));
+        }
+        if (!camera.preview_output.empty() && decision.run_inference && session->last) {
+            const auto temp = camera.preview_output + ".tmp.jpg";
+            if (!cv::imwrite(temp, debug_frame(frame, zones, session->tracks, counters,
+                            session->last->scene, detector.provider(), decision, session->last->visibility))) {
+                throw std::runtime_error("Cannot encode native preview");
+            }
+            std::filesystem::rename(temp, camera.preview_output);
         }
 
         if (camera.max_frames && counters.frames >= camera.max_frames) {
@@ -504,6 +580,7 @@ Json run_camera(const CameraConfig& camera, std::string_view worker, YoloXDetect
         throw std::runtime_error("No video frames processed");
     }
     return {{"camera_id", camera.id}, {"provider", detector.provider()}, {"frames_read", counters.frames},
+        {"decoder_dropped_frames", source.dropped_frames()},
         {"processed_frames", counters.processed}, {"skipped_frames", counters.frames - counters.processed},
         {"mode_seconds", counters.mode_seconds}, {"budget_skipped_frames", counters.budget_skipped},
         {"source_reconnect_attempts", counters.reconnects}, {"people_detections", counters.people_detections},

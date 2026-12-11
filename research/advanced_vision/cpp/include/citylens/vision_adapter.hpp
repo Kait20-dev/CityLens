@@ -21,7 +21,7 @@
 #include <string>
 #include <vector>
 
-namespace citylens::vision {
+namespace citylens::advanced_vision {
 
 // Same order as citylens::ObjectClass (engine/vision/tracker.hpp).
 enum class ClassId : int { person = 0, car = 1, bus = 2, truck = 3, bicycle = 4, motorcycle = 5, other = 6 };
@@ -64,7 +64,8 @@ std::vector<Window> plan_windows(int width, int height, const TilePlan& plan, st
 class YoloxDetector {
 public:
     // input_h/input_w must be multiples of 32; a static-shape model must match them.
-    YoloxDetector(const std::string& model_path, int input_h, int input_w, int intra_threads = 0);
+    YoloxDetector(const std::string& model_path, int input_h, int input_w, int intra_threads = 0,
+                  bool cuda = false);
     std::vector<Detection> detect(const ImageView& img, float conf);
 
 private:
@@ -75,6 +76,7 @@ private:
     std::vector<float> grid_xy_, grid_stride_;
     std::vector<float> chw_;
     std::vector<std::uint8_t> bgr_;
+    bool verify_cuda_ = false;
 };
 
 std::vector<Detection> nms(std::vector<Detection> dets, float iou_thr);
@@ -84,4 +86,4 @@ std::vector<Detection> merge_duplicates(std::vector<Detection> dets, float iou_t
 std::vector<Detection> run_plan(YoloxDetector& det, const ImageView& frame, const std::vector<Window>& windows,
                                 const TilePlan& plan, float conf, float nms_iou);
 
-}  // namespace citylens::vision
+}  // namespace citylens::advanced_vision

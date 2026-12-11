@@ -14,6 +14,7 @@ import os
 import queue
 import secrets
 import sys
+import subprocess
 import threading
 import time
 from collections import deque
@@ -85,7 +86,8 @@ def observed_increment(previous_arrival: float | None, arrival: float, target_fp
 
 class LiveWorker:
     def __init__(self, cfg: dict, *, no_backend: bool = False, duration_s: float | None = None,
-                 drop_at_s: list[float] | None = None, metrics_path: Path | None = None):
+                 drop_at_s: list[float] | None = None, metrics_path: Path | None = None,
+                 window: bool = False):
         self.cfg = cfg
         self.camera_id = cfg["camera"]["id"]
         self.worker_id = cfg["worker_id"]
@@ -149,6 +151,30 @@ class LiveWorker:
         self.resources = ResourceSampler()
         self.rates = Rates()
         self.metrics_path = metrics_path
+        self.window = window
+        self.window_title = 'CityLens LIVE | Python vision worker'
+        self.window_state = {'boxes': True, 'trails': True, 'segmentation': True,
+                             'visibility': True, 'original': False}
+        self.window_trails: dict[int, deque] = {}
+        self.window_last_draw = None
+        self.window_fps = 0.0
+        self.mask_path = work_dir / self.camera_id / 'mapillary-ground.npz'
+        self.mask_samples = []
+        self.mask_next_sample = 0.0
+        self.mask_process = None
+        self.mask_layers = None
+        self.calibration_rows = []
+        self.calibration_started = None
+        self.calibration_process = None
+        self.calibration_status = {}
+        self.calibration_directory = None
+        self.top_view = None
+        self.useful_mask = None
+        self.show_top = False
+        self.flow_samples = deque()
+        self.flow_previous = None
+        self.sidewalk_gate = next((line['name'] for line in self.scene_raw['lines']
+                                   if line['id'].endswith('-line-sidewalk')), None)
         self._metrics_f = None
         self.session = new_session(self.camera_id)
         self.seq = 0
@@ -205,6 +231,11 @@ class LiveWorker:
         self.backend.start()
         self.hls.start()
         self.capture.start()
+        if self.window:
+            cv2.namedWindow(self.window_title, cv2.WINDOW_NORMAL | cv2.WINDOW_KEEPRATIO)
+            cv2.resizeWindow(self.window_title, 1440, 850)
+            cv2.imshow(self.window_title, self._no_signal_frame())
+            cv2.waitKey(1)
         # Stage 1 (thread): newest frame -> detector. Stage 2 (here): tracker, counting, drawing,
         # publishing. A one-slot queue between them: the detector works on frame N+1 while
         # frame N is tracked and drawn, and nothing piles up when either stage is slow.
@@ -245,6 +276,10 @@ class LiveWorker:
                         self.last_vis = signal_lost()
                         self._clear_line_history()
                         self.hls.submit(self._no_signal_frame())
+                        if self.window:
+                            cv2.imshow(self.window_title, self._no_signal_frame())
+                            if cv2.waitKey(1) & 0xff == 27:
+                                self.stop_flag.set()
                         if now_m >= next_occ:
                             next_occ = now_m + self.intervals['occupancy_s']
                             self._flush_occupancy(now, occ_since)
@@ -288,6 +323,18 @@ class LiveWorker:
                     self.last_observation_arrival = None
                 for (line_name, tid, cls, direction, _t) in events:
                     self._event(line_name, tid, cls, direction, tracks, frame.arrival, media_rel)
+                if self.window:
+                    clock = time.monotonic()
+                    if self.last_vis['status'] == 'healthy':
+                        if self.flow_previous is not None and clock - self.flow_previous <= 1:
+                            crossings = sum(name == self.sidewalk_gate and cls == PERSON
+                                            for name, _, cls, _, _ in events)
+                            self.flow_samples.append((clock, clock-self.flow_previous, crossings))
+                        self.flow_previous = clock
+                    else:
+                        self.flow_previous = None
+                    while self.flow_samples and clock-self.flow_samples[0][0] > 60:
+                        self.flow_samples.popleft()
                 if now_m >= next_vis:
                     next_vis = now_m + self.intervals["visibility_s"]
                     self.backend.post("/ingest/visibility", payloads.visibility(
@@ -298,6 +345,10 @@ class LiveWorker:
                 latency_ms = (done - frame.arrival) * 1000
                 self.rates.add(time.monotonic(), latency_ms)
                 self.hls.submit(img)
+                if self.window:
+                    self._show_window(frame.image, tracks, latency_ms)
+                    if self.stop_flag.is_set():
+                        break
                 if now_m >= next_occ:
                     next_occ = now_m + self.intervals["occupancy_s"]
                     self._flush_occupancy(frame.arrival, occ_since, media_rel)
@@ -317,6 +368,8 @@ class LiveWorker:
             self.capture.stop()
             self.hls.stop()
             self.backend.stop()
+            if self.window:
+                cv2.destroyWindow(self.window_title)
             if self._metrics_f:
                 self._metrics_f.close()
         return rc
@@ -456,3 +509,186 @@ class LiveWorker:
         msg = f"SOURCE SIGNAL LOST - reconnecting ({self.capture.reconnects})  {datetime.now(timezone.utc):%H:%M:%S} UTC"
         cv2.putText(img, msg, (40, self.height // 2), cv2.FONT_HERSHEY_SIMPLEX, 1.1, (0, 0, 255), 2, cv2.LINE_AA)
         return img
+
+    def _show_window(self, frame: np.ndarray, tracks, latency_ms: float) -> None:
+        """Diagnostic viewer; only real current observations are counted or boxed."""
+        now = time.monotonic()
+        self._update_window_masks(frame, now)
+        self._update_window_calibration(tracks, now)
+        if self.window_last_draw is not None:
+            dt = max(now - self.window_last_draw, 1e-6)
+            self.window_fps = .8 * self.window_fps + .2 / dt
+        self.window_last_draw = now
+        scale = min(1.0, 1440 / frame.shape[1])
+        image = cv2.resize(frame, (round(frame.shape[1]*scale), round(frame.shape[0]*scale)))
+        h, w = image.shape[:2]
+        state = self.window_state
+        if not state['original']:
+            if state['segmentation'] and self.mask_layers is not None:
+                overlay = image.copy()
+                for mask, color in self.mask_layers:
+                    overlay[cv2.resize(mask, (w,h), interpolation=cv2.INTER_NEAREST) > 0] = color
+                image = cv2.addWeighted(image, .77, overlay, .23, 0)
+            if state['visibility']:
+                mask = image.copy()
+                polygons = []
+                for polygon in self.last_vis.get('blind_zones', []):
+                    points = np.array([(round(p['x']*w), round(p['y']*h)) for p in polygon], np.int32)
+                    if len(points) >= 3:
+                        polygons.append(points)
+                if polygons:
+                    cv2.fillPoly(mask, polygons, (40, 35, 205))
+                    image = cv2.addWeighted(image, .70, mask, .30, 0)
+            for zc, kind in zip(self.proc.zone_counters, self.zone_kinds):
+                points = np.rint(zc.zone.polygon*scale).astype(np.int32)
+                cv2.polylines(image, [points], True, ZONE_COLORS.get(kind, (255, 200, 0)), 1, cv2.LINE_AA)
+            for line, label in zip(self.lines, self.line_ids):
+                a = tuple(np.rint(np.asarray(line.a)*scale).astype(int))
+                b = tuple(np.rint(np.asarray(line.b)*scale).astype(int))
+                cv2.line(image, a, b, (50, 180, 255), 2, cv2.LINE_AA)
+                totals = self.totals[label]
+                cv2.putText(image, f"{label}: +{totals['forward']} -{totals['backward']}",
+                            (max(0,a[0]), max(105,a[1]-4)), cv2.FONT_HERSHEY_SIMPLEX,
+                            .45, (245, 245, 245), 1, cv2.LINE_AA)
+            if state['trails']:
+                for tr in tracks:
+                    point = ((tr.box[0]+tr.box[2])*.5*scale, tr.box[3]*scale)
+                    history = self.window_trails.setdefault(tr.tid, deque(maxlen=20))
+                    if history and np.hypot(point[0]-history[-1][0], point[1]-history[-1][1]) > max(10, (tr.box[3]-tr.box[1])*scale*.6):
+                        history.clear()
+                    history.append(point)
+                    if len(history) > 1:
+                        cv2.polylines(image, [np.rint(history).astype(np.int32)], False,
+                                      (40, 220, 245), 2, cv2.LINE_AA)
+                alive = {tr.tid for tr in tracks}
+                self.window_trails = {tid: history for tid, history in self.window_trails.items() if tid in alive}
+            if state['boxes']:
+                from citylens_vision.render import COLORS
+                for tr in tracks:
+                    box = np.rint(np.asarray(tr.box)*scale).astype(int)
+                    x0,y0,x1,y1 = box
+                    color = COLORS[CLASS_NAMES[tr.cls]]
+                    cv2.rectangle(image, (x0,y0), (x1,y1), color, 2, cv2.LINE_AA)
+                    cv2.circle(image, ((x0+x1)//2, y1), 3, color, -1)
+                    cv2.putText(image, f'{CLASS_NAMES[tr.cls]} {tr.tid}', (x0, max(110,y0-4)),
+                                cv2.FONT_HERSHEY_SIMPLEX, .43, color, 1, cv2.LINE_AA)
+        rows = [f'CityLens LIVE | Python YOLOX-M + ByteTrackDt | {self.provider} | {self.profile["name"]}',
+                f'Inference {self.rates.inference_fps(now) or 0:.1f} FPS | display {self.window_fps:.1f} FPS | latency {latency_ms:.0f} ms | dropped {self.capture.dropped}',
+                f'Connection {"ONLINE" if self.capture.connected else "OFFLINE"} | people {sum(t.cls == PERSON for t in tracks)} | vehicles {sum(t.cls != PERSON for t in tracks)} | visibility {self.last_vis["status"]}',
+                f'1 boxes | 2 trails | 3 Mapillary {"ready" if self.mask_layers else "N/A"} | 4 visibility | 5 original | B profile N/A | Esc exit']
+        status = self.calibration_status
+        dims = status.get('dimensions', {}) if status.get('status') == 'valid' else {}
+        dims = dims or {}
+        area = dims.get('area_m2')
+        people = None
+        if self.useful_mask is not None:
+            mh, mw = self.useful_mask.shape
+            people = sum(tr.cls == PERSON and self.useful_mask[
+                int(np.clip(round(tr.box[3]), 0, mh-1)),
+                int(np.clip(round((tr.box[0]+tr.box[2])/2), 0, mw-1))] > 0 for tr in tracks)
+        density = f'{people / area:.3f}' if area and people is not None and self.last_vis['status'] == 'healthy' else 'N/A'
+        observed = sum(row[1] for row in self.flow_samples)
+        flow = 'N/A'
+        if dims and self.sidewalk_gate and observed >= 30 and self.last_vis['status'] == 'healthy':
+            flow = f'{60 * sum(row[2] for row in self.flow_samples) / observed:.1f}'
+        rows.append(f"Length {dims.get('length_m') or 'N/A'} m | width {dims.get('width_m') or 'N/A'} m | area {area or 'N/A'} m2 | density {density} ppl/m2 | sidewalk flow {flow} ppl/min")
+        ranges = status.get('ranges') if dims else None
+        rows.append(f"Calibration: {status.get('status', 'collecting')} | {status.get('reason') or 'awaiting verified geometry'} | T top view")
+        if ranges:
+            rows.append(f"Uncertainty: L {ranges.get('length_m')} W {ranges.get('width_m')} A {ranges.get('area_m2')}")
+        if self.show_top:
+            if self.top_view is not None:
+                image = cv2.resize(self.top_view, (w,h))
+            else:
+                rows.append('Top view N/A | verified scale required')
+        cv2.rectangle(image, (0,0), (w,23*len(rows)+3), (23,28,33), -1)
+        for i,row in enumerate(rows):
+            cv2.putText(image, row, (12,20+23*i), cv2.FONT_HERSHEY_SIMPLEX,
+                        .48, (235,240,245), 1, cv2.LINE_AA)
+        cv2.imshow(self.window_title, image)
+        key = cv2.waitKey(1) & 0xff
+        mapping = {ord('1'):'boxes',ord('2'):'trails',ord('3'):'segmentation',
+                   ord('4'):'visibility',ord('5'):'original'}
+        if key in mapping:
+            state[mapping[key]] = not state[mapping[key]]
+        elif key in (ord('t'), ord('T')):
+            self.show_top = not self.show_top
+        elif key == 27 or cv2.getWindowProperty(self.window_title, cv2.WND_PROP_VISIBLE) < 1:
+            self.stop_flag.set()
+
+    def _update_window_masks(self, frame: np.ndarray, now: float) -> None:
+        if self.mask_layers is not None:
+            return
+        if self.mask_process is not None and self.mask_process.poll() is None:
+            return
+        if self.mask_path.exists() and self.mask_path.with_suffix('.json').exists():
+            with np.load(self.mask_path) as data:
+                self.mask_layers = [(data[key], color) for key, color in (
+                    ('road', (165,95,35)), ('sidewalk', (65,190,95)),
+                    ('crosswalk_candidates', (215,210,65)), ('obstacles', (155,80,155)))]
+            return
+        model = ROOT / 'dataset.local/models/mapillary'
+        if self.mask_process is not None or not model.is_dir() or now < self.mask_next_sample:
+            return
+        self.mask_path.parent.mkdir(parents=True, exist_ok=True)
+        path = self.mask_path.parent / f'raw-{len(self.mask_samples)}.png'
+        ok, encoded = cv2.imencode('.png', frame)
+        if not ok:
+            return
+        path.write_bytes(encoded.tobytes())
+        self.mask_samples.append(str(path))
+        self.mask_next_sample = now + 4
+        if len(self.mask_samples) == 3:
+            self.mask_process = subprocess.Popen([sys.executable,
+                str(ROOT / 'research/advanced_vision/tools/cache_mapillary.py'),
+                '--images', *self.mask_samples, '--model', str(model),
+                '--output', str(self.mask_path)])
+
+    def _update_window_calibration(self, tracks, now: float) -> None:
+        if self.calibration_status or not self.scene_raw['zones']:
+            return
+        directory = self.mask_path.parent / f'calibration-{self.session}'
+        if self.calibration_process is not None:
+            if self.calibration_process.poll() is not None:
+                directory = self.calibration_directory
+                status = directory / 'status.json'
+                self.calibration_status = (json.loads(status.read_text(encoding='utf-8')) if status.exists()
+                    else {'status': 'unavailable', 'reason': 'calibration process failed'})
+                if self.calibration_status.get('status') == 'valid':
+                    for attr, path, mode in (
+                        ('top_view', directory / 'fit/birdseye-grid.jpg', cv2.IMREAD_COLOR),
+                        ('useful_mask', directory / 'useful.png', cv2.IMREAD_GRAYSCALE),
+                    ):
+                        if path.is_file():
+                            setattr(self, attr, cv2.imdecode(np.fromfile(path, dtype=np.uint8), mode))
+            return
+        if self.calibration_started is None:
+            self.calibration_started = now
+        if (self.calibration_rows and now - self.calibration_rows[-1]['clock'] < .5):
+            return
+        width, height = self.width - 1, self.height - 1
+        boxes = []
+        if self.last_vis['status'] == 'healthy':
+            for track in tracks:
+                x0, y0, x1, y1 = map(float, track.box)
+                boxes.append({'id': track.tid, 'class': CLASS_NAMES[track.cls], 'score': float(track.score),
+                              'bbox': [x0/width, y0/height, (x1-x0)/width, (y1-y0)/height]})
+        self.calibration_rows.append({'clock': now, 'session': self.session,
+                                      'frame': round((now-self.calibration_started)*1000), 'tracks': boxes})
+        if len(self.calibration_rows) > 120:
+            self.calibration_rows.pop(0)
+        if self.mask_layers is None or now - self.calibration_started < 45:
+            return
+        frames = directory / 'frames'
+        frames.mkdir(parents=True, exist_ok=True)
+        for sample in sorted(self.mask_path.parent.glob('raw-*.png')):
+            (frames / sample.name).write_bytes(sample.read_bytes())
+        zone = self.scene_raw['zones'][0]
+        (directory / 'input.json').write_text(json.dumps({
+            'size': [self.width, self.height], 'camera': self.camera_id, 'zone': zone['id'],
+            'polygon': zone['polygon'], 'mapillary': os.path.relpath(self.mask_path, ROOT)}), encoding='utf-8')
+        (directory / 'tracks.jsonl').write_text(''.join(
+            json.dumps(row) + '\n' for row in self.calibration_rows), encoding='utf-8')
+        self.calibration_process = subprocess.Popen([sys.executable,
+            'workers/live_stream/calibrate_live.py', os.path.relpath(directory, ROOT)], cwd=ROOT)
+        self.calibration_directory = directory

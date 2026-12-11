@@ -25,6 +25,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--config", required=True, help="worker config JSON (no secrets inside)")
     ap.add_argument("--no-backend", action="store_true", help="do not call the CityLens REST API")
+    ap.add_argument("--window", action="store_true", help="show current live inference in an OpenCV window")
     ap.add_argument("--duration", type=float, help="stop after N seconds (tests)")
     ap.add_argument("--simulate-drop-at", type=float, action="append", default=[],
                     help="test: kill the source connection N seconds after start (repeatable)")
@@ -36,7 +37,7 @@ def main() -> int:
     os.environ.setdefault("CITYLENS_CUDA_PROOF_DIR",
                           str(Path(cfg.get("work_dir", "dataset.local/live-stream")) / "cuda-proof"))
     try:
-        worker = LiveWorker(cfg, no_backend=a.no_backend, duration_s=a.duration,
+        worker = LiveWorker(cfg, no_backend=a.no_backend, duration_s=a.duration, window=a.window,
                             drop_at_s=a.simulate_drop_at, metrics_path=a.metrics)
     except rutube.SourceRefused as e:
         logging.error("source is not an allowed live stream: %s", e)

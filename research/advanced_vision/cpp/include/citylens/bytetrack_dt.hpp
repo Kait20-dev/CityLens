@@ -11,7 +11,7 @@
 #include <array>
 #include <vector>
 
-namespace citylens::vision {
+namespace citylens::advanced_vision {
 
 struct TrackerConfig {
     double high_thr = 0.45, low_thr = 0.12, new_track_thr = 0.5;
@@ -71,4 +71,4 @@ private:
 // Minimum-cost assignment for a rows x cols matrix (row-major). Returns col index per row or -1.
 std::vector<int> linear_assignment(const std::vector<double>& cost, int rows, int cols);
 
-}  // namespace citylens::vision
+}  // namespace citylens::advanced_vision

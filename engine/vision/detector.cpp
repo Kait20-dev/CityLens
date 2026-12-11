@@ -63,6 +63,22 @@ void check_shape(const Ort::Value& output, std::size_t cells) {
 }  // namespace
 
 YoloXDetector::YoloXDetector(const DetectorConfig& config) : config_(config) {
+    if (config_.adapter == "advanced") {
+        if (config_.device != "cpu" && config_.device != "cuda") {
+            throw std::invalid_argument("advanced C++ adapter requires explicit device=cpu or cuda");
+        }
+        const bool cuda = config_.device == "cuda";
+        advanced_ = std::make_unique<advanced_vision::YoloxDetector>(
+            config_.model.string(), config_.input_height, config_.input_width, config_.threads, cuda);
+        if (cuda) {
+            const auto width = static_cast<std::uint32_t>(config_.input_width);
+            const auto height = static_cast<std::uint32_t>(config_.input_height);
+            const std::vector<std::byte> warmup(3ULL * width * height, std::byte{114});
+            detect(FrameView{warmup, width, height, 3ULL * width, {}, {}});
+        }
+        provider_ = cuda ? "CUDA" : "CPU";
+        return;
+    }
     const auto available = Ort::GetAvailableProviders();
     std::vector<std::string> candidates;
     if (config.device == "auto") {
@@ -154,6 +170,9 @@ const std::string& YoloXDetector::provider() const {
 }
 
 Inference YoloXDetector::detect(FrameView frame) {
+    if (advanced_) {
+        return detect(frame, {}, "full");
+    }
     const double ratio = std::min(static_cast<double>(config_.input_width) / frame.width,
                                   static_cast<double>(config_.input_height) / frame.height);
     cv::Mat source(static_cast<int>(frame.height), static_cast<int>(frame.width), CV_8UC3,
@@ -222,6 +241,55 @@ Inference YoloXDetector::detect(FrameView frame) {
 }
 
 Inference YoloXDetector::detect(FrameView frame, const std::vector<Zone>& zones, std::string_view view) {
+    if (advanced_) {
+        advanced_vision::TilePlan plan;
+        if (view == "full") plan.mode = advanced_vision::TilePlan::Mode::full;
+        else if (view == "roi") plan.mode = advanced_vision::TilePlan::Mode::roi;
+        else if (view == "tile") plan.mode = advanced_vision::TilePlan::Mode::tiles;
+        else throw std::invalid_argument("advanced inference_view must be full, roi or tile");
+        plan.full_frame_pass = config_.full_frame_pass;
+        plan.merge_iou = config_.nms_iou;
+        plan.bands = {{0.f, 1.f, config_.tile_size, config_.tile_overlap}};
+        std::optional<advanced_vision::Window> roi;
+        if (view != "full") {
+            Point low{1,1}, high{0,0};
+            for (const auto& zone : zones) {
+                if (zone.line) continue;
+                for (const auto p : zone.points) {
+                    low = {std::min(low.x,p.x), std::min(low.y,p.y)};
+                    high = {std::max(high.x,p.x), std::max(high.y,p.y)};
+                }
+            }
+            if (low.x >= high.x || low.y >= high.y) {
+                throw std::invalid_argument("Advanced ROI inference requires a polygon");
+            }
+            roi = advanced_vision::Window{
+                static_cast<int>(std::floor(low.x * frame.width)),
+                static_cast<int>(std::floor(low.y * frame.height)),
+                static_cast<int>(std::ceil(high.x * frame.width)),
+                static_cast<int>(std::ceil(high.y * frame.height))};
+        }
+        const auto windows = advanced_vision::plan_windows(static_cast<int>(frame.width),
+            static_cast<int>(frame.height), plan, roi);
+        const advanced_vision::ImageView image{reinterpret_cast<const std::uint8_t*>(frame.pixels.data()),
+            static_cast<int>(frame.width), static_cast<int>(frame.height), frame.row_stride};
+        const auto start = Clock::now();
+        std::lock_guard lock(run_mutex_);  // the advanced adapter reuses scratch buffers
+        const auto detections = advanced_vision::run_plan(*advanced_, image, windows, plan,
+            config_.confidence, config_.nms_iou);
+        Inference result{{}, std::chrono::duration<double, std::milli>(Clock::now()-start).count()};
+        for (const auto& detection : detections) {
+            const auto x0 = std::clamp(static_cast<double>(detection.x0) / frame.width, 0.0, 1.0);
+            const auto y0 = std::clamp(static_cast<double>(detection.y0) / frame.height, 0.0, 1.0);
+            const auto x1 = std::clamp(static_cast<double>(detection.x1) / frame.width, 0.0, 1.0);
+            const auto y1 = std::clamp(static_cast<double>(detection.y1) / frame.height, 0.0, 1.0);
+            if (x1 > x0 && y1 > y0) {
+                result.detections.push_back({static_cast<ObjectClass>(detection.cls), detection.score,
+                    {{x0,y0}, x1-x0, y1-y0}});
+            }
+        }
+        return result;
+    }
     if (view == "full") {
         return detect(frame);
     }

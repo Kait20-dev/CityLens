@@ -10,7 +10,7 @@
 #include <vector>
 
 int main(int argc, char** argv) {
-    using namespace citylens::vision;
+    using namespace citylens::advanced_vision;
     if (argc != 2) {
         std::cerr << "usage: track_sequence DETS.csv\n";
         return 2;
