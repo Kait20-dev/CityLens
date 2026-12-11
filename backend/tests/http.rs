@@ -1019,7 +1019,9 @@ async fn reports_do_not_apply_new_area_to_old_observations() {
     assert_eq!(dashboard["metrics"], result["metrics"]);
     assert_eq!(dashboard["peak"]["people"], 10.0);
     for key in ["timestamp", "camera_id", "zone_id"] {
-        assert!(dashboard["peak"][key].as_str().is_some_and(|s| !s.is_empty()));
+        assert!(dashboard["peak"][key]
+            .as_str()
+            .is_some_and(|s| !s.is_empty()));
     }
     let frames = dashboard["history"].as_array().unwrap();
     assert_eq!(frames.len(), 12);
