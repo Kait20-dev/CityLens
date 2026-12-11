@@ -1,3 +1,4 @@
+import { clockTime, moscowDayStart } from "../moscowTime";
 import type { Metric, Sector } from "../dashboard/model";
 
 // One measured (or missing) load reading. null always means "no measurement", never zero.
@@ -33,10 +34,10 @@ export const EMPTY_LOAD: LoadValues = { density: null, flow: null, congestion: n
 const DAY_MS = 86_400_000;
 const MAX_SCORE = 10;
 
-// Windows of the selected UTC day, like the rest of the dashboard. Only complete windows
+// Windows of the selected Moscow day, like the rest of the dashboard. Only complete windows
 // are returned: an unfinished interval would mix measured and future time.
 export function frameWindows(date: string, stepMinutes: number, nowMs = Date.now()): TimeWindow[] {
-  const dayStart = Date.parse(date + "T00:00:00Z");
+  const dayStart = moscowDayStart(date);
   const stepMs = stepMinutes * 60_000;
   if (!Number.isFinite(dayStart) || !(stepMs > 0)) return [];
   const limit = Math.min(dayStart + DAY_MS, Math.floor(nowMs / stepMs) * stepMs);
@@ -105,5 +106,5 @@ export function loadLevel(score: number | null): number | null {
 }
 
 export function timeLabel(iso: string): string {
-  return new Date(iso).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+  return clockTime(iso);
 }

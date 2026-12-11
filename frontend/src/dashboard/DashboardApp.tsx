@@ -1,3 +1,4 @@
+import { clockTime, MOSCOW, moscowToday } from "../moscowTime";
 import { useTheme } from "./theme";
 import {
   Sun,
@@ -164,7 +165,7 @@ export default function DashboardApp() {
   const [zoneId, setZoneId] = useState<string>();
   const [page, setPage] = useState(() => { const initial = new URLSearchParams(window.location.search).get("page"); return nav.some(([id]) => id === initial) ? initial! : "home"; }),
     [selected, setSelected] = useState<string | null>(null),
-    [date, setDate] = useState(new Date().toISOString().slice(0, 10)),
+    [date, setDate] = useState(moscowToday),
     [minutes, setMinutes] = useState(15),
     [metric, setMetric] = useState<Metric>("density"),
     [chart, setChart] = useState(mode === "api" ? "crossings" : "flow"),
@@ -275,7 +276,7 @@ export default function DashboardApp() {
           {(page === "events" ? data.events : data.events.slice(0, 5)).map((e) => (
             <tr key={e.id} onClick={() => openCamera(e.cameraId)}>
               <td>
-                {new Date(e.timestamp).toLocaleTimeString("ru-RU", {
+                {new Date(e.timestamp).toLocaleTimeString("ru-RU", { timeZone: MOSCOW,
                   hour: "2-digit",
                   minute: "2-digit",
                 })}
@@ -513,7 +514,7 @@ export default function DashboardApp() {
             >
               {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
             </button>
-            {page !== "coverage" && <><input
+            {page !== "coverage" && <><span title="Московское время · UTC+3">МСК</span><input
               aria-label="Дата аналитики"
               type="date"
               value={date}
@@ -526,7 +527,7 @@ export default function DashboardApp() {
             >
               <option value={15}>Последние 15 минут</option>
               <option value={60}>Последний час</option>
-              <option value={1440}>За сегодня</option>
+              <option value={1440}>За выбранные сутки</option>
             </select></>}
             <span className={"system-pill " + (error ? "failed" : "")}>
               ●{" "}
@@ -596,12 +597,12 @@ export default function DashboardApp() {
                   <Stat
                     title={mode === "demo" ? "Люди сегодня" : "Пик людей в зоне"}
                     value={display(mode === "demo" ? data.summary.peopleToday : data.summary.peakPeople)}
-                    example="12"
                     tone="green"
                     detail={
                       mode === "demo"
                         ? "Демонстрационные данные"
-                        : "Максимум за выбранный период"
+                        : data.summary.peak ? clockTime(data.summary.peak.timestamp) + " МСК · " + data.summary.peak.camera + " · " + data.summary.peak.zone
+                        : "За выбранный период"
                     }
                   />
                   <Stat
@@ -844,7 +845,7 @@ export default function DashboardApp() {
                   <dt>Последнее обновление</dt>
                   <dd>
                     {data.timestamp
-                      ? new Date(data.timestamp).toLocaleString("ru-RU")
+                      ? new Date(data.timestamp).toLocaleString("ru-RU", { timeZone: MOSCOW })
                       : "Нет данных"}
                   </dd>
                 </div>

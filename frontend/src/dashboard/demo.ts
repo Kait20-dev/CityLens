@@ -1,3 +1,4 @@
+import { moscowDayStart } from "../moscowTime";
 import { hexCell } from "./hexGrid";
 import type { Dashboard, Sample, Query } from "./model";
 function history(date: string, minutes: number, seed: number): Sample[] {
@@ -6,7 +7,7 @@ function history(date: string, minutes: number, seed: number): Sample[] {
     const wave = Math.max(0, Math.sin(((hour - 6) / 18) * Math.PI));
     return {
       timestamp: new Date(
-        Date.parse(date + "T00:00:00Z") + i * 1800000,
+        moscowDayStart(date) + i * 1800000,
       ).toISOString(),
       people: Math.round(7 + 3 * Math.sin(i * 1.6 + seed) + wave * 2),
       flow: Math.round(

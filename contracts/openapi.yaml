@@ -813,6 +813,15 @@ paths:
                     type: boolean
                   metrics:
                     $ref: '#/components/schemas/ReportMetrics'
+                  peak:
+                    type: [object, 'null']
+                    description: Начало первого наблюдаемого интервала максимальной численности в одной зоне.
+                    required: [people, timestamp, camera_id, zone_id]
+                    properties:
+                      people: { type: number, minimum: 0 }
+                      timestamp: { type: string, format: date-time }
+                      camera_id: { type: string }
+                      zone_id: { type: string }
                   history:
                     type: array
                     description: Двенадцать интервалов. Пропуски наблюдения имеют значение null.

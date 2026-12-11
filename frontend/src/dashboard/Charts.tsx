@@ -1,3 +1,4 @@
+import { MOSCOW } from "../moscowTime";
 import { useId, useState } from "react";
 import type { Sample } from "./model";
 import { display } from "./model";
@@ -80,7 +81,7 @@ export function LineChart({
               y="209"
               textAnchor="middle"
             >
-              {new Date(s.timestamp).toLocaleTimeString("ru-RU", {
+              {new Date(s.timestamp).toLocaleTimeString("ru-RU", { timeZone: MOSCOW,
                 hour: "2-digit",
                 minute: "2-digit",
               })}
@@ -123,7 +124,7 @@ export function LineChart({
         ))}
       </svg>
       <output id={id + "-value"} className="chart-tooltip" aria-live="polite">
-        {new Date(point.s.timestamp).toLocaleTimeString("ru-RU", {
+        {new Date(point.s.timestamp).toLocaleTimeString("ru-RU", { timeZone: MOSCOW,
           hour: "2-digit",
           minute: "2-digit",
         })}

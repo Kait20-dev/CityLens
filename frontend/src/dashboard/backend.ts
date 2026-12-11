@@ -1,3 +1,4 @@
+import { moscowDayStart, moscowToday } from "../moscowTime";
 import {
   emptyDashboard,
   type Dashboard,
@@ -18,7 +19,7 @@ export async function loadBackend(
   signal: AbortSignal,
 ): Promise<{ data: Dashboard; warning: string | null }> {
   const warnings = new Set<string>();
-  const day = Date.parse(q.date + "T00:00:00Z");
+  const day = moscowDayStart(q.date);
   let until = Math.min(day + 86400000, Math.floor(Date.now() / 5000) * 5000);
   // MOCK freezes its clock at startup; its historical Dashboard rejects later intervals.
   let sourceInfo: unknown = null;
@@ -123,7 +124,7 @@ export async function loadBackend(
           const [a, g, current] = await Promise.all([
             get(zp + "/analytics" + interval, false, detail && zone === selectedZone),
             get(zp + "/geometry"),
-            detail && zone === selectedZone && q.date === new Date().toISOString().slice(0, 10) ? get(zp + "/analytics", false, true) : Promise.resolve(null),
+            detail && zone === selectedZone && q.date === moscowToday() ? get(zp + "/analytics", false, true) : Promise.resolve(null),
           ]);
           const geometry = { ...obj(g) };
           const analytics = obj(a);
@@ -200,7 +201,7 @@ export async function loadBackend(
         longitude = num(loc.longitude);
       const usable = a.data_quality !== "unavailable";
       const current = r?.current ?? {};
-      const currentDay = q.date === new Date().toISOString().slice(0, 10);
+      const currentDay = q.date === moscowToday();
       const currentPeople = detail && currentDay ? num(current.people_count) : usable ? num(a.people_count) : null;
       const currentDensity = detail && currentDay ? num(current.density_per_m2) : usable ? num(a.density_per_m2) : null;
       const m = obj(media);
@@ -291,6 +292,9 @@ export async function loadBackend(
       };
     }),
   ];
+  const peak = obj(batch?.peak);
+  const place = cameras.find(c => c.id === peak.camera_id);
+  const zone = place?.zones?.find(z => z.id === peak.zone_id);
   return {
     data: {
       ...emptyDashboard,
@@ -301,6 +305,8 @@ export async function loadBackend(
       history,
       summary: {
         peopleToday: null,
+        peak: typeof peak.timestamp === "string" && typeof peak.camera_id === "string" && typeof peak.zone_id === "string"
+          ? { timestamp: peak.timestamp, camera: place?.name ?? peak.camera_id, zone: zone?.name ?? peak.zone_id } : undefined,
         peakPeople: num(obj(batch?.metrics).peak_occupancy_people),
         averageDensity: batch ? num(obj(batch.metrics).mean_density_per_m2) : densities.length
           ? densities.reduce((a, b) => a + b, 0) / densities.length

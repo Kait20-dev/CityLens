@@ -1,3 +1,4 @@
+import { moscowDayStart } from "../moscowTime";
 import { loadBackend } from "./backend";
 import { type Dashboard, type DashboardCamera, type Query } from "./model";
 import { demoDashboard } from "./demo";
@@ -172,7 +173,7 @@ export async function loadDashboard(
 ): Promise<{ data: Dashboard; warning: string | null }> {
   if (mode === "demo") return { data: demoDashboard(q), warning: null };
   const snapshot = import.meta.env.VITE_DASHBOARD_URL;
-  const start = q.date + "T00:00:00Z",
+  const start = new Date(moscowDayStart(q.date)).toISOString(),
     end = new Date(Date.parse(start) + 86400000).toISOString();
   if (snapshot) {
     const url = new URL(snapshot, location.origin);

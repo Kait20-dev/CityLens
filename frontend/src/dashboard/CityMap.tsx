@@ -1,3 +1,4 @@
+import { clockTime } from "../moscowTime";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   LngLatBounds,
@@ -305,7 +306,7 @@ export function CityMap({
               <small>
                 {illustrative ? "Демо" : hover[metric] === null
                   ? "Нет измерения"
-                  : new Date(hover.timestamp).toLocaleTimeString("ru-RU")}
+                  : clockTime(hover.timestamp) + " МСК"}
               </small>
             </div>
           )}

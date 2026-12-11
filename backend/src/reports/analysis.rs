@@ -101,6 +101,7 @@ struct Totals {
     valid: f64,
     person_seconds: f64,
     peak: Option<f64>,
+    peak_start: Option<i64>,
     area_seconds: f64,
     density_person_seconds: f64,
     peak_density: Option<f64>,
@@ -600,7 +601,10 @@ impl Camera {
                     t.valid += seconds;
                 }
                 t.person_seconds += sample.people * seconds;
-                t.peak = max(t.peak, Some(sample.people));
+                if t.peak.is_none_or(|peak| sample.people > peak) {
+                    t.peak = Some(sample.people);
+                    t.peak_start = Some(piece.start);
+                }
                 if let Some(area) = zone.area {
                     t.area_seconds += area * seconds;
                     t.density_person_seconds += sample.people * seconds;
@@ -759,12 +763,20 @@ pub(crate) async fn dashboard_summary(app: &App, start: i64, end: i64) -> ApiRes
         let window = Window { start, end };
         let mut city = Totals::default();
         let mut rows = Vec::new();
+        let mut peak: Option<(f64, i64, String, String)> = None;
         let mut events = Vec::new();
         for raw in &cameras {
             let camera = raw.window(window);
             let (total, zones) = camera.totals(window, app.settings.density_reference);
             let observed = total.observed > 0.0 || !raw.events.is_empty();
             city.augment(total);
+            for (id, zone) in &zones {
+                if let (Some(people), Some(at)) = (zone.peak, zone.peak_start) {
+                    if peak.as_ref().is_none_or(|prior| people > prior.0 || (people == prior.0 && at < prior.1)) {
+                        peak = Some((people, at, raw.id.clone(), (*id).to_owned()));
+                    }
+                }
+            }
             let forward = raw.events.iter().filter(|e| e.direction == "forward").count();
             let backward = raw.events.iter().filter(|e| e.direction == "backward").count();
             rows.push(json!({"camera_id":raw.id,"directions":{"forward":observed.then_some(forward),"backward":observed.then_some(backward)},
@@ -792,7 +804,8 @@ pub(crate) async fn dashboard_summary(app: &App, start: i64, end: i64) -> ApiRes
                 "camera_crossings":counts,"crossings":(crossings > 0 || m.observed_zone_seconds > 0.0).then_some(crossings),
                 "flow":m.flow_per_min,"density":m.mean_density_per_m2,"congestion":m.occupancy_score})
         }).collect();
-        json!({"metrics":city.metrics(&app),"cameras":rows,"history":history,"events":latest})
+        let peak = peak.map(|(people,at,camera,zone)| json!({"people":people,"timestamp":timestamp(at),"camera_id":camera,"zone_id":zone}));
+        json!({"metrics":city.metrics(&app),"peak":peak,"cameras":rows,"history":history,"events":latest})
     })
     .await
     .map_err(|_| ApiError::internal())

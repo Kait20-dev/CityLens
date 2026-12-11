@@ -1,3 +1,4 @@
+import { MOSCOW } from "../moscowTime";
 import { useEffect, useState } from 'react';
 import { ApiError, apiJSON, mediaUrl } from './client';
 import { display, type DashboardCamera } from './model';
@@ -91,7 +92,7 @@ export function ArchiveMaterials({ cameras, onCamera, autoResult }: {
           <span>Архивная аналитика · MP4</span><button onClick={() => onCamera(camera.id)}>Открыть запись</button>
         </article>)}
         {jobs.map(job => <article key={job.id}><b>{job.name}</b>
-          <span>{new Date(job.created_at).toLocaleString('ru-RU')} · {job.error ?? videoStatus[job.status]}</span>
+          <span>{new Date(job.created_at).toLocaleString('ru-RU', {timeZone: MOSCOW}) + ' МСК'} · {job.error ?? videoStatus[job.status]}</span>
           {job.status === 'completed' && <button onClick={() => { setPlaybackError(''); setSelected(job.id); }}>Открыть результат</button>}
         </article>)}
       </div>

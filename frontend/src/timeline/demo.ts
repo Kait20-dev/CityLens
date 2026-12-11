@@ -21,7 +21,7 @@ export function demoTimeline(
 ): TimelineData {
   const frames = frameWindows(date, stepMinutes, nowMs).map((window) => {
     const middle = (Date.parse(window.start) + Date.parse(window.end)) / 2;
-    const hour = new Date(middle).getUTCHours() + new Date(middle).getUTCMinutes() / 60;
+    const hour = ((new Date(middle).getUTCHours() + 3) % 24) + new Date(middle).getUTCMinutes() / 60;
     const sectorLoads = Object.fromEntries(sectors.map((sector, i) => {
       // Small phase shifts keep neighbouring sectors from peaking in lockstep.
       const base = sector.congestion ?? 5;

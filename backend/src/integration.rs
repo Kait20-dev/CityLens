@@ -166,7 +166,7 @@ pub(crate) async fn dashboard(
         }
     }
     let result = json!({"timestamp":crate::timestamp(app.clock()),"resources":resources,
-        "synthetic":app.mock,"metrics":summary["metrics"],"history":summary["history"],
+        "synthetic":app.mock,"metrics":summary["metrics"],"peak":summary["peak"],"history":summary["history"],
         "events":summary["events"],"cache":{"hit":false,"age_ms":0,"ttl_ms":5000}});
 
     if result.to_string().len() > 2_000_000 {

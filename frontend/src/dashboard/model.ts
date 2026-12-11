@@ -85,7 +85,7 @@ export interface Dashboard {
   sectors: Sector[];
   events: CityEvent[];
   history: Sample[];
-  summary: { peopleToday: number | null; peakPeople?: number | null; averageDensity: number | null };
+  summary: { peopleToday: number | null; peakPeople?: number | null; peak?: { timestamp: string; camera: string; zone: string }; averageDensity: number | null };
   services: { name: string; status: "online" | "offline" | "unknown" }[];
 }
 export interface Query {
