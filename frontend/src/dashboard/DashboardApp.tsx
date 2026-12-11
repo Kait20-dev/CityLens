@@ -1,3 +1,4 @@
+import { VideoUpload } from './VideoUpload';
 import { DemoPeopleCount } from './DemoPeopleCount';
 import { publicCamera } from './cameraCatalog';
 import { useNetworkClock, moscowDate } from "../timeline/clock";
@@ -753,6 +754,7 @@ export default function DashboardApp() {
           {page === "system" && (
             <Card title="Система и подключение">
               <OperatorSession />
+              <VideoUpload />
               <dl className="system-details">
                 <div>
                   <dt>Источник</dt>
