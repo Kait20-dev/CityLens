@@ -40,12 +40,12 @@
 .timeline-error {color:var(--ink)}
 .timeline-error button {margin-left:8px;font-size:10px;padding:3px 8px}
 /* Camera markers coloured by the selected frame. Without a frame they keep the base style. */
-.map-camera[data-load="0"] {border-color:#1ed680;box-shadow:0 0 8px #1ed680}
-.map-camera[data-load="1"] {border-color:#89df35;box-shadow:0 0 8px #89df35}
-.map-camera[data-load="2"] {border-color:#ffe43b;box-shadow:0 0 8px #ffe43b}
-.map-camera[data-load="3"] {border-color:#ff8b21;box-shadow:0 0 8px #ff8b21}
-.map-camera[data-load="4"] {border-color:#f32945;box-shadow:0 0 8px #f32945}
-.map-camera[data-load="none"] {border-style:dashed;box-shadow:none;opacity:.7}
+.city-map .map-camera[data-load="0"] {border-color:#1ed680;box-shadow:0 0 8px #1ed680}
+.city-map .map-camera[data-load="1"] {border-color:#89df35;box-shadow:0 0 8px #89df35}
+.city-map .map-camera[data-load="2"] {border-color:#ffe43b;box-shadow:0 0 8px #ffe43b}
+.city-map .map-camera[data-load="3"] {border-color:#ff8b21;box-shadow:0 0 8px #ff8b21}
+.city-map .map-camera[data-load="4"] {border-color:#f32945;box-shadow:0 0 8px #f32945}
+.city-map .map-camera[data-load="none"] {border-style:dashed;box-shadow:none;opacity:.7}
 @media (max-width: 1100px) {
   .timeline-top {grid-template-columns:1fr auto}
   .timeline-controls {grid-column:1 / -1;justify-content:flex-start}
