@@ -30,6 +30,8 @@ import {
   type Metric,
 } from "./model";
 import { CityMap } from "./CityMap";
+import { demoSectors } from "./demo";
+import { ExampleReading } from "./ExampleReading";
 import { LineChart, FlowDonut } from "./Charts";
 import { CameraPlayer } from "./CameraPlayer";
 import { CameraEvidence } from "./CameraEvidence";
@@ -86,12 +88,14 @@ function Stat({
   unit = "",
   tone = "blue",
   detail,
+  example,
 }: {
   title: string;
   value: string;
   unit?: string;
   tone?: string;
   detail?: string;
+  example?: string;
 }) {
   return (
     <section className={"stat " + tone + (value === "Нет данных" ? " missing" : "")}>
@@ -107,9 +111,11 @@ function Stat({
       <div>
         <h3>{title}</h3>
         <strong>
-          {value} {value !== "Нет данных" && <small>{unit}</small>}
+          {value === "Нет данных" && example != null
+            ? <ExampleReading example={example + (unit ? " " + unit : "")} />
+            : <>{value} {value !== "Нет данных" && <small>{unit}</small>}</>}
         </strong>
-        {detail && <p>{detail}</p>}
+        {detail && (value !== "Нет данных" || example == null) && <p>{detail}</p>}
       </div>
     </section>
   );
@@ -155,12 +161,13 @@ function download(data: unknown, name: string) {
 }
 export default function DashboardApp() {
   const { theme, toggleTheme } = useTheme();
+  const [zoneId, setZoneId] = useState<string>();
   const [page, setPage] = useState(() => { const initial = new URLSearchParams(window.location.search).get("page"); return nav.some(([id]) => id === initial) ? initial! : "home"; }),
     [selected, setSelected] = useState<string | null>(null),
     [date, setDate] = useState(new Date().toISOString().slice(0, 10)),
     [minutes, setMinutes] = useState(15),
     [metric, setMetric] = useState<Metric>("density"),
-    [chart, setChart] = useState("flow"),
+    [chart, setChart] = useState(mode === "api" ? "crossings" : "flow"),
     [cameraChart, setCameraChart] = useState("people"),
     [filter, setFilter] = useState("all"),
     [data, setData] = useState(emptyDashboard),
@@ -203,7 +210,7 @@ export default function DashboardApp() {
       setLoading(true);
       try {
         const result = await loadDashboard(
-          { date, minutes, cameraId: selected ?? undefined },
+          { date, minutes, cameraId: selected ?? undefined, zoneId },
           controller.signal,
         );
         if (!controller.signal.aborted) {
@@ -225,7 +232,7 @@ export default function DashboardApp() {
       controller.abort();
       clearInterval(timer);
     };
-  }, [date, minutes, refresh, selected]);
+  }, [date, minutes, refresh, selected, zoneId]);
   const camera = data.cameras.find((c) => c.id === selected) ?? data.cameras[0];
   const online = data.cameras.filter((c) => c.status === "online").length;
   const cameraIds = useMemo(() => data.cameras.map((c) => c.id), [data.cameras]);
@@ -237,10 +244,10 @@ export default function DashboardApp() {
   });
   // The timeline lives on the overview only; other pages keep the live snapshot.
   const frame = page === "home" ? timeline.frame : null;
-  const mapSectors = useMemo(
-    () => (frame ? applyFrame(data.sectors, frame) : data.sectors),
-    [data.sectors, frame],
-  );
+  const illustrativeMap = mode === "api" && data.sectors.length === 0;
+  const examples = useMemo(() => demoSectors(date + "T12:00:00Z"), [date]);
+  const mapSectors = useMemo(() => illustrativeMap ? examples :
+    frame ? applyFrame(data.sectors, frame) : data.sectors, [illustrativeMap, examples, frame, data.sectors]);
   const cameraLoad = useMemo(
     () => (frame ? cameraScores(frame, cameraIds, metric) : undefined),
     [frame, cameraIds, metric],
@@ -265,7 +272,7 @@ export default function DashboardApp() {
           </tr>
         </thead>
         <tbody>
-          {data.events.map((e) => (
+          {(page === "events" ? data.events : data.events.slice(0, 5)).map((e) => (
             <tr key={e.id} onClick={() => openCamera(e.cameraId)}>
               <td>
                 {new Date(e.timestamp).toLocaleTimeString("ru-RU", {
@@ -278,7 +285,7 @@ export default function DashboardApp() {
                   className="text-button"
                   onClick={() => openCamera(e.cameraId)}
                 >
-                  {e.cameraId}
+                  {data.cameras.find(item => item.id === e.cameraId)?.name ?? e.cameraId}
                 </button>
               </td>
               <td className={e.severity}>{e.type}</td>
@@ -297,6 +304,7 @@ export default function DashboardApp() {
       <CityMap
         cameras={data.cameras}
         sectors={mapSectors}
+        illustrative={illustrativeMap}
         metric={metric}
         onCamera={openCamera}
         cameraLoad={cameraLoad}
@@ -310,14 +318,23 @@ export default function DashboardApp() {
       </div>
     </div>
   );
-  const geometry = camera?.zone;
+  const geometry = camera && (camera.zone ?? {
+    id: "example", name: "Учебная зона", points: [{x:.2,y:.2},{x:.8,y:.2},{x:.8,y:.8},{x:.2,y:.8}],
+    length:null, width:null, area:null, confidence:null, version:null, method:null, dataQuality:null, uncertainty:null,
+  });
+  const exampleDensity = (camera?.people ?? 8) / (geometry?.area && geometry.area > 0 ? geometry.area : 60);
   const geometryCard = (
     <Card title="▱  Геометрия зоны" className="geometry-card">
+      {camera?.zones && camera.zones.length > 1 && <label>Зона наблюдения
+        <select aria-label="Зона наблюдения" value={camera.zone?.id ?? ""} onChange={event => setZoneId(event.target.value)}>
+          {camera.zones.map(zone => <option key={zone.id} value={zone.id}>{zone.name}</option>)}
+        </select>
+      </label>}
       {geometry ? (
         <>
           <p className="geometry-meta">
-            Версия: {display(geometry.version)} ·{" "}
-            {geometry.method ?? "Нет данных"}
+            {!camera?.zone && <>Учебный контур · </>}Версия <ExampleReading value={geometry.version} example="1" /> ·{" "}
+            <ExampleReading value={geometry.method} example="Эталонный прямоугольник" />
           </p>
           <svg
             className="geometry-grid"
@@ -352,25 +369,25 @@ export default function DashboardApp() {
           <dl>
             <div>
               <dt>↔ Длина</dt>
-              <dd>{display(geometry.length, 1)}{geometry.length != null && " м"}</dd>
+              <dd><ExampleReading value={geometry.length != null ? display(geometry.length, 1) + " м" : null} example="20 м" /></dd>
             </div>
             <div>
               <dt>↕ Ширина (ср.)</dt>
-              <dd>{display(geometry.width, 1)}{geometry.width != null && " м"}</dd>
+              <dd><ExampleReading value={geometry.width != null ? display(geometry.width, 1) + " м" : null} example="3 м" /></dd>
             </div>
             <div>
               <dt>▧ Площадь (полезная)</dt>
-              <dd>{display(geometry.area, 1)}{geometry.area != null && " м²"}</dd>
+              <dd><ExampleReading value={geometry.area != null ? display(geometry.area, 1) + " м²" : null} example="60 м²" /></dd>
             </div>
             <div>
               <dt>Статус достоверности</dt>
-              <dd>{{ valid: "Достоверная", degraded: "Ограниченная", unavailable: "Нет данных" }[geometry.dataQuality ?? "unavailable"] ?? "Нет данных"}</dd>
+              <dd><ExampleReading value={{ valid: "Достоверная", degraded: "Ограниченная" }[geometry.dataQuality ?? ""]} example="Учебная калибровка" /></dd>
             </div>
-            <div><dt>Метод калибровки</dt><dd>{geometry.method ?? "Нет данных"}</dd></div>
-            <div><dt>Доверие к калибровке</dt><dd>{geometry.confidence == null ? "Нет данных" : display(geometry.confidence * 100, 1) + " %"}</dd></div>
-            <div><dt>Относительная погрешность</dt><dd>{geometry.uncertainty ? "−" + display(geometry.uncertainty.relativeMin * 100, 1) + " % / +" + display(geometry.uncertainty.relativeMax * 100, 1) + " %" : "Нет данных"}</dd></div>
+            <div><dt>Метод калибровки</dt><dd><ExampleReading value={geometry.method} example="Эталонный прямоугольник" /></dd></div>
+            <div><dt>Доверие к калибровке</dt><dd><ExampleReading value={geometry.confidence == null ? null : display(geometry.confidence * 100, 1) + " %"} example="88 %" /></dd></div>
+            <div><dt>Относительная погрешность</dt><dd><ExampleReading value={geometry.uncertainty ? "−" + display(geometry.uncertainty.relativeMin * 100, 1) + " % / +" + display(geometry.uncertainty.relativeMax * 100, 1) + " %" : null} example="±10 %" /></dd></div>
           </dl>
-          <p className="evidence-note">Метрические значения показаны только при наличии калибровки в API. Доверие к калибровке не является точностью распознавания.</p>
+          <p className="evidence-note">Метка «Демо» обозначает параметры учебной зоны. В выгрузку измерений входят только данные Backend.</p>
         </>
       ) : (
         <div className="no-data">Геометрия не получена</div>
@@ -423,10 +440,10 @@ export default function DashboardApp() {
         </nav>
         {page === "cameras" ? (
           <div className="mini-card">
-            <strong>Загруженность города</strong>
+            <strong>{illustrativeMap ? "Москва · Демо" : "Загруженность города"}</strong>
             <CityMap
               cameras={[]}
-              sectors={data.sectors}
+              sectors={mapSectors}
               metric="congestion"
               onCamera={openCamera}
               mini
@@ -577,18 +594,20 @@ export default function DashboardApp() {
                     detail="Подключено к системе"
                   />
                   <Stat
-                    title="Люди сегодня"
-                    value={display(data.summary.peopleToday)}
+                    title={mode === "demo" ? "Люди сегодня" : "Пик людей в зоне"}
+                    value={display(mode === "demo" ? data.summary.peopleToday : data.summary.peakPeople)}
+                    example="12"
                     tone="green"
                     detail={
                       mode === "demo"
                         ? "Демонстрационные данные"
-                        : "По данным backend"
+                        : "Максимум за выбранный период"
                     }
                   />
                   <Stat
                     title="Средняя плотность"
                     value={display(data.summary.averageDensity, 2)}
+                    example="0,84"
                     unit="чел./м²"
                   />
                   <Card title="ϟ  Состояние системы" className="health-card">
@@ -601,7 +620,7 @@ export default function DashboardApp() {
                     <div className="service-grid">
                       {data.services.map((s) => (
                         <span key={s.name} className={s.status}>
-                          ✓ {s.name}
+                          {s.status === "online" ? "✓" : s.status === "offline" ? "×" : "?"} {s.name}
                         </span>
                       ))}
                     </div>
@@ -614,6 +633,7 @@ export default function DashboardApp() {
                   <div className="chart-controls">
                     <Tabs
                       items={[
+                        ...(mode === "api" ? [{ id: "crossings", label: "Пересечения" }] : []),
                         { id: "flow", label: "Поток (чел./мин)" },
                         { id: "density", label: "Плотность (чел./м²)" },
                         { id: "congestion", label: "Загруженность (1–10)" },
@@ -645,7 +665,7 @@ export default function DashboardApp() {
                         : (data.cameras.find((c) => c.id === filter)?.history ??
                           [])
                     }
-                    field={chart as Metric}
+                    field={chart as Metric | "crossings"}
                   />
                 </Card>
                 <Card title="Последние события">
@@ -710,10 +730,12 @@ export default function DashboardApp() {
                       <Stat
                         title="Людей в зоне"
                         value={display(camera.people)}
+                        example="8"
                         detail={camera.peopleContext === "current" ? "Текущее значение API" : camera.peopleContext === "mean" ? "Среднее за интервал" : camera.peopleContext === "unavailable" ? "Текущее значение не получено" : "Последнее в выбранном интервале"}
                       />
                       <Stat
                         title="Пересечения линий"
+                        example="41"
                         value={display(
                           camera.entries === null || camera.exits === null
                             ? (
@@ -728,10 +750,11 @@ export default function DashboardApp() {
                       <Stat
                         title="Плотность"
                         value={display(camera.density, 2)}
+                        example={display(exampleDensity, 2)}
                         unit="чел./м²"
                         tone="amber"
                       />
-                      <Stat title="Загруженность" value={display(camera.congestion, 0)} unit={camera.congestion == null ? "" : "/ 10"} tone="purple" detail="Оценка Backend, 1–10" />
+                      <Stat title="Загруженность" value={display(camera.congestion, 0)} example={String(Math.min(10, Math.max(1, Math.ceil(exampleDensity * 5))))} unit="/ 10" tone="purple" detail="Оценка Backend, 1–10" />
                     </div>
                     {geometryCard}
                   </div>
@@ -752,7 +775,7 @@ export default function DashboardApp() {
                         field={cameraChart as "people" | "density" | "flow"}
                       />
                     </Card>
-                    <Card title={"▥  Структура потока (" + minutes + " мин)"}>
+                    <Card title={"▥  Направления пересечений (" + minutes + " мин)"}>
                       <FlowDonut
                         entries={camera.entries}
                         exits={camera.exits}

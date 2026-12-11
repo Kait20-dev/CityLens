@@ -1017,4 +1017,9 @@ async fn reports_do_not_apply_new_area_to_old_observations() {
     let path = format!("/api/v1/dashboard?interval_start={START}&interval_end={END}");
     let dashboard = get(&app, &path).await;
     assert_eq!(dashboard["metrics"], result["metrics"]);
+    let frames = dashboard["history"].as_array().unwrap();
+    assert_eq!(frames.len(), 12);
+    assert!(frames.iter().any(|frame| frame["people"] == 10.0));
+    assert!(frames.iter().any(|frame| frame["people"].is_null()));
+    assert!(dashboard["events"].as_array().unwrap().is_empty());
 }

@@ -18,7 +18,7 @@ function CameraDetails({ camera }: { camera: CoverageCamera }) {
     <dl className="coverage-properties">{fields.map(([name, value, unit]) => <div key={name}><dt>{name}</dt><dd>{formatValue(value, unit)}</dd></div>)}</dl></>;
 }
 export default function CoveragePage() {
-  const [source, setSource] = useState<'mock' | 'engine'>('mock'), [url, setUrl] = useState(import.meta.env.VITE_COVERAGE_DATA_URL || ''),
+  const [source, setSource] = useState<'mock' | 'engine'>(import.meta.env.VITE_COVERAGE_DATA_URL ? 'engine' : 'mock'), [url, setUrl] = useState(import.meta.env.VITE_COVERAGE_DATA_URL || ''),
     [dataset, setDataset] = useState<CoverageDataset | null>(null), [loading, setLoading] = useState(true), [error, setError] = useState<string | null>(null),
     [reload, setReload] = useState(0), [scenarioId, setScenarioId] = useState('baseline'), [selection, setSelection] = useState<CoverageSelection>(null),
     [visible, setVisible] = useState(initialLayers), [panelOpen, setPanelOpen] = useState(true), [expanded, setExpanded] = useState(false),

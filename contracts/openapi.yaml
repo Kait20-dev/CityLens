@@ -813,6 +813,33 @@ paths:
                     type: boolean
                   metrics:
                     $ref: '#/components/schemas/ReportMetrics'
+                  history:
+                    type: array
+                    description: Двенадцать интервалов. Пропуски наблюдения имеют значение null.
+                    items:
+                      type: object
+                      properties:
+                        timestamp: { type: string, format: date-time }
+                        people: { type: [number, 'null'] }
+                        density: { type: [number, 'null'] }
+                        flow: { type: [number, 'null'] }
+                        congestion: { type: [number, 'null'] }
+                        crossings: { type: [integer, 'null'] }
+                        camera_crossings:
+                          type: object
+                          additionalProperties: { type: [integer, 'null'] }
+                  events:
+                    type: array
+                    maxItems: 50
+                    description: Последние зарегистрированные пересечения линий людьми за выбранный период.
+                    items:
+                      type: object
+                      required: [timestamp, camera_id, zone_id, direction]
+                      properties:
+                        timestamp: { type: string, format: date-time }
+                        camera_id: { type: string }
+                        zone_id: { type: string }
+                        direction: { type: string, enum: [forward, backward] }
                   cache:
                     type: object
                     properties:

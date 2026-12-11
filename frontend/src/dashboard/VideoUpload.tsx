@@ -10,6 +10,8 @@ export type VideoJob = {
   error: string | null;
   video: string | null;
   result: {
+    density_per_m2?: number | null;
+    occupancy_score?: number | null;
     people_in_zone: number | null;
     line_crossings: number | null;
     flow_per_min: number | null;

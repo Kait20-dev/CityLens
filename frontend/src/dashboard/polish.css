@@ -70,3 +70,6 @@
 @media (max-width:360px) {.camera-player .video-tools {padding:6px}.camera-player .video-tools>span {flex-basis:100%}.camera-select {max-width:180px}.camera-evidence .panel {padding:12px}}
 
 .codd-layer-toggle{position:absolute;right:12px;bottom:12px;z-index:2;max-width:calc(100% - 24px);padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--ink);font-size:12px;cursor:pointer}.codd-layer-toggle span{display:flex;align-items:center;gap:6px}.codd-layer-toggle small{display:block;color:var(--secondary);margin-top:4px;font-size:10px}.city-map .maplibregl-popup-content{background:var(--surface);color:var(--ink);border:1px solid var(--border);border-radius:8px;font-size:12px}.city-map .maplibregl-popup-content a{color:inherit;text-decoration:underline}.city-map .maplibregl-popup-close-button{color:var(--ink)}
+.example-source { display: inline-block; vertical-align: middle; line-height: 1.3; font-family: inherit; font-size: 0.7rem; font-weight: 600; color: var(--secondary); }
+.map-places { display: flex; flex-wrap: wrap; gap: .35rem; margin-bottom: .35rem; }
+.map-places button { color: var(--ink); background: var(--surface); border: 1px solid var(--border); border-radius: 5px; padding: 3px 6px; cursor: pointer; }

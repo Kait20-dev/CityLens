@@ -12,7 +12,14 @@ export function ReportsPanel({ initialEnd }: { initialEnd?: string }) {
   const [start,setStart]=useState(new Date(endTime-3600000).toISOString().slice(0,16)),[end,setEnd]=useState(new Date(endTime).toISOString().slice(0,16)),
     [status,setStatus]=useState('Сформируйте отчёт по данным Backend. Для защищённого режима войдите оператором.'),[document,setDocument]=useState<unknown>(null),[id,setId]=useState(''),[busy,setBusy]=useState(false);
   const running=useRef<AbortController|null>(null);
-  useEffect(()=>()=>running.current?.abort(),[]);
+  useEffect(()=>{
+    const session = (event: Event) => {
+      if ((event as CustomEvent).detail?.action !== 'logout') return;
+      running.current?.abort(); setBusy(false); setDocument(null); setId(''); setStatus('Сессия завершена.');
+    };
+    window.addEventListener('citylens-session',session);
+    return ()=>{running.current?.abort(); window.removeEventListener('citylens-session',session);};
+  },[]);
   async function generate(){
     if(busy)return;
     const from=Date.parse(start+':00Z'),to=Date.parse(end+':00Z');

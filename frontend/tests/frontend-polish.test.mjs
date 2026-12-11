@@ -37,6 +37,26 @@ test('current null is never replaced by mean occupancy or telemetry count',async
  const original=globalThis.fetch;globalThis.fetch=fixture({currentMissing:true});
  try{const {data}=await loadBackend(q,new AbortController().signal);assert.equal(data.cameras[0].people,null);assert.equal(data.cameras[0].peopleContext,'unavailable');}finally{globalThis.fetch=original;}
 });
+
+test('uses measured dashboard history, events and directions and fetches each zone chart interval',async()=>{
+ const original=globalThis.fetch,normal=fixture(),starts=new Set();
+ globalThis.fetch=async input=>{
+   const url=new URL(String(input),'http://localhost'),res=await normal(input);
+   if(url.pathname===z+'/analytics' && url.search) starts.add(url.searchParams.get('interval_start'));
+   if(url.pathname!=='/api/v1/dashboard')return res;
+   const body=await res.json(),timestamp=body.timestamp;
+   body.resources[p+'/directions']={forward:0,backward:4};
+   body.metrics.peak_occupancy_people=12;
+   body.history=[{timestamp,people:3,crossings:4,density:null}];
+   body.events=[{timestamp,camera_id:'camera-1',zone_id:'line-1',direction:'backward'}];
+   return Response.json(body);
+ };
+ try{
+   const {data}=await loadBackend(q,new AbortController().signal),c=data.cameras[0];
+   assert.equal(data.summary.peakPeople,12);assert.equal(data.history[0].crossings,4);assert.equal(data.history[0].density,null);
+   assert.equal(data.events[0].cameraId,c.id);assert.equal(c.entries,0);assert.equal(c.exits,4);assert.equal(starts.size,12);
+ }finally{globalThis.fetch=original;}
+});
 test('hides dimensions when the returned geometry version is not the analytics version',async()=>{
  const original=globalThis.fetch;globalThis.fetch=fixture({mismatch:true});
  try{const {data,warning}=await loadBackend(q,new AbortController().signal);assert.equal(data.cameras[0].zone.area,null);assert.equal(data.cameras[0].zone.width,null);assert.match(warning,/верси/);}finally{globalThis.fetch=original;}

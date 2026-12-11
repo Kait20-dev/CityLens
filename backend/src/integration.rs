@@ -146,14 +146,14 @@ pub(crate) async fn dashboard(
             }
         }
     }
-    let selection: crate::reports::analysis::Selection = serde_json::from_value(json!({
-        "interval_start":query.interval_start,"interval_end":query.interval_end
-    }))
-    .map_err(|_| crate::ApiError::internal())?;
-    let summary = crate::reports::analysis::summarize(&app, &selection).await?;
+    let summary = crate::reports::analysis::dashboard_summary(&app, start, end).await?;
     // Dashboard and Reports use the same time-weighted aggregates.
     for camera in summary["cameras"].as_array().into_iter().flatten() {
         let id = crate::field(camera, "camera_id");
+        resources.insert(
+            format!("/api/v1/cameras/{id}/directions"),
+            camera["directions"].clone(),
+        );
         for zone in camera["zones"].as_array().into_iter().flatten() {
             let zid = crate::field(zone, "zone_id");
             let m = &zone["metrics"];
@@ -166,7 +166,8 @@ pub(crate) async fn dashboard(
         }
     }
     let result = json!({"timestamp":crate::timestamp(app.clock()),"resources":resources,
-        "synthetic":app.mock,"metrics":summary["metrics"],"cache":{"hit":false,"age_ms":0,"ttl_ms":5000}});
+        "synthetic":app.mock,"metrics":summary["metrics"],"history":summary["history"],
+        "events":summary["events"],"cache":{"hit":false,"age_ms":0,"ttl_ms":5000}});
 
     if result.to_string().len() > 2_000_000 {
         return Err(crate::ApiError::bad("Dashboard response limit exceeded"));

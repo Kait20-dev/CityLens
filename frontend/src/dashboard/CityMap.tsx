@@ -30,6 +30,7 @@ export function CityMap({
   onCamera,
   mini = false,
   cameraLoad,
+  illustrative = false,
 }: {
   cameras: DashboardCamera[];
   sectors: Sector[];
@@ -37,6 +38,7 @@ export function CityMap({
   onCamera: (id: string) => void;
   mini?: boolean;
   cameraLoad?: Record<string, number | null>;
+  illustrative?: boolean;
 }) {
   const host = useRef<HTMLDivElement>(null),
     map = useRef<LibreMap | null>(null),
@@ -220,7 +222,7 @@ export function CityMap({
     const elements = markers.current;
     // Show located CityLens cameras once, e.g. a LIVE camera outside Moscow.
     const located = cameras.filter((c) => c.location);
-    if (!framed.current && located.length) {
+    if (!illustrative && !framed.current && located.length) {
       framed.current = true;
       const bounds = new LngLatBounds();
       for (const c of located) bounds.extend([c.location!.longitude, c.location!.latitude]);
@@ -232,7 +234,10 @@ export function CityMap({
       added.forEach((m) => m.remove());
       elements.clear();
     };
-  }, [cameras, ready, mini]);
+  }, [cameras, ready, mini, illustrative]);
+  useEffect(() => {
+    if (ready && illustrative && !mini) map.current?.jumpTo({ center: [37.6, 55.75], zoom: 9.25 });
+  }, [ready, illustrative, mini]);
   useEffect(() => {
     for (const [id, { element, name }] of markers.current)
       paintLoad(element, name, cameraLoad === undefined ? undefined : (cameraLoad[id] ?? null));
@@ -255,7 +260,17 @@ export function CityMap({
       )}
       {!mini && (
         <>
-          <label className="codd-layer-toggle"><span><input type="checkbox" checked={coddVisible} onChange={event => setCoddVisible(event.target.checked)} /> ЦОДД · 3 879 камер ФВФ</span><small>Публичные точки · без аналитики CityLens</small></label>
+          <div className="codd-layer-toggle">
+            {illustrative && <div className="map-places">
+              <button onClick={() => map.current?.jumpTo({center:[37.6,55.75],zoom:9.25})}>Секторы Москвы · Демо</button>
+              {cameras.some(c => c.location) && <button onClick={() => {
+                const bounds = new LngLatBounds();
+                for (const c of cameras) if (c.location) bounds.extend([c.location.longitude,c.location.latitude]);
+                map.current?.fitBounds(bounds,{padding:48,maxZoom:14,duration:0});
+              }}>К камерам</button>}
+            </div>}
+            <label><span><input type="checkbox" checked={coddVisible} onChange={event => setCoddVisible(event.target.checked)} /> ЦОДД · 3 879 камер ФВФ</span><small>Публичные точки · без аналитики CityLens</small></label>
+          </div>
           {offline && <div className="map-offline-label">Локальная подложка · без внешних тайлов</div>}
           <div className="map-legend">
             <b>
@@ -278,7 +293,7 @@ export function CityMap({
           {hover && (
             <div className="sector-tip">
               <b>{hover.name}</b>
-              {detail > 0 && <small>Детализация сетки · измерение исходного сектора</small>}
+              {illustrative ? <small>Демонстрационная сетка Москвы</small> : detail > 0 && <small>Детализация сетки · измерение исходного сектора</small>}
               <span>
                 {display(hover[metric], 2)}{" "}
                 {metric === "density"
@@ -288,7 +303,7 @@ export function CityMap({
                     : "/ 10"}
               </span>
               <small>
-                {hover[metric] === null
+                {illustrative ? "Демо" : hover[metric] === null
                   ? "Нет измерения"
                   : new Date(hover.timestamp).toLocaleTimeString("ru-RU")}
               </small>

@@ -55,6 +55,26 @@ export function demoDashboard(q: Query): Dashboard {
     },
     history: history(q.date, q.minutes, i),
   }));
+  return {
+    timestamp, cameras, sectors: demoSectors(timestamp), history: history(q.date, q.minutes, 1),
+    summary: { peopleToday: 23517, averageDensity: 0.84 },
+    services: ["Backend", "Geometry", "Vision Engine", "База данных"].map(
+      (name) => ({ name, status: "online" })),
+    events: [
+      ["Рост плотности", "warning", "1,82 чел./м² (+0,47)"],
+      ["Высокая загруженность", "critical", "Уровень: 9 / 10"],
+      ["Аномальный поток", "warning", "172 чел. / 15 мин"],
+      ["Пик потока", "info", "1 628 чел./мин"],
+      ["Камера онлайн", "info", "Восстановлена связь"],
+    ].map(([type, severity, message], i) => ({
+      id: "demo-event-" + i, cameraId: cameras[i].id,
+      timestamp: new Date(Date.parse(timestamp) - i * 420000).toISOString(),
+      type, severity: severity as "info" | "warning" | "critical", message,
+    })),
+  };
+}
+
+export function demoSectors(timestamp: string): Dashboard["sectors"] {
   const sectors = [];
   for (let x = -6; x <= 6; x++)
     for (let y = -12; y <= 12; y++) {
@@ -78,28 +98,5 @@ export function demoDashboard(q: Query): Dashboard {
         timestamp,
       });
     }
-  return {
-    timestamp,
-    cameras,
-    sectors,
-    history: history(q.date, q.minutes, 1),
-    summary: { peopleToday: 23517, averageDensity: 0.84 },
-    services: ["Backend", "Geometry", "Vision Engine", "База данных"].map(
-      (name) => ({ name, status: "online" }),
-    ),
-    events: [
-      ["Рост плотности", "warning", "1,82 чел./м² (+0,47)"],
-      ["Высокая загруженность", "critical", "Уровень: 9 / 10"],
-      ["Аномальный поток", "warning", "172 чел. / 15 мин"],
-      ["Пик потока", "info", "1 628 чел./мин"],
-      ["Камера онлайн", "info", "Восстановлена связь"],
-    ].map(([type, severity, message], i) => ({
-      id: "demo-event-" + i,
-      cameraId: cameras[i].id,
-      timestamp: new Date(Date.parse(timestamp) - i * 420000).toISOString(),
-      type,
-      severity: severity as "info" | "warning" | "critical",
-      message,
-    })),
-  };
+  return sectors;
 }

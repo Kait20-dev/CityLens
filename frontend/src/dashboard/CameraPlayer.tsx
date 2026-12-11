@@ -23,9 +23,10 @@ export function CameraPlayer({ camera }: { camera: DashboardCamera }) {
   const publicLive = kind === 'live' && !!src && new URL(src, location.origin).pathname.startsWith('/api/v1/live-media/');
   const preview = camera.media?.preview ?? camera.previewUrl;
   const processed = camera.media?.processed ?? true;
-  const zoneAvailable = !processed && !!camera.zone && camera.zone.points.length >= 3;
-  const linesAvailable = !processed && !!camera.lines?.some(line => line.points.length >= 2);
-  const problemsAvailable = !processed && !!camera.observation?.blindZones.length;
+  const liveOverlays = kind === 'live' && !!src;
+  const zoneAvailable = liveOverlays && !!camera.zone && camera.zone.points.length >= 3;
+  const linesAvailable = liveOverlays && !!camera.lines?.some(line => line.points.length >= 2);
+  const problemsAvailable = liveOverlays && !!camera.observation?.blindZones.length;
   useEffect(() => { setError(null); setPreviewFailed(false); }, [src, preview, revision]);
   useEffect(() => {
     const session = (event: Event) => {
@@ -34,7 +35,7 @@ export function CameraPlayer({ camera }: { camera: DashboardCamera }) {
     };
     window.addEventListener('citylens-session', session); return () => window.removeEventListener('citylens-session', session);
   }, []);
-  const reason = processed ? 'Media API публикует обработанное видео. Наложения могут быть встроены; повторное рисование отключено.' : 'Источник не предоставил координаты этого слоя.';
+  const reason = kind === 'archive' ? 'Координаты LIVE относятся к текущей конфигурации камеры.' : 'Источник не предоставил координаты этого слоя.';
   async function fullscreen() {
     try { if (document.fullscreenElement) await document.exitFullscreen(); else if (host.current?.requestFullscreen) await host.current.requestFullscreen(); else setError('Полноэкранный режим не поддерживается браузером.'); }
     catch { setError('Полноэкранный просмотр отклонён браузером.'); }
@@ -65,7 +66,7 @@ export function CameraPlayer({ camera }: { camera: DashboardCamera }) {
       <button disabled={!problemsAvailable} aria-pressed={problems} title={!problemsAvailable ? reason : 'Проблемные области из API'} onClick={()=>setProblems(value=>!value)}>Видимость</button>
       <button disabled title="Media API не предоставляет метрическую сетку. Гомография из закрытых sidecar-файлов не передаётся браузеру."><Layers size={13}/>Метрическая сетка</button>
     </div>
-    <p className="player-note">{processed ? 'Слои обработанного видео не накладываются повторно. Исходное изображение и метрическая сетка не предоставлены API.' : 'Показаны только полученные от источника координаты. Метрическая сетка не предоставлена.'}</p>
+    {liveOverlays && <p className="player-note">Зона и линии соответствуют текущей конфигурации камеры. Слой видимости показывает последнее наблюдение.</p>}
     {error && <p className="player-error" role="alert">{error}</p>}
     {src && <p className="player-note">Показатели API относятся к выбранному интервалу и не синхронизированы с позицией записи.</p>}
     <OperatorSession />
