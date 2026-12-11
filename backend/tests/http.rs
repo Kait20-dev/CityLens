@@ -157,7 +157,7 @@ async fn migrated_storage_and_health() {
             .fetch_one(&pool)
             .await
             .unwrap(),
-        2
+        3
     );
     pool.close().await;
     let app = router(&db.url(), false, TOKEN.into(), Settings::default())

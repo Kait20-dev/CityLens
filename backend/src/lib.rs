@@ -6,6 +6,7 @@ mod mock;
 mod reports;
 pub use reports::ReportOptions;
 mod schema;
+mod videos;
 
 use std::{sync::Arc, time::Duration};
 
@@ -62,6 +63,7 @@ pub(crate) struct App {
     mock_clock: Option<i64>,
     dashboard: Arc<std::sync::Mutex<integration::DashboardCache>>,
     operator: Arc<std::sync::Mutex<integration::Operator>>,
+    videos: Arc<videos::files::Config>,
 }
 
 impl App {
@@ -186,6 +188,7 @@ pub async fn router_with_reports(
         mock_clock: mock.then(now),
         dashboard: Arc::new(std::sync::Mutex::new(integration::DashboardCache::default())),
         operator: Arc::new(std::sync::Mutex::new(integration::Operator::default())),
+        videos: Arc::new(videos::files::Config::from_env()?),
     };
     if mock {
         mock::seed(&state)
@@ -259,6 +262,7 @@ pub async fn router_with_reports(
         .route("/api/v1/dashboard", get(integration::dashboard))
         .route("/api/v1/cameras/{id}/media", get(integration::media))
         .merge(reports::routes(state.clone()))
+        .merge(videos::routes(&state))
         .merge(writes)
         .merge(engine);
     if mock {

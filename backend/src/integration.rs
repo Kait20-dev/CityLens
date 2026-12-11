@@ -343,6 +343,7 @@ mod tests {
             mock_clock: None,
             dashboard: Default::default(),
             operator: Default::default(),
+            videos: std::sync::Arc::new(crate::videos::files::Config::from_env().unwrap()),
         };
         app.operator
             .lock()
