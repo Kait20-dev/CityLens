@@ -44,7 +44,7 @@ if(CITYLENS_BUILD_VISION)
     target_include_directories(citylens_native_vision PUBLIC
         "${CMAKE_CURRENT_SOURCE_DIR}/../research/advanced_vision/cpp/include")
     target_compile_features(citylens_native_vision PUBLIC cxx_std_20)
-    target_link_libraries(citylens_native_vision PUBLIC citylens_onnxruntime)
+    target_link_libraries(citylens_native_vision PUBLIC citylens_onnxruntime PRIVATE nlohmann_json::nlohmann_json)
     set_target_properties(citylens_native_vision PROPERTIES CXX_EXTENSIONS OFF)
 
     add_library(citylens_vision_runtime STATIC

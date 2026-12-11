@@ -64,7 +64,8 @@ std::vector<Window> plan_windows(int width, int height, const TilePlan& plan, st
 class YoloxDetector {
 public:
     // input_h/input_w must be multiples of 32; a static-shape model must match them.
-    YoloxDetector(const std::string& model_path, int input_h, int input_w, int intra_threads = 0);
+    YoloxDetector(const std::string& model_path, int input_h, int input_w, int intra_threads = 0,
+                  bool cuda = false);
     std::vector<Detection> detect(const ImageView& img, float conf);
 
 private:
@@ -75,6 +76,7 @@ private:
     std::vector<float> grid_xy_, grid_stride_;
     std::vector<float> chw_;
     std::vector<std::uint8_t> bgr_;
+    bool verify_cuda_ = false;
 };
 
 std::vector<Detection> nms(std::vector<Detection> dets, float iou_thr);

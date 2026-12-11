@@ -11,8 +11,8 @@
 #include <vector>
 
 int main(int argc, char** argv) {
-    if (argc != 11) {
-        std::cerr << "usage: detect_frame MODEL FRAME.rgb W H INPUT TILE OVERLAP FULL_PASS CONF NMS_IOU\n";
+    if (argc != 11 && (argc != 12 || std::string(argv[11]) != "cuda")) {
+        std::cerr << "usage: detect_frame MODEL FRAME.rgb W H INPUT TILE OVERLAP FULL_PASS CONF NMS_IOU [cuda]\n";
         return 2;
     }
     try {
@@ -28,7 +28,7 @@ int main(int argc, char** argv) {
         plan.mode = tile > 0 ? TilePlan::Mode::tiles : TilePlan::Mode::full;
         if (tile > 0) plan.bands = {TileBand{0.f, 1.f, tile, std::stof(argv[7])}};
         plan.full_frame_pass = std::stoi(argv[8]) != 0;
-        YoloxDetector det(argv[1], input, input, 0);
+        YoloxDetector det(argv[1], input, input, 2, argc == 12);
         const ImageView frame{rgb.data(), W, H, static_cast<std::size_t>(W) * 3};
         const auto windows = plan_windows(W, H, plan);
         const auto t0 = std::chrono::steady_clock::now();

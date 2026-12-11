@@ -64,12 +64,19 @@ void check_shape(const Ort::Value& output, std::size_t cells) {
 
 YoloXDetector::YoloXDetector(const DetectorConfig& config) : config_(config) {
     if (config_.adapter == "advanced") {
-        if (config_.device != "cpu") {
-            throw std::invalid_argument("advanced C++ adapter currently requires explicit device=cpu; GPU fallback is forbidden");
+        if (config_.device != "cpu" && config_.device != "cuda") {
+            throw std::invalid_argument("advanced C++ adapter requires explicit device=cpu or cuda");
         }
+        const bool cuda = config_.device == "cuda";
         advanced_ = std::make_unique<advanced_vision::YoloxDetector>(
-            config_.model.string(), config_.input_height, config_.input_width, config_.threads);
-        provider_ = "CPU";
+            config_.model.string(), config_.input_height, config_.input_width, config_.threads, cuda);
+        if (cuda) {
+            const auto width = static_cast<std::uint32_t>(config_.input_width);
+            const auto height = static_cast<std::uint32_t>(config_.input_height);
+            const std::vector<std::byte> warmup(3ULL * width * height, std::byte{114});
+            detect(FrameView{warmup, width, height, 3ULL * width, {}, {}});
+        }
+        provider_ = cuda ? "CUDA" : "CPU";
         return;
     }
     const auto available = Ort::GetAvailableProviders();

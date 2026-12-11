@@ -111,7 +111,7 @@ def _panel(out: np.ndarray, report: dict) -> None:
 
 
 def birdseye(image: np.ndarray, cam: Camera, regions: list[Region], metres_per_px: float | None = None,
-             margin_m: float = 2.0) -> np.ndarray:
+             margin_m: float = 2.0, grid_m: float | None = None) -> np.ndarray:
     """Rectified top view of the measured region (north = ground +Y)."""
     regions = _measurable(cam, regions)
     points = np.vstack([to_ground(cam, r.outer) for r in regions])
@@ -122,6 +122,13 @@ def birdseye(image: np.ndarray, cam: Camera, regions: list[Region], metres_per_p
     to_px = np.array([[1 / scale, 0, -lo[0] / scale], [0, -1 / scale, hi[1] / scale], [0, 0, 1]])
     transform = to_px @ cam.image_to_ground()
     top = cv.warpPerspective(image, transform, (int(size[0]), int(size[1])))
+    if grid_m is not None:
+        for x in np.arange(np.ceil(lo[0]/grid_m)*grid_m, hi[0], grid_m):
+            column = round((x-lo[0])/scale)
+            cv.line(top, (column, 0), (column, top.shape[0]-1), (160,160,160), 1)
+        for y in np.arange(np.ceil(lo[1]/grid_m)*grid_m, hi[1], grid_m):
+            row = round((hi[1]-y)/scale)
+            cv.line(top, (0, row), (top.shape[1]-1, row), (160,160,160), 1)
     for region in regions:
         ground = to_ground(cam, region.outer)
         px = np.column_stack((ground, np.ones(len(ground)))) @ to_px.T

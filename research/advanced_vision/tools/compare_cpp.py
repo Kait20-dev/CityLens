@@ -35,6 +35,7 @@ def main() -> int:
     ap.add_argument("--full-pass", type=int, default=1)
     ap.add_argument("--conf", type=float, default=0.25)
     ap.add_argument("--nms", type=float, default=0.5)
+    ap.add_argument("--device", choices=("cpu", "cuda"), default="cpu")
     args = ap.parse_args()
 
     bgr = cv2.imread(args.image)
@@ -43,11 +44,13 @@ def main() -> int:
         f.write(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB).tobytes())
         f.flush()
         cmd = [args.bin, args.model, f.name, str(W), str(H), str(args.input), str(args.tile), str(args.overlap), str(args.full_pass), str(args.conf), str(args.nms)]
+        if args.device == "cuda":
+            cmd.append("cuda")
         proc = subprocess.run(cmd, capture_output=True, text=True, check=True)
     cpp = np.array([[float(v) for v in l.split(",")] for l in proc.stdout.strip().splitlines()]) if proc.stdout.strip() else np.zeros((0, 6))
     print("cpp:", proc.stderr.strip())
 
-    det = YoloxDetector(args.model, input_size=args.input)
+    det = YoloxDetector(args.model, input_size=args.input, device=args.device)
     plan = TilePlan("tiles", [Band(0, 1, args.tile, args.overlap)], full_frame_pass=bool(args.full_pass)) if args.tile else TilePlan("full")
     py = run_plan(det, bgr, plan.windows(W, H, None), plan, args.conf, args.nms)
     print(f"python: detections={len(py)}")

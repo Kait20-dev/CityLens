@@ -7,6 +7,10 @@
 #include <numeric>
 #include <set>
 #include <stdexcept>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <nlohmann/json.hpp>
 
 namespace citylens::advanced_vision {
 namespace {
@@ -174,13 +178,28 @@ std::vector<Window> plan_windows(int W, int H, const TilePlan& plan, std::option
     return uniq;
 }
 
-YoloxDetector::YoloxDetector(const std::string& model_path, int input_h, int input_w, int intra_threads)
-    : env_(ORT_LOGGING_LEVEL_WARNING, "citylens"), in_h_(input_h), in_w_(input_w) {
+YoloxDetector::YoloxDetector(const std::string& model_path, int input_h, int input_w, int intra_threads,
+                             bool cuda)
+    : env_(ORT_LOGGING_LEVEL_WARNING, "citylens"), in_h_(input_h), in_w_(input_w), verify_cuda_(cuda) {
     if (in_h_ % 32 || in_w_ % 32) throw std::invalid_argument("YOLOX input must be a multiple of 32");
     Ort::SessionOptions so;
     so.SetGraphOptimizationLevel(GraphOptimizationLevel::ORT_ENABLE_ALL);
     if (intra_threads > 0) so.SetIntraOpNumThreads(intra_threads);
-    session_ = Ort::Session(env_, model_path.c_str(), so);
+    if (cuda) {
+        so.AddConfigEntry("session.disable_cpu_ep_fallback", "1");
+        const auto& api = Ort::GetApi();
+        OrtCUDAProviderOptionsV2* raw = nullptr;
+        Ort::ThrowOnError(api.CreateCUDAProviderOptions(&raw));
+        std::unique_ptr<OrtCUDAProviderOptionsV2, decltype(api.ReleaseCUDAProviderOptions)>
+            gpu_options(raw, api.ReleaseCUDAProviderOptions);
+        const char* keys[] = {"use_tf32"};
+        const char* values[] = {"0"};
+        Ort::ThrowOnError(api.UpdateCUDAProviderOptions(raw, keys, values, 1));
+        so.AppendExecutionProvider_CUDA_V2(*raw);
+        const auto prefix = std::filesystem::temp_directory_path() / "citylens-native-cuda";
+        so.EnableProfiling(prefix.c_str());
+    }
+    session_ = Ort::Session(env_, std::filesystem::u8path(model_path).c_str(), so);
     Ort::AllocatorWithDefaultOptions alloc;
     input_name_ = session_.GetInputNameAllocated(0, alloc).get();
     output_name_ = session_.GetOutputNameAllocated(0, alloc).get();
@@ -220,6 +239,23 @@ std::vector<Detection> YoloxDetector::detect(const ImageView& img, float conf) {
     const char* in_names[] = {input_name_.c_str()};
     const char* out_names[] = {output_name_.c_str()};
     auto outputs = session_.Run(Ort::RunOptions{nullptr}, in_names, &input, 1, out_names, 1);
+    if (verify_cuda_) {
+        Ort::AllocatorWithDefaultOptions allocator;
+        const auto path = session_.EndProfilingAllocated(allocator);
+        std::ifstream profile(std::filesystem::u8path(path.get()));
+        const auto events = nlohmann::json::parse(profile);
+        int cuda_nodes = 0;
+        bool other_provider = false;
+        for (const auto& event : events) {
+            if (event.value("cat", "") != "Node" || !event.contains("args")) continue;
+            const auto provider = event["args"].value("provider", "");
+            if (provider == "CUDAExecutionProvider") ++cuda_nodes;
+            else if (!provider.empty()) other_provider = true;
+        }
+        if (!cuda_nodes || other_provider) throw std::runtime_error("CUDA execution proof failed");
+        verify_cuda_ = false;
+        std::clog << "CUDA operator proof: " << cuda_nodes << " CUDA nodes\n";
+    }
     const auto oshape = outputs[0].GetTensorTypeAndShapeInfo().GetShape();
     const std::int64_t anchors = oshape[1], stride = oshape[2];
     if (anchors != static_cast<std::int64_t>(grid_stride_.size()) || stride != 85)
