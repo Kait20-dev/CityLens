@@ -1,3 +1,4 @@
+import { localCameraMedia } from './localCameraMedia';
 import { useEffect, useRef, useState } from 'react';
 import { Expand, Eye, Layers, Video } from 'lucide-react';
 import type { DashboardCamera } from './model';
@@ -7,6 +8,7 @@ import { mode } from './api';
 import { overlayBox } from './media';
 
 export function CameraPlayer({ camera }: { camera: DashboardCamera }) {
+  const localMedia = localCameraMedia[camera.id];
   const host = useRef<HTMLDivElement>(null), previewHost = useRef<HTMLDivElement>(null);
   const [dimensions, setDimensions] = useState({width: 0, height: 0}), [viewport, setViewport] = useState({width: 0, height: 0});
   useEffect(() => {
@@ -41,7 +43,7 @@ export function CameraPlayer({ camera }: { camera: DashboardCamera }) {
   return <div className="video-panel camera-player" ref={host}>
     <div className="camera-preview" ref={previewHost}>
       {loggedOut ? <div className="signal-missing"><Video size={28}/><strong>Сессия завершена</strong><span>Войдите оператором, чтобы снова открыть медиа.</span></div>
-      : src && !error ? <ProcessedVideo key={camera.id + kind + revision} src={src} onError={message => setError(message || 'Ошибка медиа')} onReady={(width,height)=>setDimensions({width,height})} />
+      : src && !error ? <ProcessedVideo key={camera.id + kind + revision} src={src} loop={!!localMedia} controls={!localMedia} onError={message => setError(message || 'Ошибка медиа')} onReady={(width,height)=>setDimensions({width,height})} />
       : preview && !previewFailed && !error ? <img src={preview} alt={'Превью ' + camera.name} onLoad={event=>setDimensions({width:event.currentTarget.naturalWidth,height:event.currentTarget.naturalHeight})} onError={() => setPreviewFailed(true)} />
       : <div className="signal-missing"><Video size={28}/><strong>{error ? 'Источник недоступен' : 'Медиа ещё не предоставлено'}</strong><span>{error || 'Backend не вернул MP4, HLS или превью для этой камеры.'}</span></div>}
       {(zone && zoneAvailable || lines && linesAvailable || problems && problemsAvailable) && <svg className="roi player-overlays" style={overlayStyle} viewBox="0 0 100 100" preserveAspectRatio="none" aria-label="Аналитические слои источника">
@@ -49,8 +51,8 @@ export function CameraPlayer({ camera }: { camera: DashboardCamera }) {
         {lines && linesAvailable && camera.lines?.map(line=><polyline key={line.id} points={line.points.map(p=>`${p.x*100},${p.y*100}`).join(' ')} fill="none" stroke="#e8c35c" strokeWidth=".4" />)}
         {problems && problemsAvailable && camera.observation?.blindZones.map((points,i)=><polygon key={i} points={points.map(p=>`${p.x*100},${p.y*100}`).join(' ')} fill="#ed686833" stroke="#ed6868" strokeWidth=".4" />)}
       </svg>}
-      <div className="video-label"><b>{mode === 'demo' ? 'DEMO' : camera.media?.archive && kind === 'archive' ? 'АРХИВ' : src ? 'МЕДИА' : 'ПРЕВЬЮ'}</b></div>
-      <span className="preview-caption">{camera.media?.archive && kind === 'archive' ? 'Архивная аналитика' : mode === 'demo' ? 'Демонстрационное изображение' : src ? 'Обработанный медиапоток' : 'Изображение источника'}</span>
+      <div className="video-label"><b>{localMedia ? 'DEMO' : mode === 'demo' ? 'DEMO' : camera.media?.archive && kind === 'archive' ? 'АРХИВ' : src ? 'МЕДИА' : 'ПРЕВЬЮ'}</b></div>
+      {!localMedia && <span className="preview-caption">{ camera.media?.archive && kind === 'archive' ? 'Архивная аналитика' : mode === 'demo' ? 'Демонстрационное изображение' : src ? 'Обработанный медиапоток' : 'Изображение источника'}</span>}
     </div>
     <div className="video-tools"><span>{camera.media?.archive && kind === 'archive' ? 'Архивная аналитика · MP4' : src ? 'Медиа источника' : 'Превью'}</span>
       {camera.media?.archive && camera.media?.live && <select aria-label="Формат медиа" value={kind} onChange={event=>setKind(event.target.value as 'archive'|'live')}><option value="archive">Архив MP4</option><option value="live">Поток HLS</option></select>}

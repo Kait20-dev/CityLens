@@ -1,13 +1,21 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Sector } from "../dashboard/model";
 import { mode } from "../dashboard/api";
 import { loadTimeline } from "./source";
 import { DEFAULT_STEP_MINUTES, type TimelineData, type TimelineFrame } from "./model";
 
+import { interpolateFrame } from "./interpolation";
+import { forecastFrames } from "./forecast";
+
 const FRAME_MS = 1000;
 
 export interface TimelineState {
   data: TimelineData | null;
+  observedCount: number;
+  date: string;
+  nowMs: number | null;
+  clockStatus: string;
+  syncClock: () => void;
   loading: boolean;
   error: string | null;
   stepMinutes: number;
@@ -27,12 +35,13 @@ export function useTimeline({
   date,
   sectors,
   cameraIds,
-  enabled,
+  enabled, nowMs, clockStatus, syncClock,
 }: {
   date: string;
   sectors: Sector[];
   cameraIds: string[];
   enabled: boolean;
+  nowMs: number | null; clockStatus: string; syncClock: () => void;
 }): TimelineState {
   const [data, setData] = useState<TimelineData | null>(null),
     [loading, setLoading] = useState(false),
@@ -48,15 +57,18 @@ export function useTimeline({
   const inputs = useRef({ sectors, cameraIds });
   inputs.current = { sectors, cameraIds };
   const loadedKey = useRef("");
+  const timeBucket = nowMs === null ? null : Math.floor(nowMs / (stepMinutes * 60000));
+  const networkTime = useRef(nowMs); networkTime.current = nowMs;
 
   useEffect(() => {
-    const key = [date, stepMinutes, revision, sectorKey, cameraKey].join("#");
-    if (!enabled || loadedKey.current === key) return;
+    const key = [date, stepMinutes, revision, sectorKey, cameraKey, timeBucket].join("#");
+    if (!enabled || !date || networkTime.current === null || loadedKey.current === key) return;
     const controller = new AbortController();
     setLoading(true);
+    setData(null);
     setError(null);
     loadTimeline(
-      { date, stepMinutes, ...inputs.current },
+      { date, stepMinutes, ...inputs.current, nowMs: networkTime.current },
       controller.signal,
       mode,
       import.meta.env.VITE_DASHBOARD_URL,
@@ -75,7 +87,7 @@ export function useTimeline({
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [date, stepMinutes, revision, sectorKey, cameraKey, enabled]);
+  }, [date, stepMinutes, revision, sectorKey, cameraKey, enabled, timeBucket]);
 
   // A new day or step means new frames: go back to the live view.
   useEffect(() => {
@@ -83,12 +95,14 @@ export function useTimeline({
     setPlaying(false);
   }, [date, stepMinutes]);
 
-  const count = data?.frames.length ?? 0;
+  useEffect(() => { if (!enabled) setPlaying(false); }, [enabled]);
+  const viewData = useMemo(() => data && networkTime.current !== null ? { ...data, frames: [...data.frames,...forecastFrames(data.frames,date,stepMinutes,networkTime.current)] } : data, [data,date,stepMinutes,timeBucket]);
+  const count = viewData?.frames.length ?? 0;
   useEffect(() => {
     if (!playing || !count) return;
     const timer = setInterval(() => {
       setIndex((current) => {
-        const next = current === null ? 0 : current + 1;
+        const next = current === null ? 0 : Math.floor(current) + 1;
         if (next >= count) {
           setPlaying(false);
           return count - 1;
@@ -100,14 +114,15 @@ export function useTimeline({
   }, [playing, speed, count]);
 
   const safeIndex = index !== null && index < count ? index : null;
+  const selectedFrame = useMemo(() => safeIndex === null ? null : interpolateFrame(viewData!.frames,safeIndex),[safeIndex,viewData]);
   return {
-    data,
+    data: viewData, observedCount: data?.frames.length ?? 0, date, nowMs, clockStatus, syncClock,
     loading,
     error,
     stepMinutes,
     setStepMinutes,
     index: safeIndex,
-    frame: safeIndex === null ? null : data!.frames[safeIndex],
+    frame: selectedFrame,
     select: (value) => {
       setPlaying(false);
       setIndex(value);
@@ -117,6 +132,7 @@ export function useTimeline({
       if (!count) return;
       // Replaying from the end (or from live) starts at the first frame.
       if (!playing && (safeIndex === null || safeIndex === count - 1)) setIndex(0);
+      else if (!playing && safeIndex !== null) setIndex(Math.floor(safeIndex));
       setPlaying(!playing);
     },
     speed,

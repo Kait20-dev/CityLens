@@ -147,7 +147,8 @@ export async function loadTimeline(
   try {
     const body = await apiJSON("/api/v1/timeline?" + interval(range) + "&step_sec=" + request.stepMinutes * 60, { signal });
     const parsed = parseTimelineResponse(body, request.cameraIds);
-    return { ...parsed, stepMinutes: request.stepMinutes, source: "timeline", warning: null };
+    const frames = windows.map(window => parsed.frames.find(frame => Date.parse(frame.start) === Date.parse(window.start) && Date.parse(frame.end) === Date.parse(window.end)) ?? { ...window, sectors: {}, cameras: {} });
+    return { frames, synthetic: parsed.synthetic, stepMinutes: request.stepMinutes, source: "timeline", warning: null };
   } catch (error) {
     if (!missingRoute(error)) throw error;
   }

@@ -150,6 +150,9 @@ h3 {
     font-size: 10px;
     color: #c7c7c7;
 }
+.navigation nav + .nav-status {
+    margin-top: auto;
+}
 .nav-status i,
 .camera-list i {
     width: 7px;
@@ -165,30 +168,6 @@ h3 {
     margin-left: auto;
     font-size: 9px;
     color: #939393;
-}
-.skyline {
-    margin-top: auto;
-    height: 160px;
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-    gap: 6px;
-    padding: 25px 10px 10px;
-    border-bottom: 1px solid #484848;
-    filter: drop-shadow(0 0 7px #6a6a6a);
-}
-.skyline i {
-    width: 16px;
-    border: 1px solid #545454;
-    background: #181818;
-    height: 45%;
-}
-.skyline i:nth-child(2n) {
-    height: 70%;
-}
-.skyline i:nth-child(4) {
-    height: 100%;
-    width: 20px;
 }
 .workspace {
     min-width: 0;
@@ -1047,7 +1026,6 @@ dd {
     }
     .navigation nav button > span,
     .navigation em,
-    .skyline,
     .nav-status,
     .mini-card {
         display: none;
@@ -1671,9 +1649,6 @@ summary:hover {
 }
 [data-theme="light"] .mini-card .map-legend {
     color: #3b3b3b;
-}
-[data-theme="light"] .skyline {
-    opacity: 0.65;
 }
 @media (max-width: 360px) {
     .top-actions .theme-toggle {

@@ -11,6 +11,8 @@ export interface TimeWindow {
   end: string;
 }
 export interface TimelineFrame extends TimeWindow {
+  forecast?: boolean;
+  interpolated?: boolean;
   // Keys follow Dashboard sector ids: `${cameraId}:${zoneId}`.
   sectors: Record<string, LoadValues>;
   cameras: Record<string, LoadValues>;
@@ -33,17 +35,14 @@ export const EMPTY_LOAD: LoadValues = { density: null, flow: null, congestion: n
 const DAY_MS = 86_400_000;
 const MAX_SCORE = 10;
 
-// Windows of the selected UTC day, like the rest of the dashboard. Only complete windows
-// are returned: an unfinished interval would mix measured and future time.
+// Moscow civil day, represented by UTC timestamps for existing Backend APIs.
+export function dayWindows(date: string, stepMinutes: number): TimeWindow[] {
+  const start = Date.parse(date + "T00:00:00+03:00"), step = stepMinutes * 60000;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(start) || !(step > 0) || DAY_MS % step !== 0 || step < 60000 || new Date(start + 10800000).toISOString().slice(0,10) !== date) return [];
+  return Array.from({length:DAY_MS / step},(_,i)=>({start:new Date(start+i*step).toISOString(),end:new Date(start+(i+1)*step).toISOString()}));
+}
 export function frameWindows(date: string, stepMinutes: number, nowMs = Date.now()): TimeWindow[] {
-  const dayStart = Date.parse(date + "T00:00:00Z");
-  const stepMs = stepMinutes * 60_000;
-  if (!Number.isFinite(dayStart) || !(stepMs > 0)) return [];
-  const limit = Math.min(dayStart + DAY_MS, Math.floor(nowMs / stepMs) * stepMs);
-  const windows: TimeWindow[] = [];
-  for (let from = dayStart; from + stepMs <= limit; from += stepMs)
-    windows.push({ start: new Date(from).toISOString(), end: new Date(from + stepMs).toISOString() });
-  return windows;
+  return dayWindows(date,stepMinutes).filter(window=>Date.parse(window.end)<=nowMs);
 }
 
 // Same 0–10 scale as the sector fill in CityMap, so bars and map colours agree.
@@ -92,6 +91,8 @@ export function applyFrame(sectors: Sector[], frame: TimelineFrame): Sector[] {
     ...sector,
     ...(frame.sectors[sector.id] ?? EMPTY_LOAD),
     timestamp: frame.end,
+    predicted: frame.forecast === true,
+    interpolated: frame.interpolated === true,
   }));
 }
 
@@ -105,5 +106,5 @@ export function loadLevel(score: number | null): number | null {
 }
 
 export function timeLabel(iso: string): string {
-  return new Date(iso).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+  return new Date(iso).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Moscow" });
 }

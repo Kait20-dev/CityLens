@@ -1,60 +1,48 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  Marker,
   NavigationControl,
   ScaleControl,
   type GeoJSONSource,
   type Map as LibreMap,
 } from "maplibre-gl";
 import { createMap } from "../map";
-import type { DashboardCamera, Metric, Sector } from "./model";
+import type { Metric, Sector, DashboardCamera } from "./model";
 import { display } from "./model";
 import { addCoddCameras, CODD_LAYERS } from "./coddCameras";
+import { animateSectorLoads } from "./animateSectorLoads";
 import { detailLevel, detailSectors } from "./sectorDetail";
-import { loadLevel } from "../timeline/model";
-// Timeline load on a camera marker: undefined restores the base marker style.
-function paintLoad(element: HTMLElement, name: string, score: number | null | undefined) {
-  if (score === undefined) {
-    delete element.dataset.load;
-    element.title = name;
-    return;
-  }
-  element.dataset.load = String(loadLevel(score) ?? "none");
-  element.title = name + " · загрузка " + (score === null ? "нет измерения" : display(score, 1) + " / 10");
-}
 export function CityMap({
-  cameras,
   sectors,
   metric,
-  onCamera,
   mini = false,
-  cameraLoad,
+  transitionMs = 180,
+  onOpenCamera,
 }: {
-  cameras: DashboardCamera[];
   sectors: Sector[];
   metric: Metric;
-  onCamera: (id: string) => void;
   mini?: boolean;
-  cameraLoad?: Record<string, number | null>;
+  transitionMs?: number;
+  onOpenCamera?: (camera: DashboardCamera) => void;
 }) {
+  const openCameraRef = useRef(onOpenCamera); openCameraRef.current = onOpenCamera;
   const host = useRef<HTMLDivElement>(null),
-    map = useRef<LibreMap | null>(null),
-    callback = useRef(onCamera);
-  callback.current = onCamera;
+    map = useRef<LibreMap | null>(null);
   const [coddVisible, setCoddVisible] = useState(true);
   const [ready, setReady] = useState(0),
     [error, setError] = useState(false),
     [hover, setHover] = useState<Sector | null>(null),
     [detail, setDetail] = useState(0);
+  const shapeCache = useRef(sectors);
+  if(shapeCache.current.length!==sectors.length||sectors.some((sector,i)=>shapeCache.current[i].id!==sector.id||shapeCache.current[i].coordinates!==sector.coordinates))shapeCache.current=sectors;
+  const sectorGeometry=shapeCache.current;
   const detailedSectors = useMemo(() => detail === 0 ? [] : [
-    ...detailSectors(sectors, 1).map(sector => ({ sector, level: 1 })),
+    ...detailSectors(sectorGeometry, 1).map(sector => ({ sector, level: 1 })),
     ...(detail > 1 ? detailSectors(sectors, 2).map(sector => ({ sector, level: 2 })) : []),
-  ], [sectors, detail]);
-  const payload = useRef({ cameras, sectors, metric });
-  payload.current = { cameras, sectors, metric };
-  const markers = useRef(new Map<string, { element: HTMLElement; name: string }>()),
-    load = useRef(cameraLoad);
-  load.current = cameraLoad;
+  ], [sectorGeometry, detail]);
+  const geometry = useRef<Sector[]>([]);
+  const drawnLoads = useRef(new Map<string,number|null>());
+  const payload = useRef({ sectors });
+  payload.current = { sectors };
   useEffect(() => {
     if (!host.current) return;
     let m: LibreMap;
@@ -75,8 +63,10 @@ export function CityMap({
     }
     m.on("error", () => setError(true));
     m.on("style.load", () => {
+      geometry.current = []; drawnLoads.current.clear();
       m.addSource("sectors", {
         type: "geojson",
+        generateId: true,
         data: { type: "FeatureCollection", features: [] },
       });
       m.addSource("sector-details", {
@@ -90,12 +80,12 @@ export function CityMap({
         paint: {
           "fill-color": [
             "case",
-            ["==", ["get", "value"], null],
+            ["!", ["coalesce", ["feature-state", "known"], false]],
             "#6f6f6f",
             [
               "interpolate",
               ["linear"],
-              ["coalesce", ["get", "value"], 0],
+              ["coalesce", ["feature-state", "value"], 0],
               0,
               "#1ed680",
               2.5,
@@ -155,29 +145,17 @@ export function CityMap({
   }, [mini]);
   useEffect(() => {
     if (!ready || !map.current) return;
-    const features = sectors.map((s) => ({
-      type: "Feature" as const,
-      properties: {
-        id: s.id,
-        value:
-          s[metric] === null
-            ? null
-            : metric === "density"
-              ? Math.min(10, s.density! * 5)
-              : metric === "flow"
-                ? Math.min(10, s.flow! / 200)
-                : s.congestion,
-      },
-      geometry: { type: "Polygon" as const, coordinates: s.coordinates },
-    }));
-    const source = map.current.getSource("sectors") as
-      GeoJSONSource | undefined;
-    if (!source) return;
-    source.setData({
-      type: "FeatureCollection",
-      features,
-    });
-  }, [sectors, metric, ready]);
+    const m=map.current,source=m.getSource("sectors") as GeoJSONSource|undefined;
+    if(!source)return;
+    const previous=geometry.current;
+    if(previous.length!==sectors.length||sectors.some((sector,i)=>previous[i].id!==sector.id||previous[i].coordinates!==sector.coordinates)){
+      m.removeFeatureState({source:'sectors'});drawnLoads.current.clear();geometry.current=sectors;
+      source.setData({type:'FeatureCollection',features:sectors.map((sector,index)=>({type:'Feature',id:index,properties:{id:sector.id},geometry:{type:'Polygon',coordinates:sector.coordinates}}))});
+    }
+    const scores=new Map(sectors.map((sector,index)=>[String(index),sector[metric]===null?null:Math.max(0,Math.min(10,metric==='density'?sector.density!*5:metric==='flow'?sector.flow!/200:sector.congestion!))]));
+    const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    return animateSectorLoads(m,drawnLoads.current,scores,mini||reduced?0:transitionMs);
+  }, [sectors,metric,ready,mini,transitionMs]);
   useEffect(() => {
     if (!ready || !map.current) return;
     const source = map.current.getSource("sector-details") as GeoJSONSource | undefined;
@@ -192,35 +170,7 @@ export function CityMap({
   }, [detailedSectors, ready]);
   useEffect(() => {
     if (!ready || !map.current || mini) return;
-    const added = cameras
-      .filter((c) => c.location)
-      .map((c) => {
-        const el = document.createElement("button");
-        el.className = "map-camera " + c.status;
-        el.type = "button";
-        el.setAttribute("aria-label", c.name);
-        el.innerHTML =
-          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/><circle cx="9" cy="12" r="2"/></svg>';
-        el.onclick = () => callback.current(c.id);
-        markers.current.set(c.id, { element: el, name: c.name });
-        paintLoad(el, c.name, load.current === undefined ? undefined : (load.current[c.id] ?? null));
-        return new Marker({ element: el })
-          .setLngLat([c.location!.longitude, c.location!.latitude])
-          .addTo(map.current!);
-      });
-    const elements = markers.current;
-    return () => {
-      added.forEach((m) => m.remove());
-      elements.clear();
-    };
-  }, [cameras, ready, mini]);
-  useEffect(() => {
-    for (const [id, { element, name }] of markers.current)
-      paintLoad(element, name, cameraLoad === undefined ? undefined : (cameraLoad[id] ?? null));
-  }, [cameraLoad]);
-  useEffect(() => {
-    if (!ready || !map.current || mini) return;
-    return addCoddCameras(map.current);
+    return addCoddCameras(map.current, camera => openCameraRef.current?.(camera));
   }, [ready, mini]);
   useEffect(() => {
     if (!ready || !map.current || mini) return;
@@ -236,6 +186,7 @@ export function CityMap({
       )}
       {!mini && (
         <>
+          {sectors.some(sector=>sector.predicted) && <div className="map-forecast-label" role="status">Прогноз · не измерения</div>}
           <label className="codd-layer-toggle"><span><input type="checkbox" checked={coddVisible} onChange={event => setCoddVisible(event.target.checked)} /> ЦОДД · 3 879 камер ФВФ</span><small>Публичные точки · без аналитики CityLens</small></label>
           {import.meta.env.VITE_OFFLINE_MAP === "true" && <div className="map-offline-label">Локальная подложка · без внешних тайлов</div>}
           <div className="map-legend">
@@ -259,6 +210,8 @@ export function CityMap({
           {hover && (
             <div className="sector-tip">
               <b>{hover.name}</b>
+              {hover.interpolated && <small>Промежуточный цвет · визуальный переход</small>}
+              {hover.predicted && <small>Прогноз · оценка Frontend</small>}
               {detail > 0 && <small>Детализация сетки · измерение исходного сектора</small>}
               <span>
                 {display(hover[metric], 2)}{" "}
